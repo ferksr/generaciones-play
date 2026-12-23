@@ -115,13 +115,13 @@ function step(b,dir,jp,jh){const onL=over(b.x+1,b.y,b.w-2,b.h,c=>c=='L');if(onL&
 function burst(x,y,c,n){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,l:30,c})}
 function wfx(k,host,t,d){if(k==host){const e=E[k];if(t=='seed')e.seeds.push(d);if(t=='gate')e.gates.push(d);if(t=='built')e.built=true;if(t=='tomb')e.tomb=d;if(t=='gone')e.key=e.key||null}else E[k].away.push({h:host,t,d})}
 function die(k){const p=PL[k],e=E[k],h=p.at;g=grids[h];e.dead=true;e.bombH=e.bomb;e.plH=e.planks;e.planks=0;e.bomb=false;const tx=Math.max(1,Math.min(W-2,Math.floor((p.x+3)/T))),ty=Math.floor((p.y+4)/T);let tb=null;if(ty<H&&g[ty]&&g[ty][tx]=='^')tb=[tx,ty];else if(p.y<172){const gy=groundY(tx);if(gy>0)tb=[tx,gy]}if(tb){wfx(k,h,'tomb',tb);const it=[];if(!e.used&&(e.key||e.vkey))it.push('k');for(let q=0;q<(e.nk||0);q++)it.push('k');e.nk=0;if(e.bombH)it.push('b');if(e.plH>0)it.push('c');if(it.length)e.away.push({h,t:'drop',d:{at:tb,it}})}if(k==act)shake=10;tone(220,.4,'sawtooth',55,.06);burst(p.x+3,p.y+4,'#e2536e',22);recompute()}
-function para(h,k,d,c){for(let m=h+1;m<=N;m++){if(m==k)continue;const em=E[m];if((c=='k'&&em.key&&em.key[0]==d[0]&&em.key[1]==d[1])||(c=='b'&&em.bombT)||em.away.some(a=>a.h==m&&a.t=='gone'&&a.d[0]==d[0]&&a.d[1]==d[1])){resetEra(m);shake=3;tone(150,.3,'sawtooth',90,.05)}}}
+function lockd(h,d,c){for(let m=h+1;m<=N;m++){const em=E[m];if((c=='k'&&em.key&&em.key[0]==d[0]&&em.key[1]==d[1])||(c=='b'&&em.bombT)||em.away.some(a=>a.h==m&&a.t=='gone'&&a.d[0]==d[0]&&a.d[1]==d[1]))return true}return false}
 function interact(k){const p=PL[k],e=E[k],h=p.at;let ch=false;g=grids[h];
  over(p.x,p.y,p.w,p.h,(c,tx,ty)=>{
   if(c=='s'){wfx(k,h,'seed',[tx,ty]);ch=true;tone(300,.5,'triangle',900,.05);burst(tx*T+5,ty*T+5,'#5fb043',12)}
-  if(c=='k'){if(hasKey(k)){e.nk=(e.nk||0)+1;e.away.push({h,t:'gone',d:[tx,ty]})}else if(h==k)e.key=[tx,ty];else{e.vkey=true;e.away.push({h,t:'gone',d:[tx,ty]})}ch=true;tone(880,.3,'sine',1320,.05);para(h,k,[tx,ty],c)}
-  if(c=='b'&&!e.bomb){e.bomb=true;if(h==k)e.bombT=true;else e.away.push({h,t:'gone',d:[tx,ty]});ch=true;tone(240,.15,'square',180,.05);para(h,k,[tx,ty],c)}
-  if(c=='c'){e.planks+=4;e.away.push({h,t:'gone',d:[tx,ty]});ch=true;tone(330,.15,'square',220,.05);para(h,k,[tx,ty],c)}
+  if(c=='k'&&!lockd(h,[tx,ty],c)){if(hasKey(k)){e.nk=(e.nk||0)+1;e.away.push({h,t:'gone',d:[tx,ty]})}else if(h==k)e.key=[tx,ty];else{e.vkey=true;e.away.push({h,t:'gone',d:[tx,ty]})}ch=true;tone(880,.3,'sine',1320,.05)}
+  if(c=='b'&&!e.bomb&&!lockd(h,[tx,ty],c)){e.bomb=true;if(h==k)e.bombT=true;else e.away.push({h,t:'gone',d:[tx,ty]});ch=true;tone(240,.15,'square',180,.05)}
+  if(c=='c'&&!lockd(h,[tx,ty],c)){e.planks+=4;e.away.push({h,t:'gone',d:[tx,ty]});ch=true;tone(330,.15,'square',220,.05)}
   if(h==k&&c==String(k)&&!e.star){e.star=true;ch=true;[523,659,784,1046].forEach((f,q)=>setTimeout(()=>tone(f,.25,'triangle',0,.05),q*90));burst(p.x+3,p.y+4,'#f2c94c',26)}
   return 0});
  if(e.bomb){let st=null;over(p.x-1,p.y-1,p.w+2,p.h+2,(c,tx,ty)=>{if((c=='z'||c=='W')&&!st)st=[tx,ty];return 0});if(st){e.bomb=false;const seen={},q=[st],order=[];seen[st]=1;while(q.length){const [x,y]=q.shift();order.push([x,y]);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=x+dx,ny=y+dy,c=tile(nx,ny);if((c=='z'||c=='W')&&!seen[[nx,ny]]){seen[[nx,ny]]=1;q.push([nx,ny])}})}order.forEach((t,i)=>BQ.push({k:h,by:k,x:t[0],y:t[1],t:14+i*3,fuse:i==0}));tone(330,.1,'square',0,.04)}}
@@ -200,7 +200,7 @@ function drawChar(m,k,frozen){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.fl
   if(e.bomb){const hx=Math.round(p.x+3+(p.fc>0?2:-8)),hy=Math.round(p.y+1);R(hx,hy,6,6,'#2c2440');R(hx+1,hy+1,2,2,'#6d6390');R(hx+3,hy-2,1,2,'#8a5a3a');if((fr>>2)%2)R(hx+3,hy-3,1,1,'#f2c94c')}}
 function strip(k){const oy=SY(k),cur=act;cx.save();cx.beginPath();cx.rect(0,oy,LW,BH);cx.clip();cx.translate(-Math.round(camX),oy-TOP);
  const keep=g;g=grids[k];SG=k;bg();if(k==cur&&shake)cx.translate((Math.random()-.5)*shake*.6,(Math.random()-.5)*shake*.6);
- for(let y=7;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(c!='.')drawTile(c,x,y)}
+ for(let y=7;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(c=='.')continue;if('kbc'.includes(c)&&lockd(k,[x,y],c)){cx.globalAlpha=.3;drawTile(c,x,y);cx.globalAlpha=1}else drawTile(c,x,y)}
  const frozen=visited(k);
  for(let m=1;m<=N;m++){const p=PL[m],e=E[m];if(e.dead||p.at!=k)continue;if(m==act&&k!=act)continue;drawChar(m,k,frozen)}
  BQ.forEach(b=>{if(b.k==k&&b.fuse&&!b.done){const X=b.x*T,Y=b.y*T-6;R(X+2,Y+4,6,6,'#2c2440');R(X+3,Y+5,2,2,'#6d6390');R(X+5,Y+1,1,3,'#8a5a3a');if((fr>>1)%2)R(X+5,Y,1,1,'#f2994a')}});
