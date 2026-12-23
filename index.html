@@ -157,6 +157,11 @@ function star(X,Y,on,old){const b=Math.round(Math.sin(fr/10)*1.5),y=Y+b-1,x=X-1;
  if(!old){cx.globalAlpha=.22+.1*Math.sin(fr/9);cx.fillStyle='#fff1a8';cx.beginPath();cx.arc(x+5.5,y+6,8,0,7);cx.fill();cx.globalAlpha=1}
  for(let r=0;r<S.length;r++)for(let c=0;c<11;c++){const k=S[r][c];if(k=='.')continue;let col=C[k];if(k=='y'&&(r>=7||c>=7))col=C.d;R(x+c,y+r,1,1,col)}
  R(x+4,y+4,1,2,C.h);if(!old){const t=(fr>>3)%8;if(t<2){R(x-2,y+2,1,1,'#fff');R(x-3,y+2,3,0,'#fff')}if(t>=4&&t<6){R(x+12,y+7,1,1,'#fff');R(x+11,y+7,3,1,'#fff8');R(x+12,y+6,1,3,'#fff8')}}}
+const CANOPY=(()=>{const B=[[6,5.5,4.3],[11,4,4.2],[16,5.5,4.3],[4.5,9.5,3.8],[11,9,5.2],[17.5,9.5,3.8],[8,2.6,2.4],[14.5,2.8,2.3]],Wd=22,Hd=15,inside=(x,y)=>B.some(b=>Math.hypot(x+.5-b[0],y+.5-b[1])<=b[2]),out=[];
+ for(let y=0;y<Hd;y++)for(let x=0;x<Wd;x++){if(!inside(x,y))continue;const edge=!inside(x-1,y)||!inside(x+1,y)||!inside(x,y-1)||!inside(x,y+1);let col;
+  if(edge)col=y>Hd-4?'#244a1c':'#2c5a22';else{let best=null,bd=-9;for(const b of B){const d=b[2]-Math.hypot(x+.5-b[0],y+.5-b[1]);if(d>bd){bd=d;best=b}}const o=(x+.5-best[0])+(y+.5-best[1]),r=best[2];
+   col=o<-r*.95?'#b4e27a':o<-r*.45?'#78c24c':o>r*.55?'#3a7a2c':'#56a23a';if(y>Hd-5&&o>-r*.3)col='#3a7a2c';if(y>=Hd-2)col='#2f6a26'}
+  out.push([x,y,col])}return out})();
 function drawTile(c,x,y){const X=x*T,Y=y*T;
  if(c=='#'||c=='='){const op=!solidC(tile(x,y-1)),ob=!solidC(tile(x,y+1)),ol=!solidC(tile(x-1,y)),orr=!solidC(tile(x+1,y));
   if(c=='='){R(X,Y,T,4,'#c98f5a');R(X,Y,T,1,'#e6b87a');R(X+4,Y,1,4,'#7a5030');R(X+9,Y,1,4,'#7a5030');R(X,Y+4,T,1,'#7a5030');R(X+2,Y+5,1,4,'#8a6a44');R(X+7,Y+5,1,3,'#8a6a44');return}
@@ -167,7 +172,7 @@ function drawTile(c,x,y){const X=x*T,Y=y*T;
    const sw=Math.round(Math.sin(fr/25+x*1.7));R(X+1+((x*3)%6)+sw,Y-2,1,2,'#6fbf4a');R(X+5+((x*7)%4),Y-1,1,1,'#9ed65f');}
   return}
  if(c=='^'){for(let i=0;i<2;i++){const bx=X+i*5;for(let k=0;k<4;k++)R(bx+k,Y+T-1-k*2,5-2*k>0?5-2*k:1,2,k?'#ff8796':'#c94c5f')}return}
- if(c=='T'){R(X+3,Y,4,T,'#6e4528');R(X+4,Y,2,T,'#8f5f38');R(X+4,Y+(x*3)%7,1,2,'#5a3820');if(tile(x,y+1)!='T'){R(X+1,Y+8,8,2,'#6e4528');R(X+2,Y+8,2,1,'#8f5f38');R(X+6,Y+9,2,1,'#8f5f38')}if(tile(x,y-1)!='T'){const sw=Math.round(Math.sin(fr/28+x)*.8),cxp=X+5+sw,W0=[6,12,16,18,20,20,20,18,16,12,6];for(let r=0;r<11;r++){const w=W0[r],yy=Y-1+r;R(cxp-w/2,yy,w,1,'#2c5a22');if(r>0&&r<10){const iw=w-2;R(cxp-iw/2,yy,iw,1,r<4?'#5aa83c':r<7?'#4f9a3a':'#3f7e2e')}}R(cxp-6,Y+1,5,2,'#7cc451');R(cxp-5,Y+0,3,1,'#a6dc6a');R(cxp+1,Y+3,4,2,'#6fb84a');R(cxp-8,Y+5,3,2,'#5aa83c');R(cxp+3,Y+7,4,1,'#2f6a26');R(cxp-3,Y+6,2,1,'#2f6a26')}return}
+ if(c=='T'){R(X+3,Y,4,T,'#6e4528');R(X+4,Y,2,T,'#8f5f38');R(X+4,Y+(x*3)%7,1,2,'#5a3820');if(tile(x,y+1)!='T'){R(X+1,Y+8,8,2,'#6e4528');R(X+2,Y+8,2,1,'#8f5f38');R(X+6,Y+9,2,1,'#8f5f38')}if(tile(x,y-1)!='T'){const sw=Math.round(Math.sin(fr/28+x)*.8),ox=X+5-11+sw,oy=Y-1;for(const c of CANOPY)R(ox+c[0],oy+c[1],1,1,c[2])}return}
  if(c=='s'){const b=Math.sin(fr/12)*1.2;cx.globalAlpha=.35+.15*Math.sin(fr/10);cx.fillStyle='#fff6b0';cx.beginPath();cx.arc(X+5,Y+5+b,7,0,7);cx.fill();cx.globalAlpha=1;R(X+3,Y+3+b,4,7,'#2f5a22');R(X+4,Y+4+b,2,6,'#5fb043');R(X,Y+2+b,5,3,'#2f5a22');R(X+1,Y+2+b,3,2,'#a5e06a');R(X+5,Y+b,5,3,'#2f5a22');R(X+6,Y+b,3,2,'#a5e06a');return}
  if(c=='p'){R(X+4,Y+6,2,4,'#5fb043');R(X+2,Y+5,3,2,'#a5e06a');R(X+5,Y+4,3,2,'#a5e06a');return}
  if(c=='k'){const b=Math.sin(fr/12)*1.2;cx.globalAlpha=.35+.15*Math.sin(fr/10);cx.fillStyle='#fff1a8';cx.beginPath();cx.arc(X+5,Y+5+b,7,0,7);cx.fill();cx.globalAlpha=1;R(X+2,Y+1+b,6,5,'#7a5410');R(X+3,Y+2+b,4,3,'#f2c94c');R(X+4,Y+3+b,2,1,'#7a5410');R(X+4,Y+6+b,2,4,'#7a5410');R(X+4,Y+6+b,1,3,'#f2c94c');R(X+5,Y+8+b,2,1,'#7a5410');return}
