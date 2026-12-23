@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eceef3;--ink:#3b3f4c}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;background:linear-gradient(#a9bdf2 0%,#cfc6f0 45%,#f6e6dc 100%) fixed;color:var(--ink);font-family:Silkscreen,monospace;overflow:hidden;touch-action:none}
 #wrap{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center}
 #c{display:block;box-sizing:content-box;background:#f6f7fa;border:9px solid #8f84ab;outline:3px solid #4f4669;box-shadow:inset 0 0 0 2px #6d6390,0 6px 0 #3d2b6b;border-radius:4px}
@@ -206,11 +206,11 @@ function draw(){if(fr%2==0)drawSky();cx.setTransform(3,0,0,3,0,0);cx.imageSmooth
  if(state=='end'){cx.fillStyle='#f6f2ffee';cx.fillRect(0,0,LW,LH);star(LW/2-5,LH/2-5,true)}}
 function fit(){const vw=innerWidth,vh=innerHeight;const port=vh>vw;const availH=port?vh-200:vh-56,availW=port?vw-24:vw-200;let sc=Math.min(availW/LW,availH/LH);if(sc>=2)sc=Math.floor(sc*2)/2;cv.style.width=LW*sc+'px';cv.style.height=LH*sc+'px';const mt=port?Math.max(56,56+(vh-200-LH*sc)/2):Math.max(48,(vh-LH*sc)/2);cv.style.marginTop=mt+'px';const rs=document.getElementById('rs');if(rs){rs.style.top=(mt+9)+'px';rs.style.height=LH*sc+'px';rs.style.width=LW*sc+'px';rs.style.left=((vw-LW*sc)/2)+'px'}}
 addEventListener('resize',fit);cv.addEventListener('pointerdown',e=>{if(state!='play')return;const r=cv.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*LH;setAct(Math.min(N,Math.floor(y/(BH+GAP))+1))});
-const map={bl:'l',br:'r',bj:'j'};
+addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});const map={bl:'l',br:'r',bj:'j'};
 for(const id in map){const el=document.getElementById(id),k=map[id];
  const dn=e=>{e.preventDefault();if(!K[k]&&k=='j')KP.j=1;K[k]=1;el.classList.add('on');try{el.setPointerCapture(e.pointerId)}catch(_){}};
  const up=e=>{K[k]=0;el.classList.remove('on')};
- el.addEventListener('pointerdown',dn);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up)}
+ el.addEventListener('pointerdown',dn);el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up)}
 const km={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowUp:'j',w:'j',W:'j',' ':'j'};
 addEventListener('keydown',e=>{const k=km[e.key];if(k){e.preventDefault();if(!K[k]&&k=='j')KP.j=1;K[k]=1}if((e.key=='r'||e.key=='R')&&state=='play')resetEra(act);if(e.key>='1'&&e.key<='4'&&state=='play')setAct(+e.key);if(e.key=='Escape')showMenu()});
 addEventListener('keyup',e=>{const k=km[e.key];if(k)K[k]=0});
