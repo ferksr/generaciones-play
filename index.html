@@ -180,7 +180,7 @@ function update(){fr++;if(shake>0)shake--;parts=parts.filter(p=>(p.x+=p.vx,p.y+=
  for(let k=1;k<=N;k++){if(E[k].dead)continue;const me=k==act,p=PL[k];if(!me)continue;g=grids[p.at];
   step(p,me?dir:0,me?jp:0,me?K.j:0);interact(k);if(state!='play')break}
  P=PL[act];g=grids[P.at];
- if(state=='play'&&starsAll()){state='win';timer=0;KP.j=0;prog[lv.id]=1;try{localStorage.setItem('generaciones',JSON.stringify(prog))}catch(e){}for(let q=1;q<=N;q++){PL[q].vx=0;PL[q].fe=1;PL[q].cl=0}[523,659,784,1046,1318].forEach((f,q)=>setTimeout(()=>tone(f,.3,'triangle',0,.05),q*110))}}
+ if(state=='play'&&starsAll()){state='win';timer=0;KP.j=0;prog[lv.id]=1;try{localStorage.setItem('generaciones',JSON.stringify(prog))}catch(e){}for(let q=1;q<=N;q++){PL[q].vx=0;PL[q].cl=0}[523,659,784,1046,1318].forEach((f,q)=>setTimeout(()=>tone(f,.3,'triangle',0,.05),q*110))}}
 // ===== ARTE =====
 // Todo el pixel art se genera en código. 1 unidad del juego = 2 píxeles de arte (A). Las capas quietas se guardan en canvas y se redibujan solo si cambia la grilla.
 const A=2,AT=T*A;
@@ -408,7 +408,7 @@ const GN=[
  {o:'#22152a',pal:{h:'#34303f',H:'#5a5670',L:'#8580a0',d:'#201c2a',e:'#7a4e34',l:'#9a6fd0',k:'#7049a2',K:'#4b2f76',g:'#b8425c',G:'#7f2a44',j:'#dd7280',J:'#f7a5a0',b:'#ffd257',P:'#4a4460',p:'#332e44',f:'#96592f',F:'#5f3620'},
   cab:["......ggggggg......","...ggggjjjgggggg...","..gggjjJJjggggggg..",".gggjJJjgggggggggg.",".ggggjjggggggggggGG","GgggggggggggggGGGGG","GGGgggggggggGGGGGGG",".dGGGGGGGGGGGGGGGG.",".hhhhhhhhhhhhhhhhh.",".hHLHhhhhhhhhhhhhh.","hHLHhhhhhhhshhhhsh.","hHHhhhhhsssshssssh.","hhhHhhhdsrEssrEssh.","hhHhhhhdsEEssEEssd.","hhhhhhdSseesseess..","dhhhhhdSccsssssc...",".ddhdd.SSssqqs....."],
   tor:["..llkkkkkK..",".llKkkkkKkK.",".llkKkkKkkKK","llkkbkkbkkKK","llkkkkkkkkKK","llkkbkkbkkKK","llkkkkkkkkKK","lkkkbkkbkkKK","lkkkkkkkkkKK","KKKKKKKKKKKK"]}];
-// cuadros: 0-3 reposo, 4-11 caminar, 12 agacharse, 13 subir, 14 punto alto, 15 caer, 16 aterrizar, 17-20 empujar, 21-24 escalera, 25 estrella: un brazo en alto
+// cuadros: 0-3 reposo, 4-11 caminar, 12 libre, 13 subir, 14 punto alto, 15 caer, 16 aterrizar, 17-20 empujar, 21-24 escalera, 25 estrella: un brazo en alto
 const NF=26;
 function cuadro(G,f,cg){const pal=Object.assign({},PIEL,G.pal),p=PX(FW,FH);let bob=0,ox=0,oj=1,lag=0,estira=0;
  const pie=[];let bc=[],bl=[];// pie: [x cadera, x pie, alza]; brazos: hombro, codo, mano
@@ -417,12 +417,12 @@ function cuadro(G,f,cg){const pal=Object.assign({},PIEL,G.pal),p=PX(FW,FH);let b
  if(f<4){bob=[0,0,1,1][f];oj=f!=2;lag=f==3?1:0;bc=[[-5,1],[-6,4],[-5,f==1?8:7]];bl=[[5,1],[6,4],[6,f==1?8:7]]}
  else if(f<12){const k=f-4,a=cam[k],b=cam[(k+4)%8];bob=[0,1,0,-1,0,1,0,-1][k];P2=[0,a[0],a[1]];P1=[-1,b[0]-1,b[1]];const s=-a[0]/5,t=-b[0]/5;bc=[[-5,1],[-5+s*2,4],[-4+s*4,7-Math.abs(s)]];bl=[[4,1],[5+t*2,4],[5+t*3,7-Math.abs(t)]];lag=[0,1,1,0,0,1,1,0][k]}
  else if(f==12||f==16){bob=f==12?3:4;P1=[-3,-6,0];P2=[2,4,0];bc=[[-5,1],[-7,3],[-8,5]];bl=[[5,1],[7,3],[8,4]];lag=f==16?-1:1}
- else if(f==13){bob=-1;P1=[-2,-4,1];P2=[1,2,3];bc=[[-4,1],[-6,3],[-7,5]];bl=[[4,1],[7,-1],[8,-4]];lag=2}
- else if(f==14){P1=[-2,-5,3];P2=[1,4,3];bc=[[-4,1],[-7,1],[-9,0]];bl=[[4,1],[7,0],[9,-2]];lag=0}
- else if(f==15){P1=[-3,-6,2];P2=[1,5,1];bc=[[-4,1],[-7,-1],[-8,-4]];bl=[[4,1],[7,-1],[8,-4]];lag=-2}
+ else if(f==13){bob=-1;P1=[-2,-4,2];P2=[2,2,1];bc=[[-4,1],[-6,3],[-7,5]];bl=[[4,1],[7,-1],[8,-4]];lag=2}
+ else if(f==14){P1=[-2,-4,3];P2=[2,3,3];bc=[[-4,1],[-7,1],[-9,0]];bl=[[4,1],[7,0],[9,-2]];lag=0}
+ else if(f==15){P1=[-3,-4,1];P2=[2,3,0];bc=[[-4,1],[-7,-1],[-8,-4]];bl=[[4,1],[7,-1],[8,-4]];lag=-2}
  else if(f<21){const k=f-17;ox=2;bob=[1,2,1,2][k];P2=[-1,[-1,-3,-5,-3][k],[0,0,0,2][k]];P1=[-2,[-6,-4,-2,-4][k],[0,2,0,0][k]];bc=[[-3,1],[2,3],[7,2]];bl=[[4,1],[7,1],[9,1]];lag=k&1}
  else if(f<25){const k=f-21,s=[0,1,0,-1][k];bob=k&1;ox=[-1,0,1,0][k];lag=k==3?1:0;P1=[-3,-3,s>0?3:s<0?0:1];P2=[2,2,s<0?3:s>0?0:1];bc=[[-4,2],[-10,-1-s],[-11,-8-s*3]];bl=[[4,2],[10,-1+s],[11,-8+s*3]]}
- else{bc=[[-5,1],[-6,4],[-5,7]];bl=[[5,2],[11,-2],[12,-13]]}// estrella: quieto, con un brazo en alto
+ else{bc=[[-5,1],[-6,4],[-5,7]];bl=[[5,2],[10,0],[12,-6]]}// estrella: quieto, con un brazo en alto
  if(cg&&(f<21||f>24)){const q=f==1?1:0;bc=[[-5,1],[-10,-4+q],[-9,-11+q]];bl=[[5,1],[10,-4+q],[9,-11+q]]}// con tablones: los brazos sostienen la carga sobre la cabeza
  const cx0=19+ox,top=PIE_Y-28+bob,yT=top+15,altoT=G.tor.length;
  const capa1=fn=>{const q=PX(FW,FH);fn(q);teñir(q,G.o);p.put(q,0,0)};
@@ -446,7 +446,7 @@ function hoja(gi,tinte,cg){const k=gi+(tinte||'')+(cg?'+':'');if(HOJ[k])return H
 // --- Dibujo del juego ---
 function D(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(x,y,w,h)}
 function heroFrame(b,tint){if(b.fe)return 25;if(b.cl)return 21+(Math.floor((b.x+b.y)/5)%4+4)%4;const t=tint?0:fr*50/3+(b.gi||0)*370;
- if(!b.gr&&Math.abs(b.vy)>.3)return b.vy<-2.6?12:b.vy<-.6?13:b.vy<=.6?14:15;
+ if(!b.gr&&(b.wa||Math.abs(b.vy)>.3))return b.vy<-.6?13:b.vy<=.6?14:15;// en el aire: subir, punto alto y caer, nunca el paso
  if(b.lt!=null&&fr-b.lt<6&&tint!='ice')return 16;
  if(b.pu)return 17+Math.floor(t/130)%4;
  if(Math.abs(b.vx)>.2)return 4+Math.floor(t/75)%8;
@@ -476,7 +476,7 @@ function heldDraw(p,e){if(!e.planks)return;const bx=Math.round((p.x+3)*A)-15+(p.
 function pisado(f){return P!==f&&P.at==f.at&&P.gr&&Math.abs(P.y+P.h-f.y)<1&&P.x<f.x+f.w&&P.x+P.w>f.x}
 function agachado(b){const im=hoja(b.gi,'ice',b.cg),x=Math.round((b.x+3)*A)-20,y=Math.round((b.y+8)*A)-PIE_Y-1,pie=PIE_Y+1,cab=pie-19;let t=0;const f0=AGA[b.gi]||(AGA[b.gi]=(()=>{const c=im.getContext('2d').getImageData(0,0,FW,FH).data;for(t=0;t<FH;t++)for(let i=0;i<FW;i++)if(c[(t*FW+i)*4+3])return t+1;return 1})())-1;
  cx.save();if((b.fc||1)<0){cx.translate(x+FW,y);cx.scale(-1,1)}else cx.translate(x,y);cx.drawImage(im,0,pie-3,FW,3,0,pie-3,FW,3);cx.drawImage(im,0,f0,FW,17,0,cab-1,FW,17);cx.restore()}const AGA=[];
-function drawChar(m,k,frozen){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x+3)/T),Math.floor((p0.y+p0.h+1)/T))=='T'?2:0;if(p0.wa&&p0.gr)p0.lt=fr;p0.wa=!p0.gr&&Math.abs(p0.vy)>.3;const p={...p0,y:p0.y+sk,gi:N-m,cg:e.planks>0,fe:p0.fe||(state=='win'&&m==act),pu:m==act&&state=='play'&&p0.gr&&!p0.cl&&Math.abs(p0.vx)<.05&&!hold&&(K.l?1:0)!=(K.r?1:0)};if(frozenC(m)&&pisado(p0)){agachado(p);return}drawHero(p,1,frozenC(m)?'ice':'');heldDraw(p,e);
+function drawChar(m,k,frozen){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x+3)/T),Math.floor((p0.y+p0.h+1)/T))=='T'?2:0;if(p0.wa&&p0.gr)p0.lt=fr;p0.wa=!p0.gr&&(p0.wa||Math.abs(p0.vy)>.3);const p={...p0,y:p0.y+sk,gi:N-m,cg:e.planks>0,fe:state=='win'&&m==act,pu:m==act&&state=='play'&&p0.gr&&!p0.cl&&Math.abs(p0.vx)<.05&&!hold&&(K.l?1:0)!=(K.r?1:0)};if(frozenC(m)&&pisado(p0)){agachado(p);return}drawHero(p,1,frozenC(m)?'ice':'');heldDraw(p,e);
  const mx=Math.round((p.x+3)*A),my=Math.round(p.y*A);
  if(hasKey(m)){const n=Math.min(4,(e.nk||0)+(!e.used&&(e.key||e.vkey)?1:0));for(let q=0;q<Math.max(1,n);q++)pon('mano',p.fc>0?mx+5:mx-19,my+5-q*5,p.fc<0)}
  if(e.bomb){const x=p.fc>0?mx+6:mx-26;pon('bomba',x,my-6,p.fc<0);const hx=p.fc>0?x+18:x+1;D(hx,my-6-((fr>>2)&1),2,2,(fr>>2)&1?'#ffb52e':'#ff7a3a');D(hx+((fr>>3)%3)-1,my-9,1,1,'#fff3ae')}}
