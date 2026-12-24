@@ -34,7 +34,7 @@ html,body{margin:0;height:100%;background:linear-gradient(#a9bdf2 0%,#cfc6f0 45%
 #grid button.done{background:#dcd0f2;border-color:#6a54a8}
 #grid button:focus-visible{outline:3px solid #a9b4f5}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-#rs{position:fixed;pointer-events:none}.rb{position:absolute;left:6px;margin-top:6px;pointer-events:auto;height:32px;min-width:32px;padding:0 6px;display:flex;align-items:center;justify-content:center;border-radius:3px;border:2px solid #8a6a44;background:#f3e3c3;color:#4a3b7a;font:15px Silkscreen,monospace;box-shadow:inset 0 -2px 0 #d9c39a,0 2px 0 #5d4630;touch-action:manipulation}.rb.fut{display:none}
+#rs{margin-left:auto}
 </style>
 <style id="arte">
 html{background:#a2cafb}
@@ -46,14 +46,14 @@ body{background:none}
 .btn{width:78px;height:74px;border-radius:0;color:#573187;backdrop-filter:none}
 .btn.on{transform:translateY(2px)}
 .top{height:36px;min-width:36px;border-radius:0;color:#573187}
-.rb{border-radius:0;color:#573187;min-width:34px;height:34px;padding:0}
 #ov h1,#end h1{background:none;border:0;padding:0;box-shadow:none;outline:0;text-shadow:none;line-height:0}
 .cartel{width:min(92vw,336px);image-rendering:pixelated}
 #go,#eb{font:700 22px 'Pixelify Sans',Silkscreen,monospace;color:#fff7e4;padding:6px 26px;letter-spacing:1px;text-shadow:0 2px #3b2475}
 #grid{background:none;border:0;box-shadow:none;clip-path:none;padding:22px 14px 26px;gap:5px}
 @media (orientation:landscape) and (max-height:620px){#ov{flex-direction:row;flex-wrap:wrap;align-content:center;gap:6px 14px;padding:8px}#grid{grid-template-columns:repeat(11,40px);padding:16px 14px 20px;margin:0 60px}.cartel{width:270px}}
+@media (orientation:landscape) and (max-height:440px){.btn{width:66px;height:66px}#br{left:84px}}
 @media (orientation:portrait) and (max-height:700px){#ov{gap:8px;padding:8px}.cartel{width:250px}#go{font-size:18px;padding:2px 22px}#grid{padding:16px 14px 20px;gap:4px}#grid button{height:35px}}
-.rb.pulse{filter:drop-shadow(0 0 4px #fff3ae) drop-shadow(0 0 2px #f5b52a)}
+#rs.pulse{filter:drop-shadow(0 0 4px #fff3ae) drop-shadow(0 0 2px #f5b52a)}
 #grid button{outline:0;height:42px;padding:0;border-radius:0;color:#573187;font:16px Silkscreen,monospace!important}
 #grid button.lock{color:#5f5572}
 #grid button .st{display:none}
@@ -64,8 +64,7 @@ body{background:none}
 <audio id="bgm" loop preload="auto"></audio>
 <canvas id="sky"></canvas>
 <div id="wrap"><canvas id="c" width="600" height="300"></canvas></div>
-<div id="rs"></div>
-<div id="tb"><button class="top" id="bm" aria-label="Pausa">❚❚</button><div id="ttl"></div></div>
+<div id="tb"><button class="top" id="bm" aria-label="Pausa">❚❚</button><div id="ttl"></div><button class="top" id="rs" aria-label="Reiniciar esta época"></button></div>
 <div class="btn bottom" id="bl" aria-label="Izquierda">◀</div>
 <div class="btn bottom" id="br" aria-label="Derecha">▶</div>
 <div class="btn bottom" id="bj" aria-label="Saltar">▲</div>
@@ -133,7 +132,9 @@ function mirar(){mira=0;let x=-1;LV[li].r.forEach(f=>{for(let i=0;i<W;i++)if(f[i
 const ICO={star:['...#...','..###..','#######','.#####.','..###..','.##.##.','##...##'],pause:[".##.##.",".##.##.",".##.##.",".##.##.",".##.##.",".##.##.",".##.##."],left:["...........##", ".........####", ".......######", ".....########", "...##########", ".############", "#############", ".############", "...##########", ".....########", ".......######", ".........####", "...........##"],right:["##...........", "####.........", "######.......", "########.....", "##########...", "############.", "#############", "############.", "##########...", "########.....", "######.......", "####.........", "##..........."],up:["......#......", "......#......", ".....###.....", ".....###.....", "....#####....", "....#####....", "...#######...", "...#######...", "..#########..", "..#########..", ".###########.", ".###########.", "#############"],reset:["#..####..","##.#..##.","###....##","####...##",".......##","##.....##","##.....##",".##...##.","..#####.."],note:["..#####","..#...#","..#...#","..#...#","###.###","###.###","......."]};
 function ico(n,u){const p=ICO[n],h=p.length,w=p[0].length;let r='';for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(p[y][x]=='#')r+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>';return '<svg viewBox="0 0 '+w+' '+h+'" width="'+w*u+'" height="'+h*u+'" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">'+r+'</svg>'}
 const perdida=k=>E[k].dead&&!E[k].star&&LV[li].r.some(f=>f.includes(k));// murió sin su estrella: hay que reiniciarla
-function rsb(){const el=document.getElementById('rs');el.innerHTML='';for(let k=1;k<=N;k++){const b=document.createElement('button');b.className='rb'+(perdida(k)?' pulse':'');b.innerHTML=ico('reset',2);b.setAttribute('aria-label','Reiniciar época '+k);b.style.top=(SY(k)/LH*100)+'%';b.addEventListener('click',e=>{e.stopPropagation();if(state=='play'){resetEra(k);setAct(k);rsb();tone(520,.16,'triangle',260,.04)}});el.appendChild(b)}}
+function rsb(){document.getElementById('rs').classList.toggle('pulse',perdida(act))}
+// reinicia la época que se está manejando; el botón está siempre en el mismo lugar, fuera del escenario
+function reiniciar(){if(state!='play')return;resetEra(act);rsb();FL[act]=Math.max(FL[act]||0,10);tone(520,.16,'triangle',260,.04)}
 // avanza de a un píxel; en el piso, el personaje activo empuja, algo más lento, a quien esté quieto en su camino; si no hay lugar, lo atraviesa
 function mover(b){b.pu=0;let dx=b.vx,s=Math.sign(dx);while(Math.abs(dx)>0){const st=Math.min(1,Math.abs(dx))*s;if(hit(b.x+st,b.y,b)){b.vx=0;break}const q=empujar(b,st);b.x+=st;dx=q&&Math.abs(dx)<=2?0:dx-st-q*s}
  let dy=b.vy;s=Math.sign(dy);b.gr=0;while(Math.abs(dy)>0){const st=Math.min(1,Math.abs(dy))*s;if(hit(b.x,b.y+st,b)){if(s>0){b.gr=1;if(b.vy>2.4)ruido(.07,500,.05)}b.vy=0;break}b.y+=st;dy-=st}}
@@ -675,14 +676,17 @@ function cartel(txt){let w=0;for(const c of txt)w+=LET[c][0].length+2;w-=2;const
  let x=X0;for(const c of txt){LET[c].forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]=='o'){p.s(x+i+1,12+j+1,'#dcb48a');}});LET[c].forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]=='o')p.s(x+i,12+j,j<4?'#6b3f96':j<8?'#573187':'#432572')});x+=LET[c][0].length+2}
  return p.cv()}
 (function vestir(){try{const st=document.createElement('style');const B=(s,t,w)=>s+'{border-style:solid;border-width:'+w+'px;border-image:url('+perga(t)+') 7 fill / '+w+'px stretch;background:none;box-shadow:none;image-rendering:pixelated}';
- st.textContent=B('.btn',0,14)+B('.btn.on','on',14)+B('.top,.rb,#ttl',0,10.5)+B('#grid button',0,10.5)+B('#grid button.done','hecho',10.5)+B('#grid button.lock','no',10.5)+B('#go,#eb','vio',14);document.head.appendChild(st);document.documentElement.style.setProperty('--estrella','url('+obj('estrella').im.toDataURL()+')');
+ st.textContent=B('.btn',0,14)+B('.btn.on','on',14)+B('.top,#ttl',0,10.5)+B('#grid button',0,10.5)+B('#grid button.done','hecho',10.5)+B('#grid button.lock','no',10.5)+B('#go,#eb','vio',14);document.head.appendChild(st);document.documentElement.style.setProperty('--estrella','url('+obj('estrella').im.toDataURL()+')');
  for(const id of ['ov','end']){const h=document.querySelector('#'+id+' h1');if(!h)continue;const c=cartel('GENERACIONES');c.className='cartel';h.setAttribute('aria-label','Generaciones');h.textContent='';h.appendChild(c)}}catch(e){}})();
 // ===== FIN ARTE =====
 // ancho visible: de 16 a 20 casilleros. Se acerca todo lo que el alto de la pantalla permita, así con 4 épocas no se pierde ancho
-function ancho(){const vw=innerWidth,vh=innerHeight,port=vh>vw,aH=port?vh-200:vh-78,aW=port?vw-24:vw-200;LW=2*Math.round(Math.max(160,Math.min(200,aW*LH/aH))/2)}
-function fit(){ancho();const vw=innerWidth,vh=innerHeight;const port=vh>vw;const availH=port?vh-200:vh-78,availW=port?vw-24:vw-200;let sc=Math.min(availW/LW,availH/LH);if(sc>=2&&(window.devicePixelRatio||1)<2)sc=Math.floor(sc*2)/2;cv.style.width=LW*sc+'px';cv.style.height=LH*sc+'px';PXC=Math.max(.75,Math.min(3,(port?availW/LW:sc)/A));KZ=Math.max(1,Math.min(4,Math.ceil(sc/A*(window.devicePixelRatio||1))));const mt=port?Math.max(56,56+(vh-200-LH*sc)/2):Math.max(48,(vh-LH*sc)/2);cv.style.marginTop=mt+'px';const rs=document.getElementById('rs');if(rs){rs.style.top=(mt+9)+'px';rs.style.height=LH*sc+'px';rs.style.width=LW*sc+'px';rs.style.left=((vw-LW*sc)/2)+'px'}}
+// lugar libre para el escenario: en vertical, entre los botones de arriba y los de abajo; en apaisado, entre los de los costados. Ningún botón lo tapa
+function lugar(){const vw=innerWidth,vh=innerHeight,port=vh>vw,borde=(id,l,o)=>{const e=document.getElementById(id),r=e&&e.getBoundingClientRect();return r&&r.width>20?(l=='right'?r.right:vw-r.left):o};
+ if(port)return{port,w:vw-24,h:vh-200,x:0};const iz=borde('br','right',176)+16,de=borde('bj','left',90)+16;return{port,w:vw-iz-de-6,h:vh-40,x:iz-de}}
+function ancho(){const l=lugar();LW=2*Math.round(Math.max(160,Math.min(200,l.w*LH/l.h))/2);return l}
+function fit(){const vh=innerHeight,{port,w,h,x}=ancho();let sc=Math.min(w/LW,h/LH);if(sc>=2&&(window.devicePixelRatio||1)<2)sc=Math.floor(sc*2)/2;cv.style.width=LW*sc+'px';cv.style.height=LH*sc+'px';PXC=Math.max(.75,Math.min(3,(port?w/LW:sc)/A));KZ=Math.max(1,Math.min(4,Math.ceil(sc/A*(window.devicePixelRatio||1))));cv.style.marginTop=(port?56+Math.max(0,h-LH*sc)/2:(vh-LH*sc-18)/2)+'px';cv.style.marginLeft=x+'px'}
 addEventListener('resize',fit);cv.addEventListener('pointerdown',e=>{if(state!='play')return;const r=cv.getBoundingClientRect(),y=(e.clientY-r.top-cv.clientTop)/cv.clientHeight*LH;setAct(Math.max(1,Math.min(N,Math.floor(y/(BH+GAP))+1)))});
-addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});document.getElementById('bl').innerHTML=ico('left',2);document.getElementById('br').innerHTML=ico('right',2);document.getElementById('bj').innerHTML=ico('up',2);document.getElementById('bm').innerHTML=ico('pause',2);document.getElementById('bs').innerHTML=ico('note',3);const map={bl:'l',br:'r',bj:'j'};
+addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});{const r=document.getElementById('rs');r.innerHTML=ico('reset',2);r.addEventListener('click',()=>{r.blur();reiniciar()})}document.getElementById('bl').innerHTML=ico('left',2);document.getElementById('br').innerHTML=ico('right',2);document.getElementById('bj').innerHTML=ico('up',2);document.getElementById('bm').innerHTML=ico('pause',2);document.getElementById('bs').innerHTML=ico('note',3);const map={bl:'l',br:'r',bj:'j'};
 // cada dedo recuerda su botón; deslizando pasa de izquierda a derecha sin levantarlo
 const DED=new Map(),btn=id=>document.getElementById(id);
 function pulsar(){const on={l:0,r:0,j:0};DED.forEach(id=>on[map[id]]=1);if(on.j&&!K.j)KP.j=1;Object.assign(K,on);for(const id in map)btn(id).classList.toggle('on',!!on[map[id]])}
@@ -691,7 +695,7 @@ for(const id in map){const el=btn(id);el.addEventListener('pointerdown',e=>{e.pr
 addEventListener('pointermove',e=>{const id=DED.get(e.pointerId);if(!id||id=='bj')return;const n=e.clientX<(btn('bl').getBoundingClientRect().right+btn('br').getBoundingClientRect().left)/2?'bl':'br';if(n!=id){DED.set(e.pointerId,n);pulsar()}});
 for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>{if(DED.delete(e.pointerId))pulsar()});
 const km={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowUp:'j',w:'j',W:'j',' ':'j'};
-addEventListener('keydown',e=>{const k=km[e.key];if(k&&(state=='play'||state=='win')){e.preventDefault();if(!K[k]&&k=='j')KP.j=1;K[k]=1}if((e.key=='r'||e.key=='R')&&state=='play'){resetEra(act);rsb()};if(e.key>='1'&&e.key<='4'&&state=='play')setAct(+e.key);if(e.key=='Escape')showMenu()});
+addEventListener('keydown',e=>{const k=km[e.key];if(k&&(state=='play'||state=='win')){e.preventDefault();if(!K[k]&&k=='j')KP.j=1;K[k]=1}if((e.key=='r'||e.key=='R')&&state=='play')reiniciar();if(e.key>='1'&&e.key<='4'&&state=='play')setAct(+e.key);if(e.key=='Escape')showMenu()});
 addEventListener('keyup',e=>{const k=km[e.key];if(k)K[k]=0});
 const ov=document.getElementById('ov'),grid=document.getElementById('grid');
 function ultimo(){let u=-1;LV.forEach((l,i)=>{if(ganado(i))u=i});return u}
