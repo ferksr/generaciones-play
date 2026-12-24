@@ -152,7 +152,7 @@ function step(b,dir,jp,jh){const onL=over(b.x+1,b.y,b.w-2,b.h,c=>c=='L');if(onL&
 function burst(x,y,c,n){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,l:30,c,s:PL[act].at})}
 function wfx(k,host,t,d){if(k==host){const e=E[k];if(t=='seed')e.seeds.push(d);if(t=='gate')e.gates.push(d);if(t=='built')e.built=true;if(t=='tomb')e.tomb=d;if(t=='gone')e.key=e.key||null}else E[k].away.push({h:host,t,d})}
 // la tumba y lo que se hereda quedan en la época de quien murió y en las siguientes, aunque haya muerto de visita en otra
-function die(k){const p=PL[k],e=E[k],h=p.at;g=grids[h];e.dead=true;e.bombH=e.bomb;e.plH=e.planks;e.planks=0;e.bomb=false;const tx=Math.max(1,Math.min(W-2,Math.floor((p.x+3)/T))),ty=Math.floor((p.y+4)/T);let tb=null;over(p.x+1.5,p.y+1.5,p.w-3,p.h-3,(c,x,y)=>{if(c=='^'&&(!tb||x==tx))tb=[x,y];return 0});if(!tb&&p.y<172){const gy=groundY(tx);if(gy>0)tb=[tx,gy]}if(tb){wfx(k,k,'tomb',tb);const it=[],o=[];if(!e.used&&(e.key||e.vkey)){it.push('k');o.push(e.kO)}for(const q of e.nkO){it.push('k');o.push(q)}e.nk=0;e.nkO=[];if(e.bombH){it.push('b');o.push(e.bO)}if(e.plH>0)it.push('c');if(it.length)e.away.push({h:k,t:'drop',d:{at:tb,it,o,n:e.plH}})}if(k==act)shake=10;tone(220,.4,'sawtooth',55,.06);burst(p.x+3,p.y+4,'#e2536e',22);recompute();for(let q=k+1;q<=N;q++)FL[q]=24;rsb()}
+function die(k){const p=PL[k],e=E[k],h=p.at;g=grids[h];e.dead=true;e.bombH=e.bomb;e.plH=e.planks;e.planks=0;e.bomb=false;const tx=Math.max(1,Math.min(W-2,Math.floor((p.x+3)/T))),ty=Math.floor((p.y+4)/T);let tb=null;over(p.x+1.5,p.y+1.5,p.w-3,p.h-3,(c,x,y)=>{if(c=='^'&&(!tb||x==tx))tb=[x,y];return 0});if(!tb&&p.y<172){const gy=groundY(tx);if(gy>0)tb=[tx,gy]}if(tb){wfx(k,k,'tomb',tb);const it=[],o=[];if(!e.used&&(e.key||e.vkey)){it.push('k');o.push(e.kO)}for(const q of e.nkO){it.push('k');o.push(q)}e.nk=0;e.nkO=[];if(e.bombH){it.push('b');o.push(e.bO)}if(e.plH>0)it.push('c');if(it.length)e.away.push({h:k,t:'drop',d:{at:tb,it,o,n:e.plH}})}if(k==act)shake=10;tone(220,.4,'sawtooth',55,.06);burst(p.x+3,p.y+4,'#efe3c8',9);recompute();for(let q=k+1;q<=N;q++)FL[q]=24;rsb()}
 // de dónde salió un objeto: si está sobre una tumba, del lugar donde lo tomó el antepasado
 function origen(h,d){for(let j=1;j<h;j++)for(const q of fx(j).drops){const i=q.at[1]-1-d[1];if(q.at[0]==d[0]&&i>=0&&i<q.it.length&&q.o[i])return q.o[i]}return d}
 // tablones de una pila: 4, o los que llevaba quien murió
@@ -383,7 +383,7 @@ function fijo(p,gr,tx,ty,sd){const c=gr[ty][tx],X=tx*AT,Y=(ty-TY)*AT,at=(x,y)=>y
  if(c=='^'){for(let i=0;i<2;i++){const bx=X+i*10,hh=15+((h2(tx,i,sd)*3)|0);for(let j=0;j<hh;j++){const q=Math.floor((1-j/hh)*4.6);for(let k=-q;k<=q;k++){const x=bx+5+k-(k>0&&0);p.s(x,Y+AT-1-j,k==-q||k==q||j==hh-1?'#2a2635':k<0?(j<3?'#a3a1b0':j>hh-7?'#ffffff':'#e4e4ee'):k==0?(j>hh-7?'#eeeef6':'#b7b6c6'):(j<4?'#575466':'#77748a'))}}}p.r(X,Y+AT-2,AT,1,'#3a2f5e');for(let x=0;x<AT;x++){const L=1+(h2(x,tx,55)*3.6|0);for(let j=0;j<L;j++)p.s(X+x,Y+AT-1-j,j==L-1?PAS[0]:j?PAS[1]:PAS[2])}return}
  if(c=='T'){const raiz=at(tx,ty+1)!='T',top=at(tx,ty-1)!='T';for(let j=0;j<AT;j++){const e=raiz?Math.max(0,j-12)*.8|0:0,x0=X+4-e,x1=X+16+e;for(let x=x0;x<x1;x++){const u=(x-x0)/(x1-x0),n=h2(x,(ty*AT+j)>>2,71),g=h2(x>>1,(ty*AT+j)>>3,72);p.s(x,Y+j,x==x0||x==x1-1?MAD.o:n>.86?MAD.d:u<.35?(g>.5?MAD.l:MAD.b):u<.7?(g>.75?MAD.l:MAD.b):MAD.m)}}if(raiz){p.r(X+1,Y+AT-1,AT-2,1,PAS[3]);mechon(p,X+2,Y+AT-1,tx,0);mechon(p,X+17,Y+AT-1,tx+5,0)}if(!top&&h2(tx,ty,9)>.5){p.r(X+8,Y+8,3,4,MAD.o);p.r(X+9,Y+9,1,2,MAD.d)}return}
  if(c=='u')return;
- if(c=='X'){const M=lapida();p.put(M,X-2,Y-2);return}
+ if(c=='X')return;// la lápida la dibuja drawTile: sube del piso cuando el caído ya está tendido
  if(c=='H'&&at(tx,ty+1)!='H'){const G=PIE;// pedestal de dos escalones
   p.r(X,Y+7,AT,6,G.o);p.r(X+1,Y+8,AT-2,4,G.b);p.r(X+1,Y+8,AT-2,1,G.h);p.r(X+13,Y+9,6,3,G.m);p.r(X+2,Y+12,AT-4,5,G.o);p.r(X+3,Y+12,AT-6,5,G.b);p.r(X+3,Y+12,AT-6,1,G.d);p.r(X+3,Y+13,1,4,G.l);p.r(X+12,Y+13,5,4,G.m);p.r(X-1,Y+16,AT+2,4,G.o);p.r(X,Y+17,AT,3,G.b);p.r(X,Y+17,AT,1,G.l);p.r(X+13,Y+18,7,2,G.m);p.s(X+6,Y+9,G.d);p.s(X+7,Y+10,G.d);
   mechon(p,X-1,Y+19,tx,1);mechon(p,X+3,Y+19,tx+1,0);mechon(p,X+AT-1,Y+19,tx+3,1);return}}
@@ -456,11 +456,11 @@ const GN=[
   tre:["........hhhhhh.......",".....hhhhhhhhhhhh....","....hhhhhhhhhhhhhh...","...hhhhHHHHhhHhhhhh..","...hhHHLLHhhHLHhhhh..","..hhhHLHhhhHHLHhhhhh.","..hhhHhhhhgnHhhhhhhh.","..hhhhhhhgjghhhhdhhh.","..hhhhhhhdgjnhhhdhdSh","..hhhhhhdhhnhhdhhdSGs","...hhhhhdhhhhhdsSdsEs","...hhhhhdhhhhhdsTdsEs","..hhhhhdhhhhdhhdsssss","..hhhhhdhhhhdhdSccss.","..hhhhdhhhhdhhd.SSS.."],
   tor:["..lkkkkkKK.",".llkkkkkkKK",".lkkkWkkkKK",".lkkkWkkkKK","..lkkWkkKK.","..lkkwkkKK.","..BByyybbb.","..bbyfybbf.",".llkWkkWkK.",".lkkWkkWkKK","llkkWkkkWkKK","xkkkwkkkwKKx"],
   capa:["....aaAAaaaaaa.....","...aaAAaaaaaaaaq...","..aaAAaaaqqqaaaaq..",".aaAaaaq.yy.qaaaq..",".aaAaaq..YY..qaaq..",".aaWWwv.......qaq..",".aWWwv........waq..","aaWWwv........waq..","aWWwv..........aq..","aWWwv..........q..."]}];
-// cuadros: 0-3 reposo, 4-11 caminar, 12 subir, 13 punto alto, 14 caer, 15 aterrizar, 16-24 trepar, 25 estrella: un brazo en alto, 26 herido, 27 en el piso
+// cuadros: 0-3 reposo, 4-11 caminar, 12 subir, 13 punto alto, 14 caer, 15 aterrizar, 16-24 trepar, 25-29 festejar (agacharse, despegar, arriba, aterrizar, quieto), 30-37 morir (golpe, retroceso, pierde pie, en diagonal, toca el suelo, rebote, tendido, quieto)
 // cg: 1 con tablones contra el pecho, 2 con una llave adelante, 3 con una bomba en las dos manos
-const NF=28;
-function cuadro(G,f,cg){if(f>15&&f<25)return trepar(G,(f-16)*2);if(f==27){const a=cuadro(G,26,cg),p=PX(FW,FH);for(let y=0;y<FH;y++)for(let x=0;x<FW;x++)if(a.d[y*FW+x])p.d[(PIE_Y+9-x)*FW+y+2]=a.d[y*FW+x];return p}
- const pal=Object.assign({},PIEL,G.pal),p=PX(FW,FH);let bob=0,ox=0,lag=0;
+const NF=38;
+function cuadro(G,f,cg){if(f>15&&f<25)return trepar(G,(f-16)*2);
+ const pal=Object.assign({},PIEL,G.pal),p=PX(FW,FH);let bob=0,ox=0,lag=0,hx=0,hy=0,izq=G.atras[0],der=G.atras[1],ten=f>33,cara=f>24&&f<30?'feliz':f>33?'x':f>29?'dolor':'';
  let bc=[[-4,2],[-6,5],[-6,10]],bl=[[4,2],[6,5],[6,10]],P1=[-3,-5,0],P2=[2,3,0];// brazos: hombro, codo, mano; piernas: cadera, pie, alza
  const cam=[[5,0],[3,0],[0,0],[-3,0],[-5,1],[-4,3],[0,3],[4,2]];
  if(f<4){bob=[0,0,1,1][f];lag=f==3?1:0;if(f==1)bc[2][1]=bl[2][1]=11;if(f==3)bc[2][0]=-7}
@@ -469,36 +469,60 @@ function cuadro(G,f,cg){if(f>15&&f<25)return trepar(G,(f-16)*2);if(f==27){const 
  else if(f==13){P1=[-2,-4,3];P2=[2,3,3];bc=[[-4,3],[-8,6],[-11,5]];bl=[[4,3],[8,5],[11,3]]}
  else if(f==14){P1=[-3,-4,1];P2=[2,3,0];bc=[[-4,4],[-9,4],[-12,0]];bl=[[4,4],[9,4],[12,0]];lag=-2}
  else if(f==15){bob=4;P1=[-3,-6,0];P2=[2,4,0];bc=[[-4,3],[-8,5],[-9,8]];bl=[[4,3],[8,5],[9,7]];lag=-1}
- else if(f==26){P1=[-3,-5,1];P2=[2,4,2];bc=[[-4,3],[-7,6],[-8,9]];bl=[[4,3],[8,5],[10,2]]}
- else{bl=[[4,4],[10,4],[13,-5]]}
+ else if(f==25){bob=4;hy=1;P1=[-3,-6,0];P2=[2,4,0];bc=[[-4,3],[-8,6],[-7,9]];bl=[[4,3],[8,6],[9,9]];lag=-1}
+ else if(f==26){bob=-1;P1=[-2,-4,0];P2=[2,2,0];bc=[[-4,3],[-8,5],[-8,8]];bl=[[4,3],[10,4],[13,1]];lag=-1}
+ else if(f==27){hx=1;P1=[-2,-3,0];P2=[2,7,4,6,2];bc=[[-4,3],[-9,6],[-10,2]];bl=[[4,4],[10,3],[13,-8]];lag=2}
+ else if(f==28){bob=3;P1=[-3,-6,0];P2=[2,4,0];bc=[[-4,3],[-9,4],[-11,7]];bl=[[4,4],[10,4],[13,-4]];lag=-2}
+ else if(f==29)bl=[[4,4],[10,4],[13,-5]];
+ // la caída se dibuja con el cuerpo derecho y después se tumba: lo de adelante queda arriba y la espalda contra el piso
+ else if(f==30){bob=3;hx=2;hy=2;P1=[-3,-5,0,-5,2];P2=[2,3,0,6,2];bc=[[-4,3],[-6,7],[1,8]];bl=[[4,3],[7,7],[3,6]];lag=-1}
+ else if(f==31){bob=1;hx=-1;P1=[-3,-4,0];P2=[2,9,4,6,1];bc=[[-3,3],[3,3],[8,0]];bl=[[4,3],[9,2],[13,-2]];lag=-2}
+ else if(f==32){bob=3;hx=-2;P1=[-2,3,2,2,-2];P2=[2,10,6,7,-3];bc=[[-3,3],[2,1],[6,-3]];bl=[[4,3],[9,1],[13,-3]];izq=13;der=4}
+ else if(f==33){bob=7;hx=-3;hy=1;P1=[-2,8,3,3,-5];P2=[2,12,6,7,-6];bc=[[-3,3],[3,4],[8,0]];bl=[[4,3],[8,0],[11,-4]];izq=14;der=3}
+ else if(f==34){P1=[-2,8,3,4,1];P2=[2,13,5,8,-1];bc=[[-2,4],[4,5],[9,3]];bl=[[4,2],[9,1],[12,-2]];izq=9;der=3}
+ else if(f==35){P1=[-2,11,5,6,-1];P2=[2,15,8,9,-2];bc=[[-2,4],[3,7],[7,9]];bl=[[4,2],[8,-1],[10,-5]];izq=8;der=3}
+ else if(f==36){P1=[-2,-3,-2];P2=[1,2,0,8,2];bc=[[-3,4],[3,6],[5,9]];bl=[[3,2],[6,-1],[5,-5]];izq=9;der=2}
+ else if(f==37){P1=[-2,-3,-2];P2=[1,0,1,6,2];bc=[[-3,4],[0,7],[3,8]];bl=[[2,2],[2,-1],[-2,-4]];izq=10;der=2}
  if(f<16){const q=f==1||f==3?1:0;if(cg==1){bc=[[-4,3],[-6,7],[-1,9+q]];bl=[[4,3],[8,6],[12,7+q]]}if(cg==2)bl=[[4,3],[6,6],[9,6+q]];if(cg==3){bc=[[-4,3],[-5,7],[1,9+q]];bl=[[4,3],[8,4],[12,3+q]]}}
  const cx0=19+ox,top=PIE_Y-32+bob,yT=top+15;
- const capa1=(o,fn)=>{const q=PX(FW,FH);fn(q);teñir(q,o);p.put(q,0,0)};
+ const capa1=(o,fn,d)=>{const q=PX(FW,FH);fn(q);teñir(q,o);(d||p).put(q,0,0)};
  const grilla=(q,R,X,Y,fn)=>R.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!='.')q.s(X+i,Y+j,pal[fn?fn(r[i],i,j):r[i]])});
- const pierna=([h,x,a],cerca)=>capa1('#2a1814',q=>{const c=cerca?pal.P:pal.p,yb=PIE_Y-a,y0=yT+11,n=Math.max(1,yb-3-y0);for(let j=0;j<=n;j++){const X=Math.round(cx0+h+(x-h)*j/n);q.r(X-1,y0+j,3,1,c);q.s(X+1,y0+j,pal.p)}
+ const pierna=([h,x,a,rx,ry],cerca)=>capa1('#2a1814',q=>{const c=cerca?pal.P:pal.p,yb=PIE_Y-a,y0=yT+11,n=Math.max(1,yb-3-y0);if(rx!=null){const L=[[h,PIE_Y-7+bob],[rx,PIE_Y-7+bob+ry],[x,yb-3]];for(let i=0;i<2;i++){const a=L[i],b=L[i+1],m=Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),1);for(let t=0;t<=m;t++){const X=Math.round(cx0+a[0]+(b[0]-a[0])*t/m),Y=Math.round(a[1]+(b[1]-a[1])*t/m);q.r(X-1,Y-1,3,3,c);q.s(X+1,Y+1,pal.p)}}}else for(let j=0;j<=n;j++){const X=Math.round(cx0+h+(x-h)*j/n);q.r(X-1,y0+j,3,1,c);q.s(X+1,y0+j,pal.p)}
   const X=Math.round(cx0+x),b=cerca?'#64402e':'#452a20';q.r(X-1,yb-3,3,3,b);q.r(X-1,yb-3,3,1,cerca?'#865a3c':'#5e3a2a');q.r(X-1,yb-1,a>1&&x<h?3:4,1,b);q.r(X-1,yb,a>1&&x<h?3:5,1,cerca?'#452a20':'#33201a');if(cerca)q.s(X,yb-1,'#865a3c')});
  const brazo=(B,cerca)=>{const c=pal.k,s=pal.K,l=pal.l,pts=[];for(let i=0;i<2;i++){const a=B[i],b=B[i+1],n=Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),1);for(let t=i;t<=n;t++)pts.push([Math.round(cx0+a[0]+(b[0]-a[0])*t/n),Math.round(yT+a[1]+(b[1]-a[1])*t/n),i])}
   const [hx,hy]=pts[pts.length-1],M1=pts.slice(0,-3);capa1(PIEL.ox,q=>{q.r(hx-1,hy-1,2,2,pal.s);q.s(hx,hy,pal.S);if(!cerca)q.r(hx-1,hy-1,2,2,pal.S)});
   capa1(G.t,q=>{M1.forEach(([x,y,i])=>q.r(x-1,y-1,i?2:3,2,i?(cerca?pal.m:pal.M):cerca?c:s));if(cerca)M1.forEach(([x,y,z],i)=>{q.s(x-1,y-(i?0:1),z?pal.m:l);if(z)q.s(x,y,pal.M);else q.s(x+1,y,s)});else M1.slice(0,2).forEach(([x,y])=>q.s(x,y-1,c))})};
  // capa de atrás: cae desde los hombros y se abre; el vuelo sigue al movimiento
  const vuelo=(q,n,izq,der)=>{for(let j=0;j<n;j++){const t=j/(n-1),a=Math.round(5+(izq-5)*Math.pow(t,.8)+lag*t*2.2),b=Math.round(5+(der-5)*t-lag*t*.8),x=cx0-a,y=yT+1+j;q.r(x,y,a+b+1,1,pal.q);q.r(x,y,3,1,pal.a);q.s(x+1,y,j<n-3?pal.A:pal.a);if(j==n-1){q.r(x,y,2,1,G.manto?pal.w:pal.a)}}};
- capa1(G.u,q=>vuelo(q,11,G.atras[0],G.atras[1]));
- if(G.melena)capa1(G.o,q=>{for(let j=0;j<17;j++){const t=j/16,w=Math.round(lag*t*2.4),a=10+Math.round(Math.sin(t*2.6)*2)-(j>13?j-13:0),y=top+9+j;q.r(cx0-a-w,y,j>13?17-j+1:6,1,pal.h);if(j<14)q.s(cx0-a-w+1,y,j%6<3?pal.H:pal.h);q.s(cx0-a-w+3+(j>>3),y,pal.d);if(j<13)q.r(cx0+6,y,j<9?3:2,1,pal.d)}});
+ if(ten){const e=[5,5,3,2][f-34];capa1(G.u,q=>{for(let j=0;j<15;j++){const a=5+Math.round(e*Math.min(1,j/6)*(j>12?.6:1));q.r(cx0-a,yT+j,a,1,pal.a);q.s(cx0-a+1,yT+j,j%5<3?pal.A:pal.a);q.s(cx0-a+3,yT+j,pal.q);if(j>13&&G.manto)q.r(cx0-a,yT+j,3,1,pal.w)}})}else capa1(G.u,q=>vuelo(q,11,izq,der));
+ if(G.melena&&!ten)capa1(G.o,q=>{for(let j=0;j<17;j++){const t=j/16,w=Math.round(lag*t*2.4),a=10+Math.round(Math.sin(t*2.6)*2)-(j>13?j-13:0),y=top+9+j;q.r(cx0-a-w,y,j>13?17-j+1:6,1,pal.h);if(j<14)q.s(cx0-a-w+1,y,j%6<3?pal.H:pal.h);q.s(cx0-a-w+3+(j>>3),y,pal.d);if(j<13)q.r(cx0+6,y,j<9?3:2,1,pal.d)}});
  brazo(bl,0);pierna(P1,0);
- if(G.trenza)capa1(G.o,q=>{for(let i=0;i<6;i++){const X=Math.round(cx0-8-[0,1,2,2,2,1][i]*.8-lag*i*.42),Y=top+14+i*2-(lag<-1?i*1.3|0:0);q.r(X-2,Y,i<4?4:3,2,i==4?pal.a:pal.h);if(i!=4){q.s(X-1+(i&1),Y,pal.L);q.s(X-2+(i&1)*3,Y,pal.H);q.s(X+1-(i&1)*3,Y+1,pal.d);q.s(X+(i&1?-1:0),Y+1,pal.d)}}});
+ if(G.trenza&&!ten)capa1(G.o,q=>{for(let i=0;i<6;i++){const X=Math.round(cx0-8-[0,1,2,2,2,1][i]*.8-lag*i*.42),Y=top+14+i*2-(lag<-1?i*1.3|0:0);q.r(X-2,Y,i<4?4:3,2,i==4?pal.a:pal.h);if(i!=4){q.s(X-1+(i&1),Y,pal.L);q.s(X-2+(i&1)*3,Y,pal.H);q.s(X+1-(i&1)*3,Y+1,pal.d);q.s(X+(i&1?-1:0),Y+1,pal.d)}}});
  pierna(P2,1);
  capa1(G.t,q=>grilla(q,G.tor,cx0-5,yT));
  brazo(bc,1);
- capa1(G.u,q=>grilla(q,cg==1||f>11&&f<16||f==25?G.capa.slice(0,G.manto?6:5):G.capa,cx0-9,top+14));
- const C=G.cab,X=cx0-11;{const q=PX(FW,FH);grilla(q,C,X,top);teñir(q,G.o);
+ if(ten)capa1(G.u,q=>{q.r(cx0-5,yT-1,11,4,pal.a);q.r(cx0-5,yT-1,2,4,pal.A);q.r(cx0-2,yT+2,7,1,pal.q);q.r(cx0+4,yT-1,2,4,pal.A);q.r(cx0-1,yT+1,2,2,pal.y);q.s(cx0,yT+2,pal.Y)});else capa1(G.u,q=>grilla(q,cg==1||f>11&&f<16||f>24?G.capa.slice(0,G.manto?6:5):G.capa,cx0-9,top+14));
+ const C=G.cab,X=cx0-11+hx,tC=top+hy;const cu=p,ca=f>33?PX(FW,FH):p;{const p=ca;
+ {const q=PX(FW,FH);grilla(q,C,X,tC);teñir(q,G.o);
   // mentón redondo: bajo la cara no va el contorno del pelo, solo una sombra corta sobre la capa
-  {const cara=(i,j)=>'sSTcr'.includes((C[j]||'')[i]||'-');for(let j=12;j<17;j++)for(let i=5;i<20;i++)if(((C[j]||'')[i]||'.')=='.'&&(cara(i,j-1)||cara(i-1,j)||cara(i+1,j)))q.s(X+i,top+j,!p.g(X+i,top+j)?PIEL.ox:j==15&&i>9&&i<15?pal.q:0)}
+  {const cara=(i,j)=>'sSTcr'.includes((C[j]||'')[i]||'-');for(let j=12;j<17;j++)for(let i=5;i<20;i++)if(((C[j]||'')[i]||'.')=='.'&&(cara(i,j-1)||cara(i-1,j)||cara(i+1,j)))q.s(X+i,tC+j,!p.g(X+i,tC+j)?PIEL.ox:j==15&&i>9&&i<15?pal.q:0)}
   p.put(q,0,0)}
  {const j=C.findIndex(r=>r.includes('G')),x1=C[j].indexOf('G'),x2=C[j].lastIndexOf('G');
-  if(f==2)for(const i of [x1,x2]){p.r(X+i,top+j,2,3,pal.s);p.r(X+i-(i==x1?1:0),top+j+1,3,1,pal.E)}
-  if(f==25||f==14||f==15){p.r(X+12,top+13,3,1,'#8e2f38');p.r(X+13,top+14,f==25?1:2,1,'#c65a55')}
-  if(f==26)for(const i of [x1,x2]){p.r(X+i-1,top+j,3,3,pal.s);p.s(X+i-1,top+j,pal.E);p.s(X+i+1,top+j,pal.E);p.s(X+i,top+j+1,pal.E);p.s(X+i-1,top+j+2,pal.E);p.s(X+i+1,top+j+2,pal.E)}}
+  if(f==2)for(const i of [x1,x2]){p.r(X+i,tC+j,2,3,pal.s);p.r(X+i-(i==x1?1:0),tC+j+1,3,1,pal.E)}
+  const boca=(w,a)=>{p.r(X+12,tC+13,w,1,'#8e2f38');if(a)p.r(X+13,tC+14,w-2,1,'#c65a55')};if(f==14||f==15)boca(3,1);
+  if(cara){for(const i of [x1,x2])p.r(X+i-1,tC+j,3,3,pal.s);
+   for(const i of [x1,x2])if(cara=='feliz'){p.s(X+i-1,tC+j+1,pal.E);p.s(X+i,tC+j,pal.E);p.s(X+i+1,tC+j+1,pal.E)}else if(cara=='x'){for(const [a,b] of [[-1,0],[1,0],[0,1],[-1,2],[1,2]])p.s(X+i+a,tC+j+b,pal.E)}else{p.r(X+i-1,tC+j+1,3,1,pal.E);p.s(X+i+(i==x1?1:-1),tC+j,pal.E)}
+   if(cara=='feliz'){boca(3,1);if(f==27)p.r(X+12,tC+12,3,1,'#8e2f38')}else if(f>30&&f<34)boca(2,0)}}
+}
+ if(f>30&&f<34)return inclinar(p,[.2,.34,.5][f-31],[1,3,4][f-31]);if(f>33){const q=tender(cu,ca,[4,2,0,0][f-34],[0,4,0,0][f-34]),Y=PIE_Y-[2,3,0,0][f-34],n=[4,5,7,8][f-34];
+  // el pelo largo queda derramado en el piso
+  if(G.melena)capa1(G.o,w=>{for(let i=0;i<n;i++){w.r(16+i,Y-(i<n-3?2:1),1,i<n-3?3:2,pal.h);if(i%3==1)w.s(16+i,Y-1,pal.H);if(i%3==2)w.s(16+i,Y,pal.d)}},q);
+  if(G.trenza)capa1(G.o,w=>{for(let i=0;i<6;i++){const x=14+i*2,y=Y-2+(f==35&&i>2?1-i>>1:0);w.r(x,y,2,i<5?3:2,i==4?pal.a:pal.h);if(i!=4){w.s(x,y+(i&1),pal.L);w.s(x+1,y+2-(i&1),pal.d)}}},q);return q}
  return p}
+// inclinar hacia atrás corriendo filas enteras de la cintura para arriba: ningún píxel se deforma
+function inclinar(p,k,av){const q=PX(FW,FH);for(let y=0;y<FH;y++){const d=Math.round(Math.max(0,PIE_Y-9-y)*k)-av;for(let x=0;x<FW;x++){const v=p.d[y*FW+x];if(v&&x>=d&&x-d<FW)q.d[y*FW+x-d]=v}}return q}
+// tendido de espaldas: cuerpo y cabeza dan un cuarto de vuelta exacto y cada uno apoya en el piso (hc, hq: cuánto se levanta la cabeza y el cuerpo)
+function tender(cu,ca,hc,hq){const q=PX(FW,FH);for(const [p,h] of [[cu,hq],[ca,hc]]){let m=FW;for(let i=0;i<p.d.length;i++)if(p.d[i])m=Math.min(m,i%FW);for(let i=0;i<p.d.length;i++)if(p.d[i]){const Y=PIE_Y-h-(i%FW-m);if(Y>=0)q.d[Y*FW+(i/FW|0)]=p.d[i]}}return q}
 // trepar: de perfil y un poco de espaldas. h: píxeles subidos en el ciclo (0 a 17, dos travesaños). Una mano y el pie contrario quedan
 // fijos en su travesaño mientras el cuerpo sube 9 px; los otros dos van al siguiente. El eje de la escalera pasa por cx0+7
 function trepar(G,h){const pal=Object.assign({},PIEL,G.pal),p=PX(FW,FH),cx0=12,top=PIE_Y-32,yT=top+15,u=h%PASO,t=u/PASO,cerca=h<PASO;
@@ -531,7 +555,7 @@ function hoja(gi,tinte,cg){const k=gi+(tinte||'')+(cg?'+'+cg:'');if(HOJ[k])retur
  return HOJ[k]=p.cv()}
 // --- Dibujo del juego ---
 function D(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(x,y,w,h)}
-function heroFrame(b,tint){if(b.caida)return b.caida;if(b.fe)return 25;if(b.tr)return 16+b.tr.n;const t=tint?0:fr*50/3+(b.gi||0)*370;
+function heroFrame(b,tint){if(b.caida)return b.caida;if(b.fe)return b.fe;if(b.tr)return 16+b.tr.n;const t=tint?0:fr*50/3+(b.gi||0)*370;
  if(!b.gr&&(b.wa||b.vy<-.3||b.vy>.8))return b.vy<-.6?12:b.vy<=.6?13:14;// en el aire: subir, punto alto y caer, nunca el paso
  if(b.lt!=null&&fr-b.lt<6&&tint!='quieto')return 15;
  if(Math.abs(b.vx)>.2)return 4+Math.floor(t/75)%8;
@@ -552,6 +576,7 @@ function drawTile(c,x,y){const X=x*AT,Y=y*AT,b=Math.round(Math.sin(fr/14+x)*1.6)
  if(c=='s'){halo(X+10,Y+9+b,15,'#eaffb0');pon('semilla',X,Y-1+b);return}
  if(c=='p'){pon('brote',X,Y-4);return}
  if(c=='c'){pon('tablas',X-6,Y-1);return}
+ if(c=='X'){lapidaEn(x,y);return}
  if(c=='Z'){let n=0;while(tile(x,y+n+1)=='Z')n++;pon(n%4==3||(y>TY&&tile(x,y-1)!='Z')?'traba':'rejas',X,Y);if(tile(x,y+1)!='Z')pon('candado',X,Y-7);return}
  if(c=='H'&&tile(x,y+1)=='H'){drawHero({x:x*T+2,y:y*T+5.5,vx:0,vy:0,gr:1,fc:1,gi:N-heroe(SG)},1,'piedra');return}
  if(c>='1'&&c<='4')star(x*T,y*T,true,false,!(c==String(act)&&SG==act))}
@@ -567,8 +592,18 @@ function sep(Y){cx.drawImage(barra(),0,Y*A)}
 // lo que lleva en brazos va contra el pecho, con una mano por delante
 function manoDe(p,dx,fila){const x=Math.round((p.x+3)*A)+(p.fc>0?dx:-dx-3),y=Math.round(p.y*A)-19+fila;D(x-1,y-1,5,4,PIEL.ox);D(x,y,3,2,PIEL.s);D(x+(p.fc>0?2:0),y+1,1,1,PIEL.S)}
 function heldDraw(p,e){if(!e.planks)return;const bx=Math.round((p.x+3)*A)+(p.fc>0?-7:-23),n=Math.ceil(e.planks/4);for(let s=n-1;s>=0;s--)pon('carga',bx+(p.fc>0?s:-s)*4,Math.round(p.y*A)-1-s*3);manoDe(p,-3,25)}
-// quien muere cae, queda un momento en el piso y se desvanece sobre su lápida
-const CAIDO=[];function caidos(k){for(let m=1;m<=N;m++){const p=PL[m],c=CAIDO[m];if(!E[m].dead){CAIDO[m]=-1;continue}if(c===-1)CAIDO[m]=fr;const q=fr-CAIDO[m];if(!(q<80)||p.at!=k)continue;const w=k==m?E[m].tomb:(E[m].away.find(a=>a.h==k&&a.t=='tomb')||{}).d;if(!w)continue;const b={gi:N-m,x:w[0]*T+2,y:(w[1]+1)*T-8,fc:p.fc,caida:q<14?26:27};cx.globalAlpha=q<55?1:1-(q-55)/25;sepia(m,(b.x+3)*A,b.y*A,()=>drawHero(b,1,''));cx.globalAlpha=1}}
+// quien muere: golpe, retroceso, pierde pie, cae en diagonal, toca el suelo, rebota y queda tendido. Después sube la lápida y el cuerpo se desvanece
+const CAIDO=[],MUERE=[[4,30],[8,31],[12,32],[15,33],[19,34],[24,35],[29,36],[999,37]],LAP0=38,LAP1=50;
+function tCaida(m){if(!E[m].dead){CAIDO[m]=-1;return 999}if(CAIDO[m]===-1)CAIDO[m]=fr;return CAIDO[m]==null?999:fr-CAIDO[m]}
+// lo heredado no aparece sobre la lápida mientras se lo ve caer ni antes de que la lápida suba
+function cayendo(k,x,y){for(let m=1;m<k;m++)if(tCaida(m)<(PL[m].at==k?90:LAP1)&&E[m].away.some(a=>a.t=='drop'&&a.d.at[0]==x&&y<a.d.at[1]&&y>=a.d.at[1]-a.d.it.length))return true;return false}
+let LAPC=null,PINC=null;function lapidaEn(x,y){if(!LAPC){LAPC=lapida().cv();const q=PX(AT,AT);fijo(q,Array(H).fill('^'),0,TY,5);PINC=q.cv()}let t=99;for(let m=1;m<=SG;m++){const w=E[m].tomb;if(w&&w[0]==x&&w[1]==y)t=Math.min(t,tCaida(m))}
+ const X=x*AT,Y=y*AT;if(t<LAP1&&LV[li].r[y][x]=='^')cx.drawImage(PINC,X,Y);if(t<LAP0)return;const n=t<LAP1?Math.round(2+21*(t-LAP0)/(LAP1-LAP0)):23;cx.drawImage(LAPC,0,0,24,n,X-2,Y+21-n,24,n);if(t<LAP1)for(let i=0;i<4;i++)D(X-3+i*8+(t*3+i*5)%4,Y+18-(t+i*3)%4,2,2,'#b9ab9c')}
+function caidos(k){for(let m=1;m<=N;m++){const p=PL[m],q=tCaida(m),w=E[m].tomb;if(!w||p.at!=k||q>=90)continue;const u=Math.min(1,q/15),x1=w[0]*T+2,y1=(w[1]+1)*T-8,d=p.fc>0?1:-1;
+  if(q<56){cx.globalAlpha=q<44?1:1-(q-44)/12;const b={gi:N-m,x:p.x+(x1-p.x)*u,y:p.y+(y1-p.y)*u*u,fc:p.fc,caida:MUERE.find(c=>q<c[0])[1]};sepia(m,(b.x+3)*A,b.y*A,()=>drawHero(b,1,''));cx.globalAlpha=1}
+  // lo que llevaba salta de la mano, cae al lado y termina arriba de la lápida hasta que lo recibe la época que sigue
+  const o=E[m].away.find(a=>a.t=='drop');if(!o)continue;const l=solidC(tile(w[0]+d,w[1]))||!solidC(tile(w[0]+d,w[1]+1))?0:d*1.1,a=Math.min(1,q/20),b=k<m?0:Math.max(0,Math.min(1,(q-LAP0)/(LAP1-LAP0))),sx=(p.x+3)/T+d*.7-.5,sy=p.y/T-.4;
+  cx.globalAlpha=q<74||k>m?1:1-(q-74)/16;o.d.it.forEach((c,i)=>{const mx=w[0]+(c=='c'&&solidC(tile(w[0]+d*2,w[1]))?l*.3:l),my=w[1]-i*.35,X=(q<20?sx+(mx-sx)*a:mx+(w[0]-mx)*b)*AT,Y=(q<20?sy+(my-sy)*a*a-Math.sin(a*Math.PI)*.8:my+(w[1]-1-i-my)*b-Math.sin(b*Math.PI)*.5)*AT;pon(c=='k'?'llave':c=='b'?'bomba':'tablas',X+(c=='k'?5:c=='c'?-6:0),Y-(c=='k'?2:c=='b'?3:1))});cx.globalAlpha=1}}
 // quien está parado sobre otro o sobre una estatua se dibuja a la altura de la coronilla. Solo cambia el dibujo: la física sigue en la cabeza
 const CORON=[],ALZA=[];
 function coronilla(gi){if(CORON[gi]!=null)return CORON[gi];const c=hoja(gi,'',0).getContext('2d').getImageData(0,0,FW,FH).data;let y=0;for(;y<FH;y++){let n=0;for(let x=0;x<FW;x++)if(c[(y*FW+x)*4+3])n++;if(n>7)break}return CORON[gi]=Math.max(0,PIE_Y+1-y-16-3)}
@@ -586,8 +621,13 @@ function sepia(m,X,Y,f){const t=VIVO[m]??1;if(t>=1){f();return}const main=cx,[a,
  b.globalCompositeOperation='color';b.globalAlpha=.76*(1-t);b.fillStyle='#a98a62';b.fillRect(0,0,150,150);b.globalCompositeOperation='source-over';b.globalAlpha=.1*(1-t);b.fillStyle='#f3dfb8';b.fillRect(0,0,150,150);
  b.globalCompositeOperation='destination-in';b.globalAlpha=1;b.drawImage(a.canvas,0,0);main.drawImage(b.canvas,x,y)}
 function drawChar(m,k){sepia(m,(PL[m].x+3)*A,PL[m].y*A,()=>figura(m,k))}
-function figura(m,k){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x+3)/T),Math.floor((p0.y+p0.h+1)/T))=='T'?2:0;if(p0.wa&&p0.gr)p0.lt=fr;p0.wa=!p0.gr&&(p0.wa||p0.vy<-.3||p0.vy>.8);const al=ALZA[m]=(ALZA[m]||0)+(alzaDe(m,0)-(ALZA[m]||0))*.4;const p={...p0,y:p0.y+sk-Math.round(al)/A,gi:N-m,cg:e.planks>0?1:e.bomb?3:hasKey(m)?2:0,fe:state=='win'&&m==act};
- if(p0.cl&&!p0.gr&&!p.fe){trepando(p,p0,e,m);return}p0.des=0;drawHero(p,1,frozenC(m)?'quieto':'');heldDraw(p,e);
+// festejo, una sola vez: se agacha, salta con el puño en alto, cae y queda quieto sonriendo
+function festejo(t){return t<6?25:t<10?26:t<25?27:t<31?28:29}
+function SALTO(t){return t<7||t>24?0:Math.round(11*Math.sin((t-6)/19*Math.PI))}
+function rayitas(p,t){if(t<13||t>38)return;const d=p.fc>0?1:-1,X=Math.round((p.x+3)*A)-1+d*12,Y=Math.round((p.y+8)*A)-PIE_Y-1+(p.fe==28?16:p.fe==29?12:9),a=t<17?0:t>32?.6:0,b=t<16?.5:1;
+ for(const c of [1,0])for(const [x0,y0,x1,y1] of [[0,-6,-1,-10],[5,-5,8,-8],[7,0,11,-1]])for(let i=0;i<5;i++){const u=i/4;if(u<a||u>b)continue;const x=X+d*Math.round(x0+(x1-x0)*u),y=Y+Math.round(y0+(y1-y0)*u);if(c)D(x-1,y-1,4,4,'#9a5a1c');else D(x,y,2,2,'#ffd95e')}}
+function figura(m,k){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x+3)/T),Math.floor((p0.y+p0.h+1)/T))=='T'?2:0;if(p0.wa&&p0.gr)p0.lt=fr;p0.wa=!p0.gr&&(p0.wa||p0.vy<-.3||p0.vy>.8);const al=ALZA[m]=(ALZA[m]||0)+(alzaDe(m,0)-(ALZA[m]||0))*.4;const p={...p0,y:p0.y+sk-Math.round(al)/A,gi:N-m,cg:e.planks>0?1:e.bomb?3:hasKey(m)?2:0,fe:0};if(state=='win'&&m==act&&(p0.gr||p0.fs!=null)){p0.fs=p0.fs??timer;p.fe=festejo(timer-p0.fs);p.y-=SALTO(timer-p0.fs)/A}// si agarró la estrella en el aire, festeja al tocar el piso
+ if(p0.cl&&!p0.gr&&!p.fe){trepando(p,p0,e,m);return}p0.des=0;drawHero(p,1,frozenC(m)?'quieto':'');if(p.fe)rayitas(p,timer-p0.fs);heldDraw(p,e);
  const mx=Math.round((p.x+3)*A),my=Math.round(p.y*A);
  if(hasKey(m)){const n=Math.min(4,(e.nk||0)+(!e.used&&(e.key||e.vkey)?1:0));for(let q=0;q<Math.max(1,n);q++)pon('mano',p.fc>0?mx+5:mx-24,my+3-q*6,p.fc<0)}
  if(e.bomb){const x=p.fc>0?mx+1:mx-21;pon('bomba',x,my-6,p.fc<0);manoDe(p,1,25);const hx=p.fc>0?x+18:x+1;D(hx,my-6-((fr>>2)&1),2,2,(fr>>2)&1?'#ffb52e':'#ff7a3a');D(hx+((fr>>3)%3)-1,my-9,1,1,'#fff3ae')}}
@@ -600,7 +640,7 @@ function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-
  const keep=g;g=grids[k];SG=k;bg(k,k!=cur);statueFx(k);const mundo=()=>cx.translate(-cam,-TOP*A);if(k==PL[act].at&&shake)cx.translate(Math.round((Math.random()-.5)*shake*1.2),Math.round((Math.random()-.5)*shake*1.2));
  for(let x=1;x<W-1;x++)if(g[H-1][x]!='#'){const X=x*AT-cam;if(X>-AT&&X<w)for(let i=0;i<8;i++){cx.fillStyle='rgba(70,100,190,'+(.07+i*.06)+')';cx.fillRect(X,(H-1)*AT-TOP*A-14+i*4+(x%2),AT,4)}}
  if(k==cur)cx.drawImage(colgantes(),0,0);cx.drawImage(capaFija(k),-cam,(TY*T-TOP)*A);mundo();sogas();
- for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcspZH1234'.includes(c))continue;if('kbc'.includes(c)&&lockd(k,[x,y],c)){cx.globalAlpha=.4;drawTile(c,x,y);cx.globalAlpha=1;if(c=='k')contorno('llave',x*AT+5,y*AT-2);if(c=='b')contorno('bomba',x*AT,y*AT-3);if(c=='c')contorno('tablas',x*AT-6,y*AT-1)}else drawTile(c,x,y)}
+ for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcspZHX1234'.includes(c)||('kbc'.includes(c)&&cayendo(k,x,y)))continue;if('kbc'.includes(c)&&lockd(k,[x,y],c)){cx.globalAlpha=.4;drawTile(c,x,y);cx.globalAlpha=1;if(c=='k')contorno('llave',x*AT+5,y*AT-2);if(c=='b')contorno('bomba',x*AT,y*AT-3);if(c=='c')contorno('tablas',x*AT-6,y*AT-1)}else drawTile(c,x,y)}
  caidos(k);for(const act1 of [0,1])for(let m=1;m<=N;m++){const e=E[m];if((m==act)!=act1||e.dead||PL[m].at!=k)continue;if(m==act&&k!=act)continue;drawChar(m,k)}
  BQ.forEach(b=>{if(b.k==k&&b.fuse&&!b.done){const X=b.x*AT,Y=b.y*AT;pon('bomba',X,Y-8);D(X+18,Y-9,2,2,(fr>>1)%2?'#fff3ae':'#ff7a3a')}});
  for(const q of parts)if((q.s||act)==k){const s=q.l<8?1:q.l<16?2:3;D(Math.round(q.x*A),Math.round(q.y*A),s,s,q.c)}
@@ -715,7 +755,7 @@ addEventListener('keyup',e=>{const k=km[e.key];if(k)K[k]=0});
 const ov=document.getElementById('ov'),grid=document.getElementById('grid');
 function ultimo(){let u=-1;LV.forEach((l,i)=>{if(ganado(i))u=i});return u}
 function nextLv(){const u=ultimo()+1;return u<LV.length?u:Math.max(0,LV.findIndex((l,i)=>!ganado(i)))}
-function showEnd(){document.body.classList.add('menu');document.getElementById('estr').innerHTML=LV.map(()=>ico('star',3)).join('');const ec=document.getElementById('ecv'),keep=cx;ec.width=300;ec.height=108;cx=ec.getContext('2d');cx.imageSmoothingEnabled=false;{const p=PX(300,108);isla(p,10,80,280,26,PIE,PAS.slice(1),5);cx.drawImage(p.cv(),0,0)}for(let i=0;i<4;i++)drawHero({x:27+i*30,y:31.5,vx:0,vy:0,gr:1,fc:1,fe:1,gi:3-i},1,'');cx=keep;document.getElementById('end').classList.remove('hid')}
+function showEnd(){document.body.classList.add('menu');document.getElementById('estr').innerHTML=LV.map(()=>ico('star',3)).join('');const ec=document.getElementById('ecv'),keep=cx;ec.width=300;ec.height=108;cx=ec.getContext('2d');cx.imageSmoothingEnabled=false;{const p=PX(300,108);isla(p,10,80,280,26,PIE,PAS.slice(1),5);cx.drawImage(p.cv(),0,0)}for(let i=0;i<4;i++)drawHero({x:27+i*30,y:31.5,vx:0,vy:0,gr:1,fc:1,fe:29,gi:3-i},1,'');cx=keep;document.getElementById('end').classList.remove('hid')}
 document.getElementById('eb').addEventListener('click',()=>{document.getElementById('end').classList.add('hid');showMenu()});
 let started=false;function showMenu(){soltar();document.getElementById('end').classList.add('hid');if(state=='win'||state=='end'){started=false;state='pause'}const nx=ultimo()+3;grid.innerHTML=LV.map((l,i)=>{const lk=i>nx;return '<button class="'+(ganado(i)?'done':lk?'lock':'')+'" data-i="'+i+'" '+(lk?'disabled ':'')+'aria-label="Nivel '+(i+1)+(ganado(i)?', con estrella':'')+'"><b>'+(i+1)+'</b><i class="st'+(ganado(i)?' on':'')+'"></i></button>'}).join('');ov.classList.remove('hid');document.body.classList.add('menu');document.getElementById('go').textContent=started?'Seguir':'Jugar';if(state=='play')state='pause'}
 grid.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;started=true;ov.classList.add('hid');document.body.classList.remove('menu');load(+b.dataset.i)});
