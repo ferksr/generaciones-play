@@ -52,6 +52,7 @@ body{background:none}
 #go,#eb{font:700 22px 'Pixelify Sans',Silkscreen,monospace;color:#fff7e4;padding:6px 26px;letter-spacing:1px;text-shadow:0 2px #3b2475}
 #grid{background:none;border:0;box-shadow:none;clip-path:none;padding:22px 14px 26px;gap:5px}
 @media (orientation:landscape) and (max-height:620px){#ov{flex-direction:row;flex-wrap:wrap;align-content:center;gap:6px 14px;padding:8px}#grid{grid-template-columns:repeat(11,40px);padding:16px 14px 20px;margin:0 60px}.cartel{width:270px}}
+@media (orientation:portrait) and (max-height:700px){#ov{gap:8px;padding:8px}.cartel{width:250px}#go{font-size:18px;padding:2px 22px}#grid{padding:16px 14px 20px;gap:4px}#grid button{height:35px}}
 .rb.pulse{filter:drop-shadow(0 0 4px #fff3ae) drop-shadow(0 0 2px #f5b52a)}
 #grid button{outline:0;height:42px;padding:0;border-radius:0;color:#573187;font:16px Silkscreen,monospace!important}
 #grid button.lock{color:#5f5572}
@@ -328,8 +329,8 @@ function suelo(gr,sd){const w=W*AT,h=(H-TY)*AT,p=PX(w,h),bm=new Uint8Array((w+4)
    col(x,0);if(L){col(x-1,0);col(x-2,1)}if(R1){col(x+1,0);col(x+2,1)}}
   for(let tx=1;tx<W-1;tx++){if(gr[ty][tx]!='#'||esSuelo(gr[ty-1][tx])||[-1,0,1].some(d=>gr[ty-1][tx+d]=='^'))continue;const Y=(ty-TY)*AT-2,q=h2(tx,ty,sd+11),X=tx*AT+3+Math.floor(h2(tx,ty,sd+12)*13);const jun=esSuelo(gr[ty-1][tx-1])||esSuelo(gr[ty-1][tx+1]),t=h2(tx,ty,sd+3);
    if(q<.62)mechon(p,X,Y,sd+tx*31+ty,q<.3);if(q<.36)mechon(p,tx*AT+2+Math.floor(t*16),Y,sd+tx*17+ty,q>.5);
-   if(q>.82||(jun&&q>.62)){const m=jun?(esSuelo(gr[ty-1][tx-1])?tx*AT+4:tx*AT+15):X;mata(p,m,Y-1,jun?4.5:5,['#a4dc3e','#64bd35','#36963f','#1d6b4b'],sd+tx);mata(p,m+(m%2?5:-5),Y,3.5,['#d2f06a','#7fcb38','#36963f','#1d6b4b'],sd+tx+40)}
-   if(q>.24&&q<.5){margarita(p,X+4,Y-6,t<.76?0:t<.9?1:2);if(q<.32)flor(p,X-3,Y-3,0)}}}
+   if(q>.82||(jun&&q>.62)){const m=jun?(esSuelo(gr[ty-1][tx-1])?tx*AT+4:tx*AT+15):X;mata(p,m,Y-1,jun?4.5:5,PAS.slice(1),sd+tx);mata(p,m+(m%2?5:-5),Y,3.5,[PAS[0],PAS[1],PAS[3],PAS[4]],sd+tx+40)}
+   if(q>.2&&q<.58){margarita(p,X+4,Y-6,t<.76?0:t<.9?1:2);if(q<.32)flor(p,X-3,Y-3,0)}}}
  // lianas sobre paredes
  for(let ty=TY+1;ty<H-1;ty++)for(let tx=0;tx<W;tx++){if(gr[ty][tx]=='#'&&gr[ty-1][tx]=='#'&&h2(tx,ty,sd+13)<.13)liana(p,tx*AT+6+Math.floor(h2(tx,ty,1)*6),(ty-TY)*AT,9+Math.floor(h2(tx,ty,2)*9),sd+tx+ty,(X,Y)=>S(X,Y)&&S(X-3,Y)&&S(X+4,Y))}
  return p}
