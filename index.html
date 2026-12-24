@@ -391,39 +391,41 @@ function obj(n){if(OB[n])return OB[n];let p;
   const q=PX(p.w+2,p.h+2);q.put(p,1,1);q.out(n=='semilla'?'#f4ffd2':n=='bomba'?'#e9edff':'#fff7cf');return OB[n]={w:p.w,h:p.h,dx:-1,im:q.cv()}}
  return OB[n]={w:p.w,h:p.h,dx:0,im:p.cv()}}
 // --- Personajes: 4 generaciones, armados por partes (pelo, cara, torso, brazos, piernas) mirando a la derecha ---
+// contorno de 1 px teñido por lo que rodea (pelo, piel, ropa), más oscuro abajo a la derecha
+function teñir(q,o){const w=q.w,h=q.h,d=q.d.slice(),b=c32(o),M=(v,t,k)=>{const f=i=>Math.min(255,Math.round((v>>i&255)*k*(1-t)+(b>>i&255)*t));return(255<<24|f(16)<<16|f(8)<<8|f(0))>>>0};for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(d[y*w+x])continue;const R=x<w-1&&d[y*w+x+1],D=y<h-1&&d[(y+1)*w+x],L=x&&d[y*w+x-1],U=y&&d[(y-1)*w+x],v=D||R||L||U;if(v)q.d[y*w+x]=M(v,D||R?.45:.62,.42)}}
 const FW=40,FH=38,PIE_Y=34;// PIE_Y: última fila de la suela
-const PIEL={s:'#ffd9b8',S:'#eba981',Z:'#c97b5e',E:'#241a2c',c:'#fcc0a2',q:'#cf8a72',r:'#fff4e6'};
+const PIEL={s:'#ffdcb8',S:'#eeaa84',Z:'#c97b5e',E:'#2b2030',c:'#fdbb9c',q:'#c8736a',r:'#ffffff'};
 const GN=[
- {o:'#1f1826',pal:{h:'#34323f',H:'#565468',d:'#201d29',e:'#5b4636',l:'#c78b60',k:'#a1693f',K:'#74482e',b:'#e6c484',B:'#a47a44',P:'#5a5f7a',p:'#3e4158',f:'#8a5230',F:'#5a321f'},
-  cab:["......h..hh......","...hhhhhhhhhhh...","..hhhHHhhhhhhhh..",".hhHHHhhhHHhhhhh.",".hHHhhhhHHhhhhhhh","hhhhhhhhhhhhhhhhh","hhhhhhhhhhhhhhhh.",".dhhhhhshhhshhshh",".dhhsssssshssssh.","..dhsSsssEsssEs..","..dhqssssEsssEs..","...ddscssesssec..","....dssssssqqs...",".....SSsssssS...."],
-  tor:["..KKllkkKK..",".KllKkkKkKK.",".lkkkKKkkkK.",".lkkkkkkkkK.",".lkkkkkkkKK.",".bBbbBbbBbB.",".lkkkkbkkKK.",".lkkkkBkkKK."],cuello:[".lkkkkkkkK..","lkkkkkkkkkK.",".KKkkKkkKK.."]},
- {o:'#2a141c',pal:{h:'#c9472a',H:'#f0824a',d:'#8b2a22',e:'#2f6a78',l:'#7fb555',k:'#578f3f',K:'#3b6a33',a:'#c2313a',A:'#8c1f33',w:'#e2585a',b:'#f0c860',B:'#7a4426',P:'#6d4630',p:'#4c2f24',f:'#8a5230',F:'#5a321f'},
-  cab:["....hhhhhhhh.....","..hhhHHHhhhhhh...",".hhHHHhhhhHhhhh..",".hHHhhhhhHHHhhhh.","hhHhhhhhHHHhhhhh.","hhhhhhhhHhhhhhhhh","hhhhhhhhhhshhhhhh","dhhhhhhhssshhhhhh","dhhhshhssssshhshh","dhhsSssssssssshhh","dhhqssssEsssEshhh",".dhhssssEsssEshh.",".dhhscssessseshh.",".dhhdsssssqqs.h..","..hhd.SSsssS....."],
-  tor:["..waaaaaAA..",".waaabaaaAA.",".waaaaaaaAA.",".AAkkkkkAAA.","..lkkkkkkK..","..BBBbBBBB..","..lkkkkkkK..",".llkkkkkkKK.",".lkkkKkkkKK.","llkkkKkkkkKK","lkkkkkKkkkKK"],trenza:1,cuello:[".waaaaaaaaA..","waaawaaaaaaA.","waaaaabaaaaAA","aaaaaaaaaaAAA",".AaaAaaaAaAA."]},
- {o:'#241c26',pal:{h:'#e2b04a',H:'#fbdc83',d:'#a8742c',e:'#3f78c2',l:'#a7a7b4',k:'#7e7f8f',K:'#595a6b',m:'#e9e8ee',M:'#b9b8c8',a:'#4a86cf',A:'#2c5a9c',w:'#7db4ec',b:'#ffffff',P:'#42414f',p:'#2d2c38',f:'#3c3946',F:'#262430'},
-  cab:["....hh...hh......","..hhhHhhhhhhhh...",".hhHHHHhhHHHhhhh.","hhHHHhhhHHHhhhh..",".hHHhhhHHHhhhhhhh","hhhhhhhHhhhhHhhh.","hhdhhhhhhhhhhhhhh",".dhhhhhshhhhshhh.","ddhhsshsshhsshsh.","..dhsSsssEsssEs..","..dhqssssEsssEs..","...ddscssesssec..","....dssssssqqs...",".....SSsssssS...."],
-  tor:["..wwaaaaaA..",".waaaaaaaAA.",".lAAaaaAAkK.",".lkkwaakkkK.",".lkkaaAkmkK.",".lkkaaAkmkK.",".lkkkAkkmKK.",".KKKKKKKKKK."],mangas:1,cuello:["...waaaaaA..","..waawaaaaA..","..AaaaaaaAA..",".....awaA....",".....aaaA....",".....aAaA...."]},
- {o:'#1c1424',pal:{h:'#2f2b3a',H:'#53506a',d:'#1c1926',e:'#6a4630',l:'#8b62bb',k:'#65428f',K:'#46296b',g:'#a83e56',G:'#762740',j:'#cf6a78',b:'#f2c94c',P:'#3b3648',p:'#29253a',f:'#8a5230',F:'#5a321f'},
-  cab:["....ggggggggg....","..ggjjjggggggggg.",".ggjjggggggggggg.",".gggggggggggggGGG",".GGgggggggggGGGG.","..GGGGGGGGGGGGGGG",".hhhhhhhhhhhhhhh.",".hHhhhhhhhshhshhh","hHhhhshhsssssssh.","hHhhsSssssssssshh","hhhhqsssEsssEshh.","hhhhssssEsssEshh.",".hhhscssesssechh.",".dhhhsssssqqs.hh.","..dhd.SSsssS..d.."],
-  tor:["..KllkkKkK..",".llkkkKkkkK.",".lkkkkKkkkK.",".lkkkbkkbkK.",".lkkkkkkkkK.",".lkkkbkkbkK.",".lkkkkkkkKK.",".lkkkbkkbKK.",".lkkkkkkkKK.","llkkkkkkkkKK"]}];
-// cuadros: 0-3 reposo, 4-11 caminar, 12 agacharse, 13 subir, 14 punto alto, 15 caer, 16 aterrizar, 17-20 empujar, 21-24 escalera, 25-26 festejo
-const NF=27;
+ {o:'#2a1a1c',pal:{h:'#3a3a4a',H:'#565a72',L:'#7c84a0',d:'#23222e',e:'#6b4a36',l:'#c98f5e',k:'#a56d42',K:'#75492f',b:'#f0d596',B:'#b98a4e',P:'#5d6480',p:'#414863',f:'#96592f',F:'#5f3620'},
+  cab:[".....h...hhh.......","..hhhhhhhhhhhhh....","...hhhHHhhhHHhhhhh.","hhhhHLLHhhHLHhhhhh.",".hhHLLHhhhLHhhhhhhh","hhhHHHhhhhHhhhhhhh.","hhhhhhhhhhhhhhhhhhh",".hhhhhhhhhhhhhhhhh.",".hhhhhhhhshhhhhshhh",".dhhhhhhhsshhhsshd.","..dhsshhsssshsssd..","..dssSdhsrEssrEss..","...sZsdssEEssEEss..","...dssSsseesseess..","....dSScccsssssc...","......SSsssqqs....."],
+  tor:[".KKllkkkkKK.",".KllllkkkkK.","KlllkkkkkkKK","KllkkkkkkkKK","KBbBbBbBbBbB","KlkkkkbBkkKK","KlkkkkBbkkKK","KKkkkKkkkKKK"],cuello:["..KllkkkkK...",".KlllkkkkkK..",".KKllkkkkKK..","...KKKKKK...."]},
+ {o:'#2e1418',pal:{h:'#cf4a2a',H:'#ec7a43',L:'#ffb073',d:'#8f2c24',e:'#2c8577',l:'#93c65c',k:'#5f9a45',K:'#3c7040',a:'#cf3540',A:'#96223a',w:'#f06a62',b:'#ffd66b',B:'#7f4a2a',P:'#7a4e34',p:'#573626',f:'#96592f',F:'#5f3620'},
+  cab:["......hhhhhhhh.....","....hhhHHHhhhhhh...","..hhhHHLLHhhhhhhh..",".hhhHLLHhhhhHHhhhh.",".hhHLLHhhhhHLHhhhh.","hhhHHHhhhhsHHhhhhhh","hhhhhhhhhhshhhhhhhh","hhhhhhhhhhsshhhhhhh","hhhhhhhhhsssshhhhhh","hhhhhhhhssssssshhh.","hhhhsshhsssssssshh.","dhhssSdhsrEssrEssh.","dhhhsZsdsEEssEEssd.","ddhhdsShseesseessd.",".ddhhdhScccsssssc..","..ddh.dSSssqqss...."],
+  tor:["...aaaaaaA..","..waaaaaaAA.",".wwaaaaaaaAA",".AAAkkkkAAA.","..BBBBbBBBB.","..lllkkkkkK.",".llllkkkkkKK",".lllkkKkkkKK","lllkkkKkkkKK","KlkkkKKkkKKK"],trenza:1,cuello:["..waaaaaaaA..",".wwaaaabaaaA.","wwaaaaaaaaaAA","waaaaaaaaaaAA",".AAAaaaaAAAA."]},
+ {o:'#2c1c22',pal:{h:'#e3ab45',H:'#f7ce6b',L:'#fff0ae',d:'#a86f2e',e:'#3b7fd0',l:'#a5a6b8',k:'#7e8096',K:'#585a72',m:'#f2eff2',M:'#c2c0d2',a:'#4c8fdc',A:'#2f62a8',w:'#8cc3f5',b:'#ffe08a',P:'#4a4a5e',p:'#343446',f:'#6a4632',F:'#43302a'},
+  cab:["...hh...hhh...h....","..hhhhhhhhhhhhhh...",".hhhHHHhhhHHHhhhhh.","..hHHLLHhHHLLHhhhh.",".hhHLLHhhHLLHhhhhhh","hhhHHHhhhHHHhhhhhh.","hhhhhhhhhhhhhhhhhhh",".hhdhhhhhhhhhhhhhh.","hhdhhhhhhhhhhhshhhh",".dhhhhhdhhhhsshhhd.","..dhsshdhhssssssd..","..dssSdhsrEssrEss..","...sZsdssEEssEEss..","...dssSsseesseess..","....dSScccsssssc...","......SSsssqqs....."],
+  tor:["..mmaaaaAm..",".mlkkkkkkkK.",".llkkkkmkkK.",".llkkkkmbkK.",".lkkkkkmkkK.",".lkkkkkmbkK.",".lkkkkkmkKK.",".KKKKKKKKKK."],mangas:1,cuello:["...waaaaaA...","..wwaaaaaaA..","..AaaaaaaAA..","....AwaaA....",".....waA.....",".....aaA....."]},
+ {o:'#22152a',pal:{h:'#34303f',H:'#5a5670',L:'#8580a0',d:'#201c2a',e:'#7a4e34',l:'#9a6fd0',k:'#7049a2',K:'#4b2f76',g:'#b8425c',G:'#7f2a44',j:'#dd7280',J:'#f7a5a0',b:'#ffd257',P:'#4a4460',p:'#332e44',f:'#96592f',F:'#5f3620'},
+  cab:["......ggggggg......","...ggggjjjgggggg...","..gggjjJJjggggggg..",".gggjJJjgggggggggg.",".ggggjjggggggggggGG","GgggggggggggggGGGGG","GGGgggggggggGGGGGGG",".dGGGGGGGGGGGGGGGG.",".hhhhhhhhhhhhhhhhh.",".hHLHhhhhhhhhhhhhh.","hHLHhhhhhhhshhhhsh.","hHHhhhhhsssshssssh.","hhhHhhhdsrEssrEssh.","hhHhhhhdsEEssEEssd.","hhhhhhdSseesseess..","dhhhhhdSccsssssc...",".ddhdd.SSssqqs....."],
+  tor:["..llkkkkkK..",".llKkkkkKkK.",".llkKkkKkkKK","llkkbkkbkkKK","llkkkkkkkkKK","llkkbkkbkkKK","llkkkkkkkkKK","lkkkbkkbkkKK","lkkkkkkkkkKK","KKKKKKKKKKKK"]}];
+// cuadros: 0-3 reposo, 4-11 caminar, 12 agacharse, 13 subir, 14 punto alto, 15 caer, 16 aterrizar, 17-20 empujar, 21-24 escalera, 25 estrella: un brazo en alto
+const NF=26;
 function cuadro(G,f,cg){const pal=Object.assign({},PIEL,G.pal),p=PX(FW,FH);let bob=0,ox=0,oj=1,lag=0,estira=0;
  const pie=[];let bc=[],bl=[];// pie: [x cadera, x pie, alza]; brazos: hombro, codo, mano
  const cam=[[5,0],[3,0],[0,0],[-3,0],[-5,1],[-4,3],[0,3],[4,2]];
  const colgado=[[-5,1],[-6,4],[-5,7]],colgadoL=[[5,1],[6,4],[6,7]];bc=colgado;bl=colgadoL;let P1=[-3,-4,0],P2=[2,2,0];
  if(f<4){bob=[0,0,1,1][f];oj=f!=2;lag=f==3?1:0;bc=[[-5,1],[-6,4],[-5,f==1?8:7]];bl=[[5,1],[6,4],[6,f==1?8:7]]}
- else if(f<12){const k=f-4,a=cam[k],b=cam[(k+4)%8];bob=[0,1,0,-1,0,1,0,-1][k];P2=[0,a[0],a[1]];P1=[-1,b[0]-1,b[1]];const s=-a[0]/5,t=-b[0]/5;bc=[[-4,1],[-5+s*2,4],[-4+s*5,6-Math.abs(s)]];bl=[[4,1],[5+t*2,4],[5+t*4,6-Math.abs(t)]];lag=[0,1,1,0,0,1,1,0][k]}
+ else if(f<12){const k=f-4,a=cam[k],b=cam[(k+4)%8];bob=[0,1,0,-1,0,1,0,-1][k];P2=[0,a[0],a[1]];P1=[-1,b[0]-1,b[1]];const s=-a[0]/5,t=-b[0]/5;bc=[[-5,1],[-5+s*2,4],[-4+s*4,7-Math.abs(s)]];bl=[[4,1],[5+t*2,4],[5+t*3,7-Math.abs(t)]];lag=[0,1,1,0,0,1,1,0][k]}
  else if(f==12||f==16){bob=f==12?3:4;P1=[-3,-6,0];P2=[2,4,0];bc=[[-5,1],[-7,3],[-8,5]];bl=[[5,1],[7,3],[8,4]];lag=f==16?-1:1}
  else if(f==13){bob=-1;P1=[-2,-4,1];P2=[1,2,3];bc=[[-4,1],[-6,3],[-7,5]];bl=[[4,1],[7,-1],[8,-4]];lag=2}
  else if(f==14){P1=[-2,-5,3];P2=[1,4,3];bc=[[-4,1],[-7,1],[-9,0]];bl=[[4,1],[7,0],[9,-2]];lag=0}
  else if(f==15){P1=[-3,-6,2];P2=[1,5,1];bc=[[-4,1],[-7,-1],[-8,-4]];bl=[[4,1],[7,-1],[8,-4]];lag=-2}
  else if(f<21){const k=f-17;ox=2;bob=[1,2,1,2][k];P2=[-1,[-1,-3,-5,-3][k],[0,0,0,2][k]];P1=[-2,[-6,-4,-2,-4][k],[0,2,0,0][k]];bc=[[-3,1],[2,3],[7,2]];bl=[[4,1],[7,1],[9,1]];lag=k&1}
- else if(f<25){const k=f-21,s=[0,1,0,-1][k];bob=k&1;ox=[-1,0,1,0][k];lag=k==3?1:0;P1=[-3,-3,s>0?3:s<0?0:1];P2=[2,2,s<0?3:s>0?0:1];bc=[[-4,1],[-9,-1-s],[-9,-6-s*3]];bl=[[4,1],[9,-1+s],[9,-6+s*3]]}
- else{const k=f-25;bob=k?0:-1;P1=[-3,-4,k?0:2];P2=[2,3,k?0:2];oj=0;bc=[[-5,1],[-10,-1],[-11,-6+k*2]];bl=[[5,1],[10,-1],[11,-7+k*2]];lag=k?0:1}
+ else if(f<25){const k=f-21,s=[0,1,0,-1][k];bob=k&1;ox=[-1,0,1,0][k];lag=k==3?1:0;P1=[-3,-3,s>0?3:s<0?0:1];P2=[2,2,s<0?3:s>0?0:1];bc=[[-4,2],[-10,-1-s],[-11,-8-s*3]];bl=[[4,2],[10,-1+s],[11,-8+s*3]]}
+ else{bc=[[-5,1],[-6,4],[-5,7]];bl=[[5,2],[11,-2],[12,-13]]}// estrella: quieto, con un brazo en alto
  if(cg&&(f<21||f>24)){const q=f==1?1:0;bc=[[-5,1],[-10,-4+q],[-9,-11+q]];bl=[[5,1],[10,-4+q],[9,-11+q]]}// con tablones: los brazos sostienen la carga sobre la cabeza
- const cx0=19+ox,top=PIE_Y-27+bob,yT=top+13,altoT=G.tor.length;
- const capa1=fn=>{const q=PX(FW,FH);fn(q);q.out(G.o);p.put(q,0,0)};
+ const cx0=19+ox,top=PIE_Y-28+bob,yT=top+15,altoT=G.tor.length;
+ const capa1=fn=>{const q=PX(FW,FH);fn(q);teñir(q,G.o);p.put(q,0,0)};
  const pierna=([h,x,a],cerca)=>capa1(q=>{const c=cerca?pal.P:pal.p,c2=cerca?pal.p:pal.p,bt=cerca?pal.f:pal.F,yb=PIE_Y-a,y0=yT+7,n=Math.max(1,yb-2-y0);for(let j=0;j<=n;j++){const X=Math.round(cx0+h+(x-h)*j/n);q.r(X-1,y0+j,4,1,c);q.s(X+2,y0+j,c2);if(cerca&&j<2)q.s(X-1,y0+j,c)}const X=Math.round(cx0+x);q.r(X-1,yb-2,4,3,bt);q.r(X-1,yb,a>1&&x<h?4:5,1,bt);q.r(X-1,yb-2,4,1,cerca?G.pal.f:G.pal.F);if(cerca){q.s(X,yb-1,'#b57a4a');q.r(X-1,yb,5,1,pal.F)}});
  const brazo=(B,cerca)=>capa1(q=>{const m=G.mangas,c=m?pal.m:G.trenza?pal.k:pal.k,s=m?pal.M:pal.K,l=m?'#ffffff':pal.l;const pts=[];for(let i=0;i<2;i++){const a=B[i],b=B[i+1],n=Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),1);for(let t=0;t<=n;t++)pts.push([Math.round(cx0+a[0]+(b[0]-a[0])*t/n),Math.round(yT+a[1]+(b[1]-a[1])*t/n)])}const N1=pts.length-2;pts.slice(0,N1).forEach(([x,y])=>{q.r(x-1,y-1,2,3,cerca?c:s)});if(cerca)pts.slice(0,N1).forEach(([x,y],i)=>{q.s(x-1,y,i<4?l:c);q.s(x,y+1,s)});const [hx,hy]=pts[pts.length-1];q.r(hx-1,hy-1,3,2,pal.s);q.r(hx-1,hy,2,2,pal.s);q.s(hx+1,hy,pal.S);q.s(hx,hy+1,pal.S)});
  brazo(bl,0);pierna(P1,0);
@@ -432,10 +434,10 @@ function cuadro(G,f,cg){const pal=Object.assign({},PIEL,G.pal),p=PX(FW,FH);let b
  capa1(q=>{G.tor.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!='.')q.s(cx0-6+i,yT+j,pal[f>20&&f<25&&(G.mangas||G.pal.j)&&'abmAw'.includes(r[i])?'k':r[i]])})});
  brazo(bc,1);
  if(G.cuello)capa1(q=>{const R=f>20&&f<25&&G.mangas?G.cuello.slice(0,3):G.cuello;R.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!='.')q.s(cx0-7+i,yT-1+j,pal[r[i]])})});
- capa1(q=>{const gsem=G.pal.h.charCodeAt(2),C=G.cab,X=cx0-8+(f>=12&&f<16?0:0),n=C.length;C.forEach((r,j)=>{for(let i=0;i<r.length;i++){let c=r[i];if(c=='.')continue;if(f>20&&f<25&&'sSZEecqr'.includes(c))c=j>n-2?'s':j>n-4||h2(i>>1,j>>2,gsem)>.72?'d':'h';if(!oj&&(c=='E'||c=='r'||c=='e')){c='s'}if((f==13||f==15)&&j==0&&c!='g')continue;q.s(X+i,top+j-(n-14),pal[c])}});
-  if(f==2||f>=25||f==15){// pestañeo; contento: ojos cerrados en arco y boca abierta. Cayendo: boca abierta
-   const j=C.findIndex(r=>r.includes('E')),ojos=[...C[j]].map((c,i)=>c=='E'?i:-1).filter(i=>i>=0),yo=top+j-(n-14);if(f==2)for(const i of ojos)q.r(X+i-1,yo+2,3,1,pal.E);if(f>=25)for(const i of ojos){q.s(X+i,yo,pal.E);q.s(X+i-1,yo+1,pal.E);q.s(X+i+1,yo+1,pal.E)}
-   const bx=X+ojos[0]+1;if(f>=25){q.r(bx,yo+3,3,1,'#ffffff');q.r(bx,yo+4,3,1,'#a8323c')}else if(f==15)q.r(bx+1,yo+3,2,2,'#7a2733')}if(lag>0&&f<16&&!G.trenza){q.s(X-1,top+4,pal.h);q.s(X-1,top+7,pal.d)}});
+ capa1(q=>{const gsem=G.pal.h.charCodeAt(2),C=G.cab,X=cx0-9+(f>=12&&f<16?0:0),n=C.length;C.forEach((r,j)=>{for(let i=0;i<r.length;i++){let c=r[i];if(c=='.')continue;if(f>20&&f<25&&'sSZEecqr'.includes(c))c=j>n-2?'s':j>n-4||h2(i>>1,j>>2,gsem)>.72?'d':'h';if(!oj&&(c=='E'||c=='r'||c=='e'))c='s';if((f==13||f==15)&&j==0&&c!='g')continue;q.s(X+i,top+j-(n-16),pal[c])}});
+  if(f==2||f==25||f==15){// pestañeo; sonrisa con la estrella; boca abierta al caer
+   const j=C.findIndex(r=>r.includes('rE')),x1=C[j].indexOf('rE'),yo=top+j-(n-16),bx=X+x1+2;
+   if(f==2)for(const i of [x1,C[j].lastIndexOf('rE')])q.r(X+i-1,yo+2,3,1,pal.E);else if(f==25){q.r(bx,yo+4,3,1,'#b23a44');q.s(bx,yo+4,'#ffffff');q.s(bx+1,yo+4,'#ffffff')}else q.r(bx+1,yo+3,2,2,'#7a2733')}if(lag>0&&f<16&&!G.trenza){q.s(X-1,top+4,pal.h);q.s(X-1,top+7,pal.d)}});
  return p}
 const HOJ={};
 function hoja(gi,tinte,cg){const k=gi+(tinte||'')+(cg?'+':'');if(HOJ[k])return HOJ[k];const p=PX(FW*NF,FH);for(let f=0;f<NF;f++)p.put(cuadro(GN[gi],f,cg),f*FW,0);
@@ -443,7 +445,7 @@ function hoja(gi,tinte,cg){const k=gi+(tinte||'')+(cg?'+':'');if(HOJ[k])return H
  return HOJ[k]=p.cv()}
 // --- Dibujo del juego ---
 function D(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(x,y,w,h)}
-function heroFrame(b,tint){if(b.fe)return 25+((fr>>3)&1);if(b.cl)return 21+(Math.floor((b.x+b.y)/5)%4+4)%4;const t=tint?0:fr*50/3+(b.gi||0)*370;
+function heroFrame(b,tint){if(b.fe)return 25;if(b.cl)return 21+(Math.floor((b.x+b.y)/5)%4+4)%4;const t=tint?0:fr*50/3+(b.gi||0)*370;
  if(!b.gr&&Math.abs(b.vy)>.3)return b.vy<-2.6?12:b.vy<-.6?13:b.vy<=.6?14:15;
  if(b.lt!=null&&fr-b.lt<6&&tint!='ice')return 16;
  if(b.pu)return 17+Math.floor(t/130)%4;
