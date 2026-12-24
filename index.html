@@ -174,7 +174,7 @@ function interact(k){const p=PL[k],e=E[k],h=p.at;let ch=false,ajeno=0;g=grids[h]
  if(over(p.x+1.5,p.y+1.5,p.w-3,p.h-3,c=>c=='^')||p.y>176)die(k)}
 function update(){fr++;if(shake>0)shake--;parts=parts.filter(p=>(p.x+=p.vx,p.y+=p.vy,p.vy+=.05,--p.l>0));
  if(state=='win'){for(let q=1;q<=N;q++)if(!E[q].dead){g=grids[PL[q].at];step(PL[q],0,0,0)}g=grids[P.at];
-  if(++timer<35)KP.j=0;if(timer>100||KP.j){KP.j=0;if(li<LV.length-1)load(li+1);else if(LV.every((l,i)=>ganado(i))){state='end';showEnd()}else showMenu()}return}
+  if(++timer<35)KP.j=0;if(timer>100||KP.j){KP.j=0;if(li<LV.length-1){if(typeof actualizar!='function'||!actualizar(li+1))load(li+1)}else if(LV.every((l,i)=>ganado(i))){state='end';showEnd()}else showMenu()}return}
  if(state!='play')return;if(mira){mira--;if(!hold&&(K.l||K.r||K.j))mira=0}
  if(hold&&!(K.l||K.r||K.j))hold=false;if(hold)KP.j=JB=0;const dir=hold?0:(K.r?1:0)-(K.l?1:0),jp=JB>0||KP.j;if(KP.j)JB=6;else if(JB)JB--;KP.j=0;
  if(BQ.length){let any=false,desde=N+1;BQ.forEach(b=>{if(--b.t<0&&!b.done){b.done=true;any=true;desde=Math.min(desde,b.k);if(b.by==b.k){const e=E[b.k];e.blasts.push([b.x,b.y]);e.harm=true}else E[b.by].away.push({h:b.k,t:'blast',d:[b.x,b.y]});tone(70+Math.random()*30,.25,'sawtooth',40,.05);ruido(.35,1400,.09);if(b.k==PL[act].at){shake=6}for(let q=0;q<10;q++)parts.push({x:b.x*T+5,y:b.y*T+5,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:28,c:q%3?'#f2994a':'#f2c94c',s:b.k})}});BQ=BQ.filter(b=>!b.done);if(any){recompute();for(let q=desde;q<=N;q++)FL[q]=Math.max(FL[q]||0,12)}}
@@ -524,11 +524,11 @@ function manoDe(p,dx,fila){const x=Math.round((p.x+3)*A)+(p.fc>0?dx:-dx-3),y=Mat
 function heldDraw(p,e){if(!e.planks)return;const bx=Math.round((p.x+3)*A)+(p.fc>0?-7:-23),n=Math.ceil(e.planks/4);for(let s=n-1;s>=0;s--)pon('carga',bx+(p.fc>0?s:-s)*4,Math.round(p.y*A)-1-s*3);manoDe(p,-3,25)}
 // quien muere cae, queda un momento en el piso y se desvanece sobre su lápida
 const CAIDO=[];function caidos(k){for(let m=1;m<=N;m++){const p=PL[m],c=CAIDO[m];if(!E[m].dead){CAIDO[m]=-1;continue}if(c===-1)CAIDO[m]=fr;const q=fr-CAIDO[m];if(!(q<80)||p.at!=k)continue;const w=k==m?E[m].tomb:(E[m].away.find(a=>a.h==k&&a.t=='tomb')||{}).d;if(!w)continue;const b={gi:N-m,x:w[0]*T+2,y:(w[1]+1)*T-8,fc:p.fc,caida:q<14?21:22};cx.globalAlpha=q<55?1:1-(q-55)/25;drawHero(b,1,'');cx.globalAlpha=1}}
-// quien está quieto y sirve de escalón se agacha: los pies quedan sobre la cabeza y el escalón mide lo mismo
-function pisado(f){return P!==f&&P.at==f.at&&P.gr&&Math.abs(P.y+P.h-f.y)<1&&P.x<f.x+f.w&&P.x+P.w>f.x}
-function agachado(b){const im=hoja(b.gi,'ice',b.cg),x=Math.round((b.x+3)*A)-20,y=Math.round((b.y+8)*A)-PIE_Y-1,pie=PIE_Y+1,cab=pie-19;let t=0;const f0=AGA[b.gi]||(AGA[b.gi]=(()=>{const c=im.getContext('2d').getImageData(0,0,FW,FH).data;for(t=0;t<FH;t++)for(let i=0;i<FW;i++)if(c[(t*FW+i)*4+3])return t+1;return 1})())-1;
- cx.save();if((b.fc||1)<0){cx.translate(x+FW,y);cx.scale(-1,1)}else cx.translate(x,y);cx.drawImage(im,0,pie-3,FW,3,0,pie-3,FW,3);cx.drawImage(im,0,f0,FW,7,0,cab-1,FW,7);cx.drawImage(im,0,f0+11,FW,10,0,cab+6,FW,10);cx.restore()}const AGA=[];
-function drawChar(m,k,frozen){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x+3)/T),Math.floor((p0.y+p0.h+1)/T))=='T'?2:0;if(p0.wa&&p0.gr)p0.lt=fr;p0.wa=!p0.gr&&(p0.wa||p0.vy<-.3||p0.vy>.8);const p={...p0,y:p0.y+sk,gi:N-m,cg:e.planks>0?1:e.bomb?3:hasKey(m)?2:0,fe:state=='win'&&m==act};if(frozenC(m)&&pisado(p0)){agachado(p);return}drawHero(p,1,frozenC(m)?'ice':'');heldDraw(p,e);
+// quien está parado sobre otro se dibuja a la altura de la coronilla. Solo cambia el dibujo: la física sigue en la cabeza
+const CORON=[],ALZA=[];
+function coronilla(gi){if(CORON[gi]!=null)return CORON[gi];const c=hoja(gi,'ice',0).getContext('2d').getImageData(0,0,FW,FH).data;let y=0;for(;y<FH;y++){let n=0;for(let x=0;x<FW;x++)if(c[(y*FW+x)*4+3])n++;if(n>7)break}return CORON[gi]=Math.max(0,PIE_Y+1-y-16-3)}
+function alzaDe(m,n){const p=PL[m];let t=0;for(let f=1;f<=N;f++){const q=PL[f];if(f==m||E[f].dead||q.at!=p.at)continue;const d=q.y-p.y-p.h,R=frozenC(f)?14:1,o=Math.min(p.x+p.w,q.x+q.w)-Math.max(p.x,q.x);if(d<-1||d>=R||o<=0)continue;t=Math.max(t,(coronilla(N-f)+(n<3?alzaDe(f,n+1):0))*Math.min(1,1-d/R)*Math.min(1,o/2))}return t}
+function drawChar(m,k,frozen){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x+3)/T),Math.floor((p0.y+p0.h+1)/T))=='T'?2:0;if(p0.wa&&p0.gr)p0.lt=fr;p0.wa=!p0.gr&&(p0.wa||p0.vy<-.3||p0.vy>.8);const al=ALZA[m]=(ALZA[m]||0)+(alzaDe(m,0)-(ALZA[m]||0))*.4;const p={...p0,y:p0.y+sk-Math.round(al)/A,gi:N-m,cg:e.planks>0?1:e.bomb?3:hasKey(m)?2:0,fe:state=='win'&&m==act};drawHero(p,1,frozenC(m)?'ice':'');heldDraw(p,e);
  const mx=Math.round((p.x+3)*A),my=Math.round(p.y*A);
  if(hasKey(m)){const n=Math.min(4,(e.nk||0)+(!e.used&&(e.key||e.vkey)?1:0));for(let q=0;q<Math.max(1,n);q++)pon('mano',p.fc>0?mx+5:mx-24,my+3-q*6,p.fc<0)}
  if(e.bomb){const x=p.fc>0?mx+1:mx-21;pon('bomba',x,my-6,p.fc<0);manoDe(p,1,25);const hx=p.fc>0?x+18:x+1;D(hx,my-6-((fr>>2)&1),2,2,(fr>>2)&1?'#ffb52e':'#ff7a3a');D(hx+((fr>>3)%3)-1,my-9,1,1,'#fff3ae')}}
@@ -661,6 +661,13 @@ document.getElementById('bs').addEventListener('click',e=>{mute=!mute;try{localS
 function sonido(){const b=document.getElementById('bs');b.classList.toggle('off',mute);b.setAttribute('aria-pressed',String(!mute));if(BGM)BGM.muted=mute}sonido();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){soltar();if(BGM)BGM.pause();if(AC&&AC.suspend)AC.suspend()}else if(AC)au()});addEventListener('blur',soltar);
 load(0);state='pause';showMenu();
+// Siempre la última versión: Pages deja guardada la página 10 minutos y una pestaña abierta no se entera de lo nuevo.
+// Se busca al abrir y al volver a la pestaña; se recarga en el menú o al pasar de nivel, nunca en medio de uno
+const VER=Date.parse(document.lastModified);let NUEVA=0;
+function buscarVersion(){if(!VER||typeof fetch!='function')return;fetch(location.href.split('#')[0],{cache:'reload'}).then(r=>{const v=r.ok?Date.parse(r.headers.get('last-modified')):0;if(v>VER+1000){NUEVA=v;if(!started)actualizar(0)}}).catch(()=>{})}
+function actualizar(seguir){if(!NUEVA)return false;try{if(sessionStorage.getItem('generaciones-version')==NUEVA)return false;sessionStorage.setItem('generaciones-version',NUEVA);if(seguir)sessionStorage.setItem('generaciones-seguir',seguir)}catch(e){return false}location.reload();return true}
+try{const n=+sessionStorage.getItem('generaciones-seguir');sessionStorage.removeItem('generaciones-seguir');if(n){started=true;ov.classList.add('hid');document.body.classList.remove('menu');load(n)}}catch(e){}
+buscarVersion();document.addEventListener('visibilitychange',()=>{if(!document.hidden)buscarVersion()});
 let last=performance.now(),acc=0;
 function loop(t){acc+=Math.min(100,t-last);last=t;while(acc>=1000/60){update();acc-=1000/60}draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
