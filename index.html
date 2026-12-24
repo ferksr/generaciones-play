@@ -353,8 +353,8 @@ function hojitas(p,B,G,sd){// hojas en manchones planos de 4 a 6 px, de abajo ha
  const den=(X,Y)=>{let k=-1;B.forEach(([x,y,r],i)=>{if(Math.hypot(X-x,(Y-y)/.92)<r-.6)k=i});return k};
  for(let gy=p.h+2;gy>-3;gy-=3)for(let gx=-3+((gy/3|0)&1)*2;gx<p.w+3;gx+=4){const X=gx+(h2(gx,gy,sd)*3|0),Y=gy+(h2(gx,gy,sd+1)*2|0),i=den(X+2,Y+1);if(i<0)continue;const [x,y,r]=B[i],k=(Y+1-y)/r*.95+(X+2-x)/r*.42+(h2(gx,gy,sd+2)-.5)*.5+(Y/p.h-.5)*.5,q=k<-.62?0:k<-.05?1:k<.42?2:3,W0=4+(h2(gx,gy,sd+3)*3|0),H0=q>2?3:4;if(q>2&&h2(gx,gy,sd+4)>.6)continue;
   for(let v=0;v<H0;v++)for(let u=0;u<W0;u++){if((v==0||v==H0-1)&&(u==0||u==W0-1))continue;if(!p.g(X+u,Y+v))continue;p.s(X+u,Y+v,v==H0-1||u==W0-1&&v>1?G[q+1]:G[q])}}}
-function copa(n){n=Math.max(1,Math.min(4,n));if(COPAS[n])return COPAS[n];const G=['#c1e767','#86c94a','#54a64a','#33804f','#1f5f4c'],[w,h]=[[44,26],[46,29],[54,40],[58,46]][n-1],p=PX(w,h),m=w/2,R0=w*.25;
- hojitas(p,[[m-w*.2,h*.7,h*.25],[m+w*.2,h*.7,h*.25],[w*.21,h*.47,h*.29],[w*.79,h*.49,h*.28],[m,h*.62,h*.33],[m-w*.17,h*.31,h*.27],[m+w*.18,h*.32,h*.27],[m,h*.32,h*.31]],G,12);
+function copa(n){n=Math.max(1,Math.min(4,n));if(COPAS[n])return COPAS[n];const G=['#c1e767','#86c94a','#54a64a','#33804f','#1f5f4c'],[w,h]=[[44,26],[46,29],[54,40],[58,46]][n-1],p=PX(w+6,h+2),m=w/2;
+ hojitas(p,[[m-w*.2,h*.7,h*.25],[m+w*.2,h*.7,h*.25],[w*.21,h*.47,h*.29],[w*.79,h*.49,h*.28],[m,h*.62,h*.33],[m-w*.17,h*.31,h*.27],[m+w*.18,h*.32,h*.27],[m,h*.32,h*.31]].map(([x,y,r])=>[x+3,y,r]),G,12);
  p.out('#1a4a45');return COPAS[n]=p}
 // --- Objetos ---
 function poli(p,pts,f){let y0=1e9,y1=-1e9;pts.forEach(q=>{y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});for(let y=Math.floor(y0);y<=y1;y++){const X=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];if((a[1]<=y+.5)!=(b[1]<=y+.5))X.push(a[0]+(y+.5-a[1])/(b[1]-a[1])*(b[0]-a[0]))}X.sort((a,b)=>a-b);for(let i=0;i+1<X.length;i+=2)for(let x=Math.ceil(X[i]-.5);x<X[i+1]-.5;x++)p.s(x,y,typeof f=='function'?f(x,y):f)}}
@@ -425,8 +425,10 @@ function cuadro(G,f,cg){const pal=Object.assign({},PIEL,G.pal),p=PX(FW,FH);let b
  capa1(q=>{G.tor.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!='.')q.s(cx0-6+i,yT+j,pal[r[i]])})});
  brazo(bc,1);
  if(G.cuello)capa1(q=>{const R=G.cuello;R.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!='.')q.s(cx0-7+i,yT-1+j,pal[r[i]])})});
- capa1(q=>{const C=G.cab,X=cx0-8+(f>=12&&f<16?0:0),n=C.length;C.forEach((r,j)=>{for(let i=0;i<r.length;i++){let c=r[i];if(c=='.')continue;if(!oj&&(c=='E'||c=='r'||c=='e')){c=c=='e'?'E':'s';if(f>=25){}}if((f==13||f==15)&&j==0&&c!='g')continue;q.s(X+i,top+j-(n-14),pal[c])}});
-  if(!oj){}if(f>=25){q.r(cx0+2,top+12,3,1,'#ffffff');q.r(cx0+2,top+13,3,1,pal.q)}if(lag>0&&f<16&&!G.trenza){q.s(X-1,top+4,pal.h);q.s(X-1,top+7,pal.d)}});
+ capa1(q=>{const C=G.cab,X=cx0-8+(f>=12&&f<16?0:0),n=C.length;C.forEach((r,j)=>{for(let i=0;i<r.length;i++){let c=r[i];if(c=='.')continue;if(!oj&&(c=='E'||c=='r'||c=='e')){c='s'}if((f==13||f==15)&&j==0&&c!='g')continue;q.s(X+i,top+j-(n-14),pal[c])}});
+  if(f==2||f>=25||f==15){// pestañeo; contento: ojos cerrados en arco y boca abierta. Cayendo: boca abierta
+   const j=C.findIndex(r=>r.includes('E')),ojos=[...C[j]].map((c,i)=>c=='E'?i:-1).filter(i=>i>=0),yo=top+j-(n-14);if(f==2)for(const i of ojos)q.r(X+i-1,yo+2,3,1,pal.E);if(f>=25)for(const i of ojos){q.s(X+i,yo,pal.E);q.s(X+i-1,yo+1,pal.E);q.s(X+i+1,yo+1,pal.E)}
+   const bx=X+ojos[0]+1;if(f>=25){q.r(bx,yo+3,3,1,'#ffffff');q.r(bx,yo+4,3,1,'#a8323c')}else if(f==15)q.r(bx+1,yo+3,2,2,'#7a2733')}if(lag>0&&f<16&&!G.trenza){q.s(X-1,top+4,pal.h);q.s(X-1,top+7,pal.d)}});
  return p}
 const HOJ={};
 function hoja(gi,tinte,cg){const k=gi+(tinte||'')+(cg?'+':'');if(HOJ[k])return HOJ[k];const p=PX(FW*NF,FH);for(let f=0;f<NF;f++)p.put(cuadro(GN[gi],f,cg),f*FW,0);
