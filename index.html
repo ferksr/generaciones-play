@@ -263,6 +263,8 @@ function fondo(){if(FON)return FON;const W2=880,H2=200,a=PX(W2,H2,1);cielo(a,0);
  arcos(b,60,188,2,24,9,72,PLEJ,8,16);torre(b,136,188,15,86,PLEJ,9,{win:1,roto:.4});torre(b,44,188,12,44,PLEJ,10,{roto:.5});mata(b,50,186,11,HLEJ,1);mata(b,100,190,10,HLEJ,2);mata(b,150,187,12,HLEJ,3);mata(b,140,102,5,HLEJ,31);mata(b,72,117,5,HLEJ,32);
  arcos(b,510,190,3,20,8,58,PLEJ,12,14);torre(b,604,190,16,78,PLEJ,13,{win:1});mata(b,506,188,11,HLEJ,4);mata(b,556,190,10,HLEJ,5);mata(b,616,188,12,HLEJ,6);mata(b,540,132,5,HLEJ,33);
  torre(b,736,190,13,66,PLEJ,14,{win:1,roto:.3});arcos(b,764,190,2,22,8,54,PLEJ,16,8);torre(b,752,190,16,40,PLEJ,15,{roto:.4});mata(b,734,188,11,HLEJ,7);mata(b,796,189,11,HLEJ,8);
+ // bruma: las ruinas se aclaran cerca del suelo, en escalones, para que no compitan con lo que se juega
+ for(let y=96;y<H2;y++){const t=Math.min(.42,Math.floor((y-96)/13+1)*.06),m=(v,q)=>Math.round(v+(q-v)*t);for(let x=0;x<W2;x++){const i=y*W2+x,v=b.d[i];if(v)b.d[i]=(255<<24|m(v>>16&255,252)<<16|m(v>>8&255,232)<<8|m(v&255,214))>>>0}}
  const c=PX(W2,H2,1);
  nubes(c,0,W2,206,t=>17+9*Math.sin(t*31.4)+6*Math.sin(t*69.1),77,['#f1f5fe','#e4eefd','#d5e5fc','#c7dcfb'],10);
  isla(c,14,88,94,66,PMED,HMED,51,()=>{});mata(c,46,84,8,HMED,11);mata(c,62,85,6,HMED,16);
@@ -361,7 +363,7 @@ function copa(n){n=Math.max(1,Math.min(4,n));if(COPAS[n])return COPAS[n];const G
 // --- Objetos ---
 function poli(p,pts,f){let y0=1e9,y1=-1e9;pts.forEach(q=>{y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});for(let y=Math.floor(y0);y<=y1;y++){const X=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];if((a[1]<=y+.5)!=(b[1]<=y+.5))X.push(a[0]+(y+.5-a[1])/(b[1]-a[1])*(b[0]-a[0]))}X.sort((a,b)=>a-b);for(let i=0;i+1<X.length;i+=2)for(let x=Math.ceil(X[i]-.5);x<X[i+1]-.5;x++)p.s(x,y,typeof f=='function'?f(x,y):f)}}
 function dib(rows,pal){const p=PX(Math.max(...rows.map(r=>r.length)),rows.length);rows.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(pal[r[i]])p.s(i,j,pal[r[i]])});return p}
-let LAP=null;function lapida(){if(LAP)return LAP;const p=PX(24,23),P={o:'#3c3354',d:'#77708f',m:'#938ca8',b:'#b4aec2',l:'#d3cedb',h:'#f0ebf0'};
+let LAP=null;function lapida(){if(LAP)return LAP;const p=PX(24,23),P={o:'#3c3354',d:'#857e9c',m:'#a8a1ba',b:'#cac4d4',l:'#e2dde6',h:'#fbf6f4'};
  for(let y=1;y<19;y++)for(let x=4;x<20;x++){const dx=x-11.5;if(y<9&&Math.hypot(dx,(9-y)*1.05)>8)continue;const n=h2(x>>1,y>>1,4);p.s(x,y,x<6?P.h:x>17?P.d:n>.85?P.m:n<.12?P.l:x>15?P.m:P.b)}
  for(let y=5;y<16;y++)for(let x=7;x<17;x++)if(y>7||Math.hypot(x-11.5,8-y)<4.6)if(y==15||x==7||x==16||(y<8&&Math.hypot(x-11.5,8-y)>3.6))p.s(x,y,P.d);
  p.r(11,7,2,8,P.o);p.r(9,9,6,2,P.o);p.r(11,7,1,8,'#5b5174');p.r(2,19,20,3,P.b);p.r(2,19,20,1,P.h);p.r(14,20,8,2,P.d);p.out(P.o);
@@ -369,7 +371,7 @@ let LAP=null;function lapida(){if(LAP)return LAP;const p=PX(24,23),P={o:'#3c3354
 const OB={};
 function obj(n){if(OB[n])return OB[n];let p;
  if(n=='estrella'||n=='punteada'){p=PX(23,23);const cx0=11.5,cy0=12,V=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?4.7:10.4;V.push([cx0+Math.cos(a)*r,cy0+Math.sin(a)*r])}
-  if(n=='punteada'){poli(p,V,'#000000');const q=PX(23,23);const o=PX(23,23);o.d.set(p.d);o.out('#ffffff');const L=[];for(let y=0;y<23;y++)for(let x=0;x<23;x++)if(o.d[y*23+x]&&!p.d[y*23+x])L.push([Math.atan2(y-12,x-11.5),x,y]);L.sort((a,b)=>a[0]-b[0]);L.forEach(([a,x,y],i)=>{if(i%5<3)q.s(x,y,'#3a2c6b')});p=q}
+  if(n=='punteada'){poli(p,V,'#000000');const q=PX(23,23);const o=PX(23,23);o.d.set(p.d);o.out('#ffffff');const L=[];for(let y=0;y<23;y++)for(let x=0;x<23;x++)if(o.d[y*23+x]&&!p.d[y*23+x])L.push([Math.atan2(y-12,x-11.5),x,y]);L.sort((a,b)=>a[0]-b[0]);L.forEach(([a,x,y],i)=>{if(i%6<4)q.s(x,y,'#33245f')});const b=q.d.slice(),bl=c32('#ffffff');for(let y=0;y<23;y++)for(let x=0;x<23;x++)if(!q.d[y*23+x]&&p.d[y*23+x]&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,c])=>b[(y+c)*23+x+a]==c32('#33245f')))q.d[y*23+x]=bl;p=q}
   else{const F=['#ffe98a','#ffb52e','#ffd84f','#f08c1e','#ffcf3f','#e37a18','#f7a226','#ffc93a','#fff3ae','#ffdc5a'];for(let i=0;i<10;i++)poli(p,[V[i],V[(i+1)%10],[cx0,cy0]],F[(i+9)%10]);poli(p,V,(x,y)=>null);
    // el relleno de poli con null borra: se repinta por sectores
    for(let y=0;y<23;y++)for(let x=0;x<23;x++){const a=Math.atan2(y+.5-cy0,x+.5-cx0)+Math.PI/2,s=((Math.floor(a/(Math.PI/5))%10)+10)%10;let ins=false;for(let i=0,j=9;i<10;j=i++){const A1=V[i],B=V[j];if((A1[1]>y+.5)!=(B[1]>y+.5)&&x+.5<(B[0]-A1[0])*(y+.5-A1[1])/(B[1]-A1[1])+A1[0])ins=!ins}if(ins)p.s(x,y,F[s])}
@@ -384,7 +386,9 @@ function obj(n){if(OB[n])return OB[n];let p;
  if(n=='brote'){p=PX(20,20);p.r(9,12,2,8,'#64bd35');p.r(3,9,6,3,'#a4dc3e');p.r(4,8,4,1,'#d2f06a');p.r(11,7,6,3,'#a4dc3e');p.r(12,6,4,1,'#d2f06a');p.r(5,12,4,1,'#36963f');p.r(11,10,4,1,'#36963f');p.out('#1d5a3c')}
  if(n=='tablas'){p=PX(32,22);const t=(x,y,w,s)=>{p.r(x-1,y-1,w+2,6,MAD.o);veta(p,x,y,w,4,0,s);p.r(x+w-3,y,3,4,MAD.h);p.r(x+w-2,y+1,1,2,MAD.m)};t(2,16,27,1);t(4,12,25,2);t(1,8,26,3);for(let i=0;i<24;i++){const y=12-Math.round(i*.42);p.r(4+i,y-2,1,7,MAD.o)}for(let i=1;i<23;i++){const y=12-Math.round(i*.42);p.s(4+i,y-1,MAD.h);p.s(4+i,y,MAD.l);p.s(4+i,y+1,h2(i>>1,3,1)>.7?MAD.m:MAD.b);p.s(4+i,y+2,MAD.b);p.s(4+i,y+3,MAD.d)}}
  if(n=='carga'){p=PX(30,12);for(let i=0;i<3;i++){const x=1+(i%2),y=i*4;p.r(x-1,y,28,5>12-y?12-y:4,MAD.o);veta(p,x,y,26,3,0,i);p.r(x+24,y,2,3,MAD.h)}for(const x of [7,20]){p.r(x-1,0,4,12,MAD.o);p.r(x,0,2,12,'#cfa56a')}}
- return OB[n]={w:p.w,h:p.h,im:p.cv()}}
+ if('llave semilla bomba estrella'.includes(n)){// aro claro: despega del fondo lo que se puede agarrar. Se dibuja 1 px por fuera, sin correr la pieza
+  const q=PX(p.w+2,p.h+2);q.put(p,1,1);q.out(n=='semilla'?'#f4ffd2':n=='bomba'?'#e9edff':'#fff7cf');return OB[n]={w:p.w,h:p.h,dx:-1,im:q.cv()}}
+ return OB[n]={w:p.w,h:p.h,dx:0,im:p.cv()}}
 // --- Personajes: 4 generaciones, armados por partes (pelo, cara, torso, brazos, piernas) mirando a la derecha ---
 const FW=40,FH=38,PIE_Y=34;// PIE_Y: última fila de la suela
 const PIEL={s:'#ffd9b8',S:'#eba981',Z:'#c97b5e',E:'#241a2c',c:'#fcc0a2',q:'#cf8a72',r:'#fff4e6'};
@@ -407,16 +411,16 @@ function cuadro(G,f,cg){const pal=Object.assign({},PIEL,G.pal),p=PX(FW,FH);let b
  const pie=[];let bc=[],bl=[];// pie: [x cadera, x pie, alza]; brazos: hombro, codo, mano
  const cam=[[5,0],[3,0],[0,0],[-3,0],[-5,1],[-4,3],[0,3],[4,2]];
  const colgado=[[-5,1],[-6,4],[-5,7]],colgadoL=[[5,1],[6,4],[6,7]];bc=colgado;bl=colgadoL;let P1=[-3,-4,0],P2=[2,2,0];
- if(f<4){bob=[0,0,1,1][f];oj=f!=2;lag=f==3?1:0;bc=[[-5,1],[-6,4],[-5,7-(bob?0:0)]]}
+ if(f<4){bob=[0,0,1,1][f];oj=f!=2;lag=f==3?1:0;bc=[[-5,1],[-6,4],[-5,f==1?8:7]];bl=[[5,1],[6,4],[6,f==1?8:7]]}
  else if(f<12){const k=f-4,a=cam[k],b=cam[(k+4)%8];bob=[0,1,0,-1,0,1,0,-1][k];P2=[0,a[0],a[1]];P1=[-1,b[0]-1,b[1]];const s=-a[0]/5,t=-b[0]/5;bc=[[-4,1],[-5+s*2,4],[-4+s*5,6-Math.abs(s)]];bl=[[4,1],[5+t*2,4],[5+t*4,6-Math.abs(t)]];lag=[0,1,1,0,0,1,1,0][k]}
  else if(f==12||f==16){bob=f==12?3:4;P1=[-3,-6,0];P2=[2,4,0];bc=[[-5,1],[-7,3],[-8,5]];bl=[[5,1],[7,3],[8,4]];lag=f==16?-1:1}
  else if(f==13){bob=-1;P1=[-2,-4,1];P2=[1,2,3];bc=[[-4,1],[-6,3],[-7,5]];bl=[[4,1],[7,-1],[8,-4]];lag=2}
  else if(f==14){P1=[-2,-5,3];P2=[1,4,3];bc=[[-4,1],[-7,1],[-9,0]];bl=[[4,1],[7,0],[9,-2]];lag=0}
  else if(f==15){P1=[-3,-6,2];P2=[1,5,1];bc=[[-4,1],[-7,-1],[-8,-4]];bl=[[4,1],[7,-1],[8,-4]];lag=-2}
  else if(f<21){const k=f-17;ox=2;bob=[1,2,1,2][k];P2=[-1,[-1,-3,-5,-3][k],[0,0,0,2][k]];P1=[-2,[-6,-4,-2,-4][k],[0,2,0,0][k]];bc=[[-3,1],[2,3],[7,2]];bl=[[4,1],[7,1],[9,1]];lag=k&1}
- else if(f<25){const k=f-21,s=[0,1,0,-1][k];bob=k&1;P1=[-3,-3,s>0?3:s<0?0:1];P2=[2,2,s<0?3:s>0?0:1];bc=[[-4,1],[-5,-1-s*2],[-4,-4-s*2]];bl=[[4,1],[6,-1+s*2],[5,-4+s*2]]}
+ else if(f<25){const k=f-21,s=[0,1,0,-1][k];bob=k&1;ox=[-1,0,1,0][k];lag=k==3?1:0;P1=[-3,-3,s>0?3:s<0?0:1];P2=[2,2,s<0?3:s>0?0:1];bc=[[-4,1],[-9,-1-s],[-9,-6-s*3]];bl=[[4,1],[9,-1+s],[9,-6+s*3]]}
  else{const k=f-25;bob=k?0:-1;P1=[-3,-4,k?0:2];P2=[2,3,k?0:2];oj=0;bc=[[-5,1],[-10,-1],[-11,-6+k*2]];bl=[[5,1],[10,-1],[11,-7+k*2]];lag=k?0:1}
- if(cg&&(f<21||f>24)){bc=[[-5,1],[-10,-4],[-9,-11]];bl=[[5,1],[10,-4],[9,-11]]}// con tablones: los brazos sostienen la carga sobre la cabeza
+ if(cg&&(f<21||f>24)){const q=f==1?1:0;bc=[[-5,1],[-10,-4+q],[-9,-11+q]];bl=[[5,1],[10,-4+q],[9,-11+q]]}// con tablones: los brazos sostienen la carga sobre la cabeza
  const cx0=19+ox,top=PIE_Y-27+bob,yT=top+13,altoT=G.tor.length;
  const capa1=fn=>{const q=PX(FW,FH);fn(q);q.out(G.o);p.put(q,0,0)};
  const pierna=([h,x,a],cerca)=>capa1(q=>{const c=cerca?pal.P:pal.p,c2=cerca?pal.p:pal.p,bt=cerca?pal.f:pal.F,yb=PIE_Y-a,y0=yT+7,n=Math.max(1,yb-2-y0);for(let j=0;j<=n;j++){const X=Math.round(cx0+h+(x-h)*j/n);q.r(X-1,y0+j,4,1,c);q.s(X+2,y0+j,c2);if(cerca&&j<2)q.s(X-1,y0+j,c)}const X=Math.round(cx0+x);q.r(X-1,yb-2,4,3,bt);q.r(X-1,yb,a>1&&x<h?4:5,1,bt);q.r(X-1,yb-2,4,1,cerca?G.pal.f:G.pal.F);if(cerca){q.s(X,yb-1,'#b57a4a');q.r(X-1,yb,5,1,pal.F)}});
@@ -424,10 +428,10 @@ function cuadro(G,f,cg){const pal=Object.assign({},PIEL,G.pal),p=PX(FW,FH);let b
  brazo(bl,0);pierna(P1,0);
  if(G.trenza)capa1(q=>{for(let i=0;i<7;i++){const X=Math.round(cx0-7-i*.35-lag*i*.42),Y=top+11+i*2-(lag<-1?i*1.3|0:0),z=i%2,an=i<5?4:3;q.r(X-an+2+z,Y,an,2,i==5?pal.a:pal.h);if(i!=5){q.s(X-an+2+z,Y,pal.H);q.s(X+1+z,Y+1,pal.d);q.s(X+z,Y+1,pal.d)}}});
  pierna(P2,1);
- capa1(q=>{G.tor.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!='.')q.s(cx0-6+i,yT+j,pal[r[i]])})});
+ capa1(q=>{G.tor.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!='.')q.s(cx0-6+i,yT+j,pal[f>20&&f<25&&(G.mangas||G.pal.j)&&'abmAw'.includes(r[i])?'k':r[i]])})});
  brazo(bc,1);
- if(G.cuello)capa1(q=>{const R=G.cuello;R.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!='.')q.s(cx0-7+i,yT-1+j,pal[r[i]])})});
- capa1(q=>{const C=G.cab,X=cx0-8+(f>=12&&f<16?0:0),n=C.length;C.forEach((r,j)=>{for(let i=0;i<r.length;i++){let c=r[i];if(c=='.')continue;if(!oj&&(c=='E'||c=='r'||c=='e')){c='s'}if((f==13||f==15)&&j==0&&c!='g')continue;q.s(X+i,top+j-(n-14),pal[c])}});
+ if(G.cuello)capa1(q=>{const R=f>20&&f<25&&G.mangas?G.cuello.slice(0,3):G.cuello;R.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!='.')q.s(cx0-7+i,yT-1+j,pal[r[i]])})});
+ capa1(q=>{const gsem=G.pal.h.charCodeAt(2),C=G.cab,X=cx0-8+(f>=12&&f<16?0:0),n=C.length;C.forEach((r,j)=>{for(let i=0;i<r.length;i++){let c=r[i];if(c=='.')continue;if(f>20&&f<25&&'sSZEecqr'.includes(c))c=j>n-2?'s':j>n-4||h2(i>>1,j>>2,gsem)>.72?'d':'h';if(!oj&&(c=='E'||c=='r'||c=='e')){c='s'}if((f==13||f==15)&&j==0&&c!='g')continue;q.s(X+i,top+j-(n-14),pal[c])}});
   if(f==2||f>=25||f==15){// pestañeo; contento: ojos cerrados en arco y boca abierta. Cayendo: boca abierta
    const j=C.findIndex(r=>r.includes('E')),ojos=[...C[j]].map((c,i)=>c=='E'?i:-1).filter(i=>i>=0),yo=top+j-(n-14);if(f==2)for(const i of ojos)q.r(X+i-1,yo+2,3,1,pal.E);if(f>=25)for(const i of ojos){q.s(X+i,yo,pal.E);q.s(X+i-1,yo+1,pal.E);q.s(X+i+1,yo+1,pal.E)}
    const bx=X+ojos[0]+1;if(f>=25){q.r(bx,yo+3,3,1,'#ffffff');q.r(bx,yo+4,3,1,'#a8323c')}else if(f==15)q.r(bx+1,yo+3,2,2,'#7a2733')}if(lag>0&&f<16&&!G.trenza){q.s(X-1,top+4,pal.h);q.s(X-1,top+7,pal.d)}});
@@ -446,7 +450,7 @@ function heroFrame(b,tint){if(b.fe)return 25+((fr>>3)&1);if(b.cl)return 21+(Math
  const m=t%1300;return m<480?0:m<800?1:m<920?2:3}
 function drawHero(b,a,tint){const im=hoja(Math.max(0,Math.min(3,b.gi||0)),tint||'',b.cg),f=heroFrame(b,tint),x=Math.round((b.x+3)*A)-20,y=Math.round((b.y+8)*A)-PIE_Y-2+(tint=='gold'?0:1);
  if((b.fc||1)<0){cx.save();cx.translate(x+FW,y);cx.scale(-1,1);cx.drawImage(im,f*FW,0,FW,FH,0,0,FW,FH);cx.restore()}else cx.drawImage(im,f*FW,0,FW,FH,x,y,FW,FH)}
-function pon(n,x,y,flip){const o=obj(n);x=Math.round(x);y=Math.round(y);if(flip){cx.save();cx.translate(x+o.w,y);cx.scale(-1,1);cx.drawImage(o.im,0,0);cx.restore()}else cx.drawImage(o.im,x,y)}
+function pon(n,x,y,flip){const o=obj(n);x=Math.round(x);y=Math.round(y);if(flip){cx.save();cx.translate(x+o.w,y);cx.scale(-1,1);cx.drawImage(o.im,o.dx,o.dx);cx.restore()}else cx.drawImage(o.im,x+o.dx,y+o.dx)}
 const HALO={};function halo(x,y,r,c){const k=r+c;if(!HALO[k]){const h=document.createElement('canvas');h.width=h.height=r*2+1;const q=h.getContext('2d');q.fillStyle=c;[1,.74,.5].forEach(t=>{q.globalAlpha=.11;const R0=r*t;for(let j=-Math.floor(R0);j<=R0;j++){const s=Math.floor(Math.sqrt(R0*R0-j*j));q.fillRect(r-s,r+j,s*2+1,1)}});HALO[k]=h}cx.drawImage(HALO[k],Math.round(x-r),Math.round(y-r))}
 function brillo(x,y,t){t=(fr+t*31)%150;if(t>22)return;const L=t<6||t>16?1:2;D(x-L,y,L*2+1,1,'#ffffff');D(x,y-L,1,L*2+1,'#ffffff')}
 function star(X,Y,on,old,dot){const x=X*A-1,y=Y*A-2;if(dot){pon('punteada',x-1,y-1);return}const b=Math.round(Math.sin(fr/14)*1.6);halo(x+10,y+11+b,15,'#fff0a0');pon('estrella',x-1,y+b-1);brillo(x+17,y+4+b,X);brillo(x+3,y+17+b,X+3);brillo(x-2,y+5+b,X+2)}
