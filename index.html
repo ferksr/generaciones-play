@@ -301,6 +301,8 @@ const hoj=(X,s)=>{const ralo=h2(X>>4,s,46)<.55;const a=Math.floor((X+Math.floor(
 const pasc=(n,j,up,d,X,s)=>{if(j>=d)return 4;if(j>=d-1)return 3;if(j==-up)return n[1]?0:1;if(j<=0)return n[1]?1:n[2]>.5?2:1;if(j>=d-3)return h2(X>>1,j>>1,s+44)>.72?3:2;const m=h2(X>>1,(j+(X>>2))>>1,s+45);return m>.8?3:m>.42?2:m<.1?0:1};
 const TY=7;// primera fila visible de la grilla
 const BASE={};
+// peldaños: un solo patrón cada 8 px contado desde arriba de la pantalla, así sigue igual al cruzar pisos (216 px por época)
+function peldano(r,y){const m=((y-1)%8+8)%8;if(m>4)return;if(m==0||m==4)r(5,9,MAD.o);else r(4,11,[0,MAD.h,MAD.b,MAD.d][m])}
 function terreno(gr,sd){// la piedra y el pasto dependen solo de '#': se guardan y se comparten entre épocas
  let key=sd+':';for(let y=TY-1;y<H;y++)for(let x=0;x<W;x++)key+=esSuelo(gr[y][x])?'1':gr[y][x]=='^'?'2':'0';
  const b0=BASE[key]||(BASE.k!==sd&&(Object.keys(BASE).forEach(k=>delete BASE[k]),BASE.k=sd),BASE[key]=suelo(gr,sd));
@@ -348,7 +350,7 @@ function fijo(p,gr,tx,ty,sd){const c=gr[ty][tx],X=tx*AT,Y=(ty-TY)*AT,at=(x,y)=>y
   return}
  if(c=='z'){p.r(X-1,Y-1,AT+2,8,MAD.o);veta(p,X,Y,AT,5,0,tx*11+ty);p.r(X,Y+5,AT,1,MAD.d);p.s(X+3,Y+2,MAD.o);p.s(X+16,Y+2,MAD.o);if(at(tx-1,ty)!='z')for(let j=0;j<8;j++)p.r(X+2+j,Y+7+j,3,1,j%3==1?MAD.b:MAD.m);if(at(tx+1,ty)!='z')for(let j=0;j<8;j++)p.r(X+15-j,Y+7+j,3,1,j%3==1?MAD.m:MAD.d);return}
  if(c=='w'){const l=at(tx-1,ty)!='w',r=at(tx+1,ty)!='w';const pt=(x,dir)=>{for(let i=0;i<8;i++){const H1=6-((h2(i,tx,7)*3)|0)-(i>5?2:0);for(let j=0;j<H1;j++)p.s(x+dir*i,Y+j,j==0||j==H1-1||i==7?MAD.o:j==1?MAD.l:MAD.m)}};if(l)pt(X,1);if(r)pt(X+AT-1,-1);return}
- if(c=='L'){if(at(tx-1,ty)=='#'&&at(tx+1,ty)=='#'){p.r(X,Y,AT,AT,'#2f2850');p.r(X,Y,1,AT,PIE.o);p.r(X+AT-1,Y,1,AT,PIE.o)}for(const x of [X+2,X+14]){p.r(x-1,Y,5,AT,MAD.o);veta(p,x,Y,3,AT,1,tx+x)}for(const y of [Y+2,Y+9,Y+16]){p.r(X+5,y-1,9,5,MAD.o);p.r(X+4,y,11,1,MAD.h);p.r(X+4,y+1,11,1,MAD.b);p.r(X+4,y+2,11,1,MAD.d)}return}
+ if(c=='L'){if(at(tx-1,ty)=='#'&&at(tx+1,ty)=='#'){p.r(X,Y,AT,AT,'#2f2a38');p.r(X,Y,1,AT,PIE.o);p.r(X+AT-1,Y,1,AT,PIE.o)}for(const x of [X+2,X+14]){p.r(x-1,Y,5,AT,MAD.o);veta(p,x,Y,3,AT,1,tx+x)}for(let j=0;j<AT;j++)peldano((x,w,c)=>p.r(X+x,Y+j,w,1,c),ty*AT+j);return}
  if(c=='^'){for(let i=0;i<2;i++){const bx=X+i*10,hh=15+((h2(tx,i,sd)*3)|0);for(let j=0;j<hh;j++){const q=Math.floor((1-j/hh)*4.6);for(let k=-q;k<=q;k++){const x=bx+5+k-(k>0&&0);p.s(x,Y+AT-1-j,k==-q||k==q||j==hh-1?'#2a2635':k<0?(j<3?'#a3a1b0':j>hh-7?'#ffffff':'#e4e4ee'):k==0?(j>hh-7?'#eeeef6':'#b7b6c6'):(j<4?'#575466':'#77748a'))}}}p.r(X,Y+AT-2,AT,1,'#3a2f5e');for(let x=0;x<AT;x++){const L=1+(h2(x,tx,55)*3.6|0);for(let j=0;j<L;j++)p.s(X+x,Y+AT-1-j,j==L-1?PAS[0]:j?PAS[1]:PAS[2])}return}
  if(c=='T'){const raiz=at(tx,ty+1)!='T',top=at(tx,ty-1)!='T';for(let j=0;j<AT;j++){const e=raiz?Math.max(0,j-13)*.7|0:0,x0=X+5-e,x1=X+15+e;for(let x=x0;x<x1;x++){const u=(x-x0)/(x1-x0),n=h2(x,(ty*AT+j)>>2,71),g=h2(x>>1,(ty*AT+j)>>3,72);p.s(x,Y+j,x==x0||x==x1-1?MAD.o:n>.86?MAD.d:u<.35?(g>.5?MAD.l:MAD.b):u<.7?(g>.75?MAD.l:MAD.b):MAD.m)}}if(raiz){p.r(X+1,Y+AT-1,AT-2,1,PAS[3]);mechon(p,X+2,Y+AT-1,tx,0);mechon(p,X+17,Y+AT-1,tx+5,0)}if(!top&&h2(tx,ty,9)>.5){p.r(X+8,Y+8,3,4,MAD.o);p.r(X+9,Y+9,1,2,MAD.d)}return}
  if(c=='u')return;
@@ -514,7 +516,9 @@ function draw(){if(fr%2==0)drawSky();if(document.body.classList.contains&&docume
  {const ver=mira>25&&mira<90,tg=Math.max(0,Math.min(320-LW,(ver?miraX:P.x+3)-LW/2));camX+=(tg-camX)*.12;if(!mira&&tg>0&&tg<320-LW)camX=Math.round((camX-P.x)*A)/A+P.x;else camX=Math.round(camX*A)/A}
  const main=cx;cx=ax;cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;cx.clearRect(0,0,w,h);
  for(let k=1;k<=N;k++)strip(k);for(let k=1;k<N;k++)sep(SY(k)+BH-.5);
- {const b=LV[li].r,cam=Math.round(camX*A);for(let x=0;x<W;x++)if(b[8][x]=='L'&&b[17][x]=='L'){const X=x*AT-cam;if(X<-20||X>w)continue;for(let k=1;k<N;k++){const Y=(SY(k)+BH)*A-3,L=GAP*A+6;for(const q of [2,14]){D(X+q-1,Y,5,L,MAD.o);D(X+q,Y,1,L,MAD.h);D(X+q+1,Y,1,L,MAD.b);D(X+q+2,Y,1,L,MAD.d)}for(let y=Y+2;y<Y+L-2;y+=7){D(X+5,y-1,9,5,MAD.o);D(X+4,y,11,1,MAD.h);D(X+4,y+1,11,1,MAD.b);D(X+4,y+2,11,1,MAD.d)}}}}
+ {const b=LV[li].r,cam=Math.round(camX*A);for(let x=0;x<W;x++)if(b[8][x]=='L'&&b[17][x]=='L'){const X=x*AT-cam;if(X<-20||X>w)continue;for(let k=1;k<N;k++){const Y=(SY(k)+BH)*A-3,L=GAP*A+6;D(X,Y,AT,L,'#2f2a38');for(const q of [2,14]){D(X+q-1,Y,5,L,MAD.o);D(X+q,Y,1,L,MAD.h);D(X+q+1,Y,1,L,MAD.b);D(X+q+2,Y,1,L,MAD.d)}for(let y=Y;y<Y+L;y++)peldano((x,w,c)=>D(X+x,y,w,1,c),y)}}}
+ // quien trepa va siempre delante de la escalera y del piso; los demás, solo donde los taparía el piso entre épocas
+ for(let m=1;m<=N;m++){const p=PL[m],k=p.at;if(E[m].dead||!p.cl)continue;const kg=g;g=grids[k];cx.save();if(m!=act){cx.beginPath();for(let q=1;q<N;q++)cx.rect(0,(SY(q)+BH)*A-1,w,GAP*A+2);cx.clip()}cx.translate(-Math.round(camX*A),(SY(k)-TOP)*A);drawChar(m,k,true);cx.restore();g=kg}
  cx=main;cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;cx.drawImage(ART,0,0,w*KZ,h*KZ)}
 // --- Escena de afuera (detrás del juego y del menú), marco de piedra y pergaminos ---
 const sky=document.getElementById('sky'),sx=sky.getContext('2d');
