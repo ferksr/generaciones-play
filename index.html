@@ -399,8 +399,9 @@ function obj(n){if(OB[n])return OB[n];let p;
    // el relleno de poli con null borra: se repinta por sectores
    for(let y=0;y<23;y++)for(let x=0;x<23;x++){const a=Math.atan2(y+.5-cy0,x+.5-cx0)+Math.PI/2,s=((Math.floor(a/(Math.PI/5))%10)+10)%10;let ins=false;for(let i=0,j=9;i<10;j=i++){const A1=V[i],B=V[j];if((A1[1]>y+.5)!=(B[1]>y+.5)&&x+.5<(B[0]-A1[0])*(y+.5-A1[1])/(B[1]-A1[1])+A1[0])ins=!ins}if(ins)p.s(x,y,F[s])}
    p.r(9,7,2,3,'#fffbe0');p.s(8,10,'#fffbe0');p.out('#8a3f14')}}
- if(n=='llave')p=dib(["...oooooo.....","..oyllhhyo....",".oylyooylyo...",".olyo..oyyo...",".olyo..oydo...",".oyyyooyydo...","..oyyyyydo....","...ooyydoo....","......oydyo...","......oydyo...","......oydyyyo.","......oydyddo.","......oydyoo..","......oydyyyo.","......oydyddo.","......oyyyoo..",".......ooo...."],{o:'#5a3210',l:'#ffdc62',h:'#fff3b4',y:'#f5b52a',d:'#cd821a'});
- if(n=='mano')p=dib([".oooo.........","ohllyo........","ohooyooooooo..","olo.olhhhhhlo.","olooyyyyyyyyo.","oyyydoodyodyo.",".oooo..oo.oo.."],{o:'#6f3d12',l:'#ffe27a',h:'#fff6c4',y:'#f3b92f',d:'#cf8a1f'});
+ // una sola llave: en el aire va parada, con el aro centrado en el eje (columna 5); en la mano es la misma acostada
+ if(n=='llave'||n=='mano'){const V=["...ooooo....","..olhhlyo...",".olyoooydo..",".oho...oyo..",".oho...oyo..",".olyoooydo..","..oyyyydo...","...olydo....","..oolydoo...","..olyyydo...","...olydo....","...olydoooo.","...olydlyyo.","...olydoooo.","...olydo....","...olydooo..","...olydlyo..","...olydooo..","...ooooo...."];
+  const M=n=='llave'?V:V[0].split('').map((_,x)=>V.map(f=>f[x]).join(''));p=dib(M,{o:'#5a3210',l:'#ffe27a',h:'#fff6c4',y:'#f5b52a',d:'#cd821a'})}
  if(n=='bomba'){p=PX(20,22);puff(p,9,13,7.4,['#8d95c8','#5a6098','#3d4274','#2c2f58','#22244a'],2,{jag:0,nz:0});p.r(5,8,3,2,'#e4e8fb');p.r(4,10,1,3,'#b9c0e6');p.r(11,4,4,3,'#6b719f');p.r(11,4,2,3,'#9aa2cc');p.out('#171631');[[14,3],[15,2],[16,2],[17,1]].forEach(([x,y])=>{p.s(x,y,'#d9a25a');p.s(x,y+1,'#7a4a26')})}
  if(n=='candado'){p=PX(20,26);const G={o:'#3b3346',b:'#c5bfca',l:'#e6e0e6',h:'#fbf6f4',d:'#948ca2',m:'#aaa3b4'};for(let y=1;y<13;y++)for(let x=3;x<17;x++){const D1=y<8?Math.hypot(x-9.5,(y-7.5)):Math.abs(x-9.5);if(D1<=6.6&&D1>=3.6)p.s(x,y,D1>5.6&&x<9?G.h:x<9?G.l:D1<4.6?G.d:G.m)}
   p.r(1,11,18,13,G.b);p.r(1,11,18,2,G.h);p.r(1,11,2,13,G.l);p.r(17,12,2,12,G.d);p.r(2,22,17,2,G.d);for(const [x,y] of [[3,13],[15,13],[3,20],[15,20]]){p.r(x,y,2,2,G.d);p.s(x,y,G.h)}p.out(G.o);p.r(8,14,4,4,'#2a2236');p.r(9,18,2,4,'#2a2236');p.s(7,15,'#2a2236');p.s(12,15,'#2a2236')}
@@ -410,7 +411,7 @@ function obj(n){if(OB[n])return OB[n];let p;
  if(n=='tablas'){p=PX(32,22);const t=(x,y,w,s)=>{p.r(x-1,y-1,w+2,6,MAD.o);veta(p,x,y,w,4,0,s);p.r(x+w-3,y,3,4,MAD.h);p.r(x+w-2,y+1,1,2,MAD.m)};t(2,16,27,1);t(4,12,25,2);t(1,8,26,3);for(let i=0;i<24;i++){const y=12-Math.round(i*.42);p.r(4+i,y-2,1,7,MAD.o)}for(let i=1;i<23;i++){const y=12-Math.round(i*.42);p.s(4+i,y-1,MAD.h);p.s(4+i,y,MAD.l);p.s(4+i,y+1,h2(i>>1,3,1)>.7?MAD.m:MAD.b);p.s(4+i,y+2,MAD.b);p.s(4+i,y+3,MAD.d)}}
  if(n=='carga'){p=PX(30,12);for(let i=0;i<3;i++){const x=1+(i%2),y=i*4;p.r(x-1,y,28,5>12-y?12-y:4,MAD.o);veta(p,x,y,26,3,0,i);p.r(x+24,y,2,3,MAD.h)}for(const x of [7,20]){p.r(x-1,0,4,12,MAD.o);p.r(x,0,2,12,'#cfa56a')}}
  if('llave semilla bomba estrella'.includes(n)){// aro claro: despega del fondo lo que se puede agarrar. Se dibuja 1 px por fuera, sin correr la pieza
-  const q=PX(p.w+2,p.h+2);q.put(p,1,1);q.out(n=='semilla'?'#f4ffd2':n=='bomba'?'#e9edff':'#fff7cf');return OB[n]={w:p.w,h:p.h,dx:-1,im:q.cv()}}
+  const q=PX(p.w+2,p.h+2);q.put(p,1,1);q.out(n=='semilla'?'#f4ffd2':n=='bomba'?'#e9edff':'#fff7cf');if(n=='llave')for(let y=4;y<7;y++)for(let x=5;x<8;x++)q.s(x,y,0);return OB[n]={w:p.w,h:p.h,dx:-1,im:q.cv()}}
  return OB[n]={w:p.w,h:p.h,dx:0,im:p.cv()}}
 // --- Personajes: 4 generaciones, armados por partes (pelo, cara, torso, brazos, piernas) mirando a la derecha ---
 // contorno de 1 px teñido por lo que rodea (pelo, piel, ropa), más oscuro abajo a la derecha
@@ -484,7 +485,7 @@ function star(X,Y,on,old,dot){const x=X*A-1,y=Y*A-2;if(dot){pon('punteada',x-1,y
 // a quién muestra la estatua de la época k: el último que rompió o mató antes de ella
 function heroe(k){for(let j=k-1;j>0;j--){for(let m=N;m>0;m--)if(E[m].away.some(a=>a.h==j&&(a.t=='crimen'||a.t=='blast')))return m;if(E[j].harm)return j}return 1}
 function drawTile(c,x,y){const X=x*AT,Y=y*AT,b=Math.round(Math.sin(fr/14+x)*1.6);
- if(c=='k'){halo(X+10,Y+9+b,13,'#fff0a0');pon('llave',X+3,Y-1+b);brillo(X+6,Y+3+b,x);brillo(X+15,Y+13+b,x+2);return}
+ if(c=='k'){halo(X+10,Y+9+b,13,'#fff0a0');pon('llave',X+5,Y-2+b);brillo(X+8,Y+1+b,x);brillo(X+15,Y+10+b,x+2);return}
  if(c=='b'){pon('bomba',X,Y-3);const f=(fr>>2)%3;D(X+18,Y-3-f%2,2,2,'#ffb52e');D(X+17+f,Y-5,1,1,'#ff7a3a');D(X+20-f,Y-2-f,1,1,'#fff3ae');return}
  if(c=='s'){halo(X+10,Y+9+b,15,'#eaffb0');pon('semilla',X,Y-1+b);return}
  if(c=='p'){pon('brote',X,Y);return}
@@ -508,7 +509,7 @@ function agachado(b){const im=hoja(b.gi,'ice',b.cg),x=Math.round((b.x+3)*A)-20,y
  cx.save();if((b.fc||1)<0){cx.translate(x+FW,y);cx.scale(-1,1)}else cx.translate(x,y);cx.drawImage(im,0,pie-3,FW,3,0,pie-3,FW,3);cx.drawImage(im,0,f0,FW,7,0,cab-1,FW,7);cx.drawImage(im,0,f0+11,FW,10,0,cab+6,FW,10);cx.restore()}const AGA=[];
 function drawChar(m,k,frozen){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x+3)/T),Math.floor((p0.y+p0.h+1)/T))=='T'?2:0;if(p0.wa&&p0.gr)p0.lt=fr;p0.wa=!p0.gr&&(p0.wa||p0.vy<-.3||p0.vy>.8);const p={...p0,y:p0.y+sk,gi:N-m,cg:e.planks>0,fe:state=='win'&&m==act};if(frozenC(m)&&pisado(p0)){agachado(p);return}drawHero(p,1,frozenC(m)?'ice':'');heldDraw(p,e);
  const mx=Math.round((p.x+3)*A),my=Math.round(p.y*A);
- if(hasKey(m)){const n=Math.min(4,(e.nk||0)+(!e.used&&(e.key||e.vkey)?1:0));for(let q=0;q<Math.max(1,n);q++)pon('mano',p.fc>0?mx+5:mx-19,my+5-q*5,p.fc<0)}
+ if(hasKey(m)){const n=Math.min(4,(e.nk||0)+(!e.used&&(e.key||e.vkey)?1:0));for(let q=0;q<Math.max(1,n);q++)pon('mano',p.fc>0?mx+5:mx-24,my+3-q*6,p.fc<0)}
  if(e.bomb){const x=p.fc>0?mx+6:mx-26;pon('bomba',x,my-6,p.fc<0);const hx=p.fc>0?x+18:x+1;D(hx,my-6-((fr>>2)&1),2,2,(fr>>2)&1?'#ffb52e':'#ff7a3a');D(hx+((fr>>3)%3)-1,my-9,1,1,'#fff3ae')}}
 let HSEEN={};function statueFx(k){const gk=grids[k];if(!gk)return;const key=li+':'+k;const now=[];for(let y=7;y<H-1;y++)for(let x=0;x<W;x++)if(gk[y][x]=='H'&&gk[y+1][x]=='H')now.push(x+','+y);const old=HSEEN[key];HSEEN[key]=now;if(!old)return;for(const p of now)if(!old.includes(p)){const [tx,ty]=p.split(',').map(Number);const cols=['#f6a6c1','#9fd3f0','#f2c94c','#b9a6f0','#a5e06a','#ffffff','#f08a8a'];for(let i=0;i<34;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,v=1+Math.random()*1.8;parts.push({x:tx*T+5,y:ty*T+2,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.6,l:50+Math.random()*40|0,c:cols[i%cols.length],s:k})}FL[k]=Math.max(FL[k]||0,10);[523,659,784].forEach((f,q)=>setTimeout(()=>tone(f,.2,'square',0,.025),q*80))}}
 const CAPA=[];function capaFija(k){let key=li+'|';const gk=grids[k];for(let y=TY-1;y<H;y++)for(let x=0;x<W;x++){const c=gk[y][x];key+='kbcsp1234'.includes(c)?'.':c}const c=CAPA[k];if(c&&c.key==key)return c.im;return(CAPA[k]={key,im:terreno(gk,li*13+5)}).im}
@@ -517,7 +518,7 @@ function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-
  const keep=g;g=grids[k];SG=k;bg(k,k!=cur);statueFx(k);const mundo=()=>cx.translate(-cam,-TOP*A);if(k==PL[act].at&&shake)cx.translate(Math.round((Math.random()-.5)*shake*1.2),Math.round((Math.random()-.5)*shake*1.2));
  for(let x=1;x<W-1;x++)if(g[H-1][x]!='#'){const X=x*AT-cam;if(X>-AT&&X<w)for(let i=0;i<8;i++){cx.fillStyle='rgba(70,100,190,'+(.07+i*.06)+')';cx.fillRect(X,(H-1)*AT-TOP*A-14+i*4+(x%2),AT,4)}}
  if(k==cur)cx.drawImage(colgantes(),0,0);cx.drawImage(capaFija(k),-cam,(TY*T-TOP)*A);mundo();
- for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcspZH1234'.includes(c))continue;if('kbc'.includes(c)&&lockd(k,[x,y],c)){cx.globalAlpha=.4;drawTile(c,x,y);cx.globalAlpha=1;if(c=='k')contorno('llave',x*AT+3,y*AT-1);if(c=='b')contorno('bomba',x*AT,y*AT-3);if(c=='c')contorno('tablas',x*AT-6,y*AT-1)}else drawTile(c,x,y)}
+ for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcspZH1234'.includes(c))continue;if('kbc'.includes(c)&&lockd(k,[x,y],c)){cx.globalAlpha=.4;drawTile(c,x,y);cx.globalAlpha=1;if(c=='k')contorno('llave',x*AT+5,y*AT-2);if(c=='b')contorno('bomba',x*AT,y*AT-3);if(c=='c')contorno('tablas',x*AT-6,y*AT-1)}else drawTile(c,x,y)}
  const frozen=visited(k);
  for(const act1 of [0,1])for(let m=1;m<=N;m++){const e=E[m];if((m==act)!=act1||e.dead||PL[m].at!=k)continue;if(m==act&&k!=act)continue;drawChar(m,k,frozen)}
  BQ.forEach(b=>{if(b.k==k&&b.fuse&&!b.done){const X=b.x*AT,Y=b.y*AT;pon('bomba',X,Y-8);D(X+18,Y-9,2,2,(fr>>1)%2?'#fff3ae':'#ff7a3a')}});
