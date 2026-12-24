@@ -188,11 +188,12 @@ function PX(w,h,wrap){const d=new Uint32Array(w*h);return{w,h,d,wrap,
  out(c){const v=c32(c),o=d.slice();for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(o[y*w+x])continue;if((x&&o[y*w+x-1])||(x<w-1&&o[y*w+x+1])||(y&&o[(y-1)*w+x])||(y<h-1&&o[(y+1)*w+x]))d[y*w+x]=v}return this},
  cv(){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),id=x.createImageData(w,h);if(!id||!id.data||typeof id.data.length!='number')return c;new Uint32Array(id.data.buffer).set(d);x.putImageData(id,0,0);return c}}}
 // bocha con luz arriba a la izquierda, tonos en bloques: sirve para nubes, copas y arbustos. Con o.u pinta solo lo vacío (para ir de adelante hacia atrás sin repintar)
+const luna=(dx,dy)=>{const m=Math.sqrt((dx+.2)*(dx+.2)+(dy+.34)*(dy+.34));return m<.62?0:m<.82?.2:m<1?.4:m<1.18?.62:.88};// sombra en medialuna, abajo a la derecha
 function puff(p,cx0,cy0,r,ramp,sd,o){o=o||{};const ry=r*(o.ny||1),jag=o.jag==null?.12:o.jag,bw=o.bw||3,bh=o.bh||2,nz=o.nz==null?.2:o.nz,lx=o.lx==null?.24:o.lx,n=ramp.length,C=ramp.map(c32),W0=p.w,H0=p.h,d=p.d,wrap=p.wrap,mx=1+jag*.8;
  const y0=Math.max(0,Math.floor(cy0-ry*mx)),y1=Math.min(H0-1,o.flat||1e9,Math.ceil(cy0+ry*mx));
  for(let y=y0;y<=y1;y++){const dy=(y-cy0)/ry,q=mx*mx-dy*dy;if(q<=0)continue;const hw=Math.sqrt(q)*r,xa=Math.ceil(cx0-hw),xb=Math.floor(cx0+hw),yb=Math.floor(y/bh),v0=.5+dy*.52-nz*.5;
   for(let x=xa;x<=xb;x++){let X=x;if(wrap)X=((x%W0)+W0)%W0;else if(x<0||x>=W0)continue;const i=y*W0+X;if(o.u&&d[i])continue;const dx=(x-cx0)/r,D2=dx*dx+dy*dy;if(D2>(1-jag*1.2)*(1-jag*1.2)){const a=Math.floor((Math.atan2(dy,dx)+Math.PI)*r*.45);if(Math.sqrt(D2)>1+(h2(a,sd,3)-.6)*jag*2)continue}
-   let v=v0+dx*lx+(nz?h2(Math.floor(x/bw),yb,sd)*nz:0);v=v<0?0:v>.999?.999:v;d[i]=C[v*n|0]}}}
+   let v=o.luna?luna(dx,dy)+(nz?(h2(Math.floor(x/bw),yb,sd)-.5)*nz:0):v0+dx*lx+(nz?h2(Math.floor(x/bw),yb,sd)*nz:0);v=v<0?0:v>.999?.999:v;d[i]=C[v*n|0]}}}
 // grupo de bochas [x,y,r,ramp,semilla,opciones] ordenadas de atrás hacia adelante
 function grupo(p,L){const q=PX(p.w,p.h,p.wrap);for(let i=L.length-1;i>=0;i--){const b=L[i];puff(q,b[0],b[1],b[2],b[3],b[4],Object.assign({u:1},b[5]))}let y0=0,y1=p.h;const a=q.d,d=p.d;for(let i=0;i<a.length;i++)if(a[i])d[i]=a[i]}
 // piedra en bloques irregulares sobre una máscara. pal: o contorno, d junta, m sombra, b base, l luz, h brillo cálido
@@ -204,12 +205,12 @@ function stone(p,mask,x0,y0,x1,y1,pal,sd,o){o=o||{};const hs=o.hs||[11,9],wmin=o
     else{let k=t;if(j==0)k=Math.min(3,t+1);if(j>=rh-2||i>=bw-2)k=Math.max(0,t-1);if(h2(X>>2,Y>>1,sd)>.84)k=Math.max(0,k-1);else if(h2((X+1)>>1,Y>>1,sd+5)>.9)k=Math.min(3,k+1);k-=sh;c=k<-1?pal.d:k<0?pal.m:k>3?pal.h:tone[k];if(sh<0&&((j==0&&i>0&&i<bw-2)||(j==1&&i>0&&i<bw*.35+hx*bw*.5)||(i==0&&j<rh*.6)))c=pal.h}
     p.s(X,Y,c)}x+=bw}y+=rh;row++}}
 // --- Fondo: cielo, nubes, ruinas e islas flotantes ---
-const NUB=['#fffaf0','#fffaf0','#f6f4fb','#e5eafb','#d3defa','#c0d0f7'],NUBF=['#dfecfd','#d9e8fd','#cfe1fc','#c2d8fb','#b5cffa'];
+const NUB=['#fffaf0','#fbf7f5','#eff1fc','#dde6fb','#c9d8f9'],NUBF=['#dfecfd','#d8e7fd','#cee0fc','#c1d7fb','#b3cefa'];
 const PLEJ={o:'#8ca4ec',d:'#93abee',m:'#9db3f1',b:'#abbdf4',l:'#bcc6f6',h:'#d5cdf1'};
 const PMED={o:'#8a9ce4',d:'#93a4e8',m:'#a0ace9',b:'#b0b5ee',l:'#c4c3f1',h:'#dfd2ef'};
 const HLEJ=['#a9d6c6','#92c5c8','#83b4d2','#7ba5de'],HMED=['#b4dcc0','#94cdbb','#7bbabf','#6ba5c6'];
-function nubes(p,x0,x1,base,alto,sd,ramp,r0){const rr=RN(sd),W=x1-x0;r0=(r0||9)*1.25;let k=0;const G=[];for(let u=1;u>=0;u-=.17){for(let x=x0+rr()*r0;x<x1;x+=r0*(.4+rr()*(u>.7?.35:.7))){const h=alto((x-x0)/W);if(h<2)continue;const r=r0*(.55+rr()*.75)*(u>.8?1.25:1.1),y=base-Math.max(0,h-r)*Math.min(1,u*(.86+rr()*.2));G.push([x,y,r,ramp,sd+k++,{ny:.96,jag:.05,bw:5,bh:2,nz:.05,lx:.12}])}}grupo(p,G)}
-function nubecita(w,sd){const h=Math.round(w*.5),p=PX(w,h),rr=RN(sd),b=h-4,L=[];const c=.36+rr()*.28;for(const [x,r,y] of [[.5,.1,.0],[c,.2,.46],[c+.17,.15,.3],[c-.17,.14,.26],[c+.31,.1,.08],[c-.29,.09,.05],[.12,.055,0],[.88,.055,0]])L.push([w*x,b-h*y*.62-w*r*.25,w*r]);L.sort((a,b)=>a[1]-b[1]);grupo(p,L.map(([x,y,r],i)=>[x,y,r,NUB,sd+i,{ny:.9,jag:.04,flat:b,nz:.05,lx:.1}]));
+function nubes(p,x0,x1,base,alto,sd,ramp,r0){const rr=RN(sd),W=x1-x0;r0=(r0||9)*1.25;let k=0;const G=[];for(let u=1;u>=0;u-=.17){for(let x=x0+rr()*r0;x<x1;x+=r0*(.4+rr()*(u>.7?.35:.7))){const h=alto((x-x0)/W);if(h<2)continue;const r=r0*(.42+rr()*rr()*1.15)*(u>.8?1:1.1),y=base-Math.max(0,h-r)*Math.min(1,u>.8?.8+rr()*.1:u*(.9+rr()*.16));G.push([x,y,r,ramp,sd+k++,{ny:.94,jag:.05,bw:4,bh:2,nz:.07,luna:1}])}}grupo(p,G)}
+function nubecita(w,sd){const h=Math.round(w*.5),p=PX(w,h),rr=RN(sd),b=h-4,L=[];const c=.36+rr()*.28;for(const [x,r,y] of [[.5,.1,.0],[c,.2,.46],[c+.17,.15,.3],[c-.17,.14,.26],[c+.31,.1,.08],[c-.29,.09,.05],[.12,.055,0],[.88,.055,0]])L.push([w*x,b-h*y*.62-w*r*.25,w*r]);L.sort((a,b)=>a[1]-b[1]);grupo(p,L.map(([x,y,r],i)=>[x,y,r,NUB,sd+i,{ny:.9,jag:.04,flat:b,nz:.05,luna:1}]));
  for(let x=2;x<w-2;x++){const e=Math.min(x,w-1-x);if(e>w*.07){p.s(x,b,'#dbe8fc');if(e>w*.16)p.s(x,b+1,'#c8dbfa')}}return p}
 function yerba(p,x,y,w,ramp,sd,k){for(let i=-2;i<w+2;i++){const d=2+Math.floor(h2((x+i)>>1,sd,1)*4*k),u=Math.floor(h2((x+i)>>2,sd,2)*2.4*k);for(let j=-u;j<=d;j++)p.s(x+i,y+j,j<=-u+1?ramp[0]:j<d-1?ramp[1]:j<d?ramp[2]:ramp[3])}}
 function mata(p,x,y,r,ramp,sd){const rr=RN(sd);x=Math.round(x);y=Math.round(y);const m=Math.ceil(r*1.5+5),q=PX(m*2,m*2),L=[];for(let i=0;i<r*1.6;i++){const a=rr()*Math.PI*2,t=Math.sqrt(rr())*r;L.push([m+Math.cos(a)*t*1.15,m+Math.sin(a)*t*.75])}L.sort((a,b)=>a[1]-b[1]);const B=L.map(([a,b],i)=>[a,b,1.6+r*.16+rr()*1.4,i]);for(let i=B.length-1;i>=0;i--)puff(q,B[i][0],B[i][1],B[i][2],ramp,sd+i,{jag:.2,bw:2,bh:1,u:1});puff(q,m,m,r*1.05,[ramp[2],ramp[2],ramp[3]],sd,{ny:.75,u:1});p.put(q,x-m,y-m)}
@@ -241,13 +242,15 @@ function fondo(){if(FON)return FON;const W2=880,H2=200,a=PX(W2,H2,1);cielo(a,0);
  nubes(a,0,W2,205,t=>70+22*Math.sin(t*19)+16*Math.sin(t*47),21,NUBF,11);
  [[-30,210,140],[210,150,84],[430,240,128],[690,170,96]].forEach(([x,w,h],i)=>nubes(a,x,x+w,204,t=>h*Math.pow(Math.sin(Math.PI*t),.6)*(.78+.16*Math.sin(t*15+i*2)+.1*Math.sin(t*37+i)),40+i*70,NUB,12));
  const b=PX(W2,H2,1);
- // ruinas lejanas
- castillo(b,300,176,PLEJ,HLEJ,3);isla(b,286,176,100,40,PLEJ,HLEJ,31);
- arcos(b,70,186,3,16,6,46,PLEJ,8,22);torre(b,136,186,11,58,PLEJ,9,{win:1,roto:.4});torre(b,56,186,9,30,PLEJ,10,{roto:.5});mata(b,62,184,9,HLEJ,1);mata(b,100,187,8,HLEJ,2);mata(b,146,185,10,HLEJ,3);
- arcos(b,520,190,4,14,5,38,PLEJ,12,16);torre(b,604,190,12,52,PLEJ,13,{win:1});mata(b,516,188,9,HLEJ,4);mata(b,560,190,8,HLEJ,5);mata(b,612,188,10,HLEJ,6);
- torre(b,740,190,10,44,PLEJ,14,{win:1,roto:.3});torre(b,756,190,14,30,PLEJ,15,{roto:.4});arcos(b,770,190,2,16,5,34,PLEJ,16,10);mata(b,738,188,9,HLEJ,7);mata(b,790,189,9,HLEJ,8);
+ // ruinas lejanas: grandes, con cuerpo, sobre un horizonte de muros bajos y follaje
+ for(let i=0;i<26;i++){const x=i*34+((i*53)%19),q=(i*37)%11;if(q<7)muro(b,x,176-q*2,10+(i*29)%16,30+q*2,PLEJ,200+i);else torre(b,x,200,8+(i%3)*2,26+q*2,PLEJ,200+i,{roto:.5})}
+ for(let i=0;i<30;i++)mata(b,i*30+((i*41)%17),190+(i*7)%6,7+(i*5)%6,HLEJ,240+i);
+ castillo(b,300,172,PLEJ,HLEJ,3);isla(b,284,172,104,44,PLEJ,HLEJ,31);
+ arcos(b,60,188,2,24,9,72,PLEJ,8,16);torre(b,136,188,15,86,PLEJ,9,{win:1,roto:.4});torre(b,44,188,12,44,PLEJ,10,{roto:.5});mata(b,50,186,11,HLEJ,1);mata(b,100,190,10,HLEJ,2);mata(b,150,187,12,HLEJ,3);mata(b,140,102,5,HLEJ,31);mata(b,72,117,5,HLEJ,32);
+ arcos(b,510,190,3,20,8,58,PLEJ,12,14);torre(b,604,190,16,78,PLEJ,13,{win:1});mata(b,506,188,11,HLEJ,4);mata(b,556,190,10,HLEJ,5);mata(b,616,188,12,HLEJ,6);mata(b,540,132,5,HLEJ,33);
+ torre(b,736,190,13,66,PLEJ,14,{win:1,roto:.3});arcos(b,764,190,2,22,8,54,PLEJ,16,8);torre(b,752,190,16,40,PLEJ,15,{roto:.4});mata(b,734,188,11,HLEJ,7);mata(b,796,189,11,HLEJ,8);
  const c=PX(W2,H2,1);
- nubes(c,0,W2,206,t=>24+10*Math.sin(t*31.4)+7*Math.sin(t*69.1),77,['#f1f5fe','#e4eefd','#d5e5fc','#c7dcfb'],10);
+ nubes(c,0,W2,206,t=>17+9*Math.sin(t*31.4)+6*Math.sin(t*69.1),77,['#f1f5fe','#e4eefd','#d5e5fc','#c7dcfb'],10);
  isla(c,24,92,64,46,PMED,HMED,51,()=>{});mata(c,40,88,7,HMED,11);
  isla(c,196,70,40,30,PMED,HMED,52);
  isla(c,432,104,84,58,PMED,HMED,53,()=>arcos(c,452,104,2,12,5,32,PMED,54,14));mata(c,442,101,8,HMED,12);mata(c,508,101,6,HMED,13);
