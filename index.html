@@ -455,7 +455,7 @@ function hoja(gi,tinte,cg){const k=gi+(tinte||'')+(cg?'+':'');if(HOJ[k])return H
 // --- Dibujo del juego ---
 function D(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(x,y,w,h)}
 function heroFrame(b,tint){if(b.fe)return 25;if(b.cl)return 21+(Math.floor((b.x+b.y)/5)%4+4)%4;const t=tint?0:fr*50/3+(b.gi||0)*370;
- if(!b.gr&&(b.wa||Math.abs(b.vy)>.3))return b.vy<-.6?13:b.vy<=.6?14:15;// en el aire: subir, punto alto y caer, nunca el paso
+ if(!b.gr&&(b.wa||b.vy<-.3||b.vy>.8))return b.vy<-.6?13:b.vy<=.6?14:15;// en el aire: subir, punto alto y caer, nunca el paso
  if(b.lt!=null&&fr-b.lt<6&&tint!='ice')return 16;
  if(b.pu)return 17+Math.floor(t/130)%4;
  if(Math.abs(b.vx)>.2)return 4+Math.floor(t/75)%8;
@@ -487,7 +487,7 @@ function heldDraw(p,e){if(!e.planks)return;const bx=Math.round((p.x+3)*A)-15+(p.
 function pisado(f){return P!==f&&P.at==f.at&&P.gr&&Math.abs(P.y+P.h-f.y)<1&&P.x<f.x+f.w&&P.x+P.w>f.x}
 function agachado(b){const im=hoja(b.gi,'ice',b.cg),x=Math.round((b.x+3)*A)-20,y=Math.round((b.y+8)*A)-PIE_Y-1,pie=PIE_Y+1,cab=pie-19;let t=0;const f0=AGA[b.gi]||(AGA[b.gi]=(()=>{const c=im.getContext('2d').getImageData(0,0,FW,FH).data;for(t=0;t<FH;t++)for(let i=0;i<FW;i++)if(c[(t*FW+i)*4+3])return t+1;return 1})())-1;
  cx.save();if((b.fc||1)<0){cx.translate(x+FW,y);cx.scale(-1,1)}else cx.translate(x,y);cx.drawImage(im,0,pie-3,FW,3,0,pie-3,FW,3);cx.drawImage(im,0,f0,FW,7,0,cab-1,FW,7);cx.drawImage(im,0,f0+11,FW,10,0,cab+6,FW,10);cx.restore()}const AGA=[];
-function drawChar(m,k,frozen){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x+3)/T),Math.floor((p0.y+p0.h+1)/T))=='T'?2:0;if(p0.wa&&p0.gr)p0.lt=fr;p0.wa=!p0.gr&&(p0.wa||Math.abs(p0.vy)>.3);const p={...p0,y:p0.y+sk,gi:N-m,cg:e.planks>0,fe:state=='win'&&m==act,pu:m==act&&state=='play'&&p0.gr&&!p0.cl&&Math.abs(p0.vx)<.05&&!hold&&(K.l?1:0)!=(K.r?1:0)};if(frozenC(m)&&pisado(p0)){agachado(p);return}drawHero(p,1,frozenC(m)?'ice':'');heldDraw(p,e);
+function drawChar(m,k,frozen){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x+3)/T),Math.floor((p0.y+p0.h+1)/T))=='T'?2:0;if(p0.wa&&p0.gr)p0.lt=fr;p0.wa=!p0.gr&&(p0.wa||p0.vy<-.3||p0.vy>.8);const p={...p0,y:p0.y+sk,gi:N-m,cg:e.planks>0,fe:state=='win'&&m==act,pu:m==act&&state=='play'&&p0.gr&&!p0.cl&&Math.abs(p0.vx)<.05&&!hold&&(K.l?1:0)!=(K.r?1:0)};if(frozenC(m)&&pisado(p0)){agachado(p);return}drawHero(p,1,frozenC(m)?'ice':'');heldDraw(p,e);
  const mx=Math.round((p.x+3)*A),my=Math.round(p.y*A);
  if(hasKey(m)){const n=Math.min(4,(e.nk||0)+(!e.used&&(e.key||e.vkey)?1:0));for(let q=0;q<Math.max(1,n);q++)pon('mano',p.fc>0?mx+5:mx-19,my+5-q*5,p.fc<0)}
  if(e.bomb){const x=p.fc>0?mx+6:mx-26;pon('bomba',x,my-6,p.fc<0);const hx=p.fc>0?x+18:x+1;D(hx,my-6-((fr>>2)&1),2,2,(fr>>2)&1?'#ffb52e':'#ff7a3a');D(hx+((fr>>3)%3)-1,my-9,1,1,'#fff3ae')}}
