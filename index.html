@@ -472,7 +472,11 @@ let COLG=null;function colgantes(){const w=LW*A;if(COLG&&COLG.width==w)return CO
 let BARRA=null;function barra(){const w=LW*A;if(BARRA&&BARRA.width==w)return BARRA;const h=GAP*A+2,p=PX(w,h);stone(p,()=>1,0,1,w,h-1,PMA,77,{hs:[h-2],wmin:16,wr:18,sh:(x,y)=>y<4?-1:y>h-6?1:0});p.r(0,0,w,1,PIE.o);p.r(0,h-1,w,1,PIE.o);for(let i=0;i<5;i++){const x=30+i*83+((i*37)%29);mata(p,x,h-3,5+i%3,PAS.slice(1),90+i);p.r(x-9-i%3,h-3,18+i%4,2,PAS[3])}return BARRA=p.cv()}
 function sep(Y){cx.drawImage(barra(),0,Y*A)}
 function heldDraw(p,e){if(!e.planks)return;const bx=Math.round((p.x+3)*A)-15+(p.fc>0?-2:2),n=Math.ceil(e.planks/4);for(let s=0;s<n;s++)pon('carga',bx+s*2,Math.round(p.y*A)-22-s*11);}
-function drawChar(m,k,frozen){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x+3)/T),Math.floor((p0.y+p0.h+1)/T))=='T'?2:0;if(p0.wa&&p0.gr)p0.lt=fr;p0.wa=!p0.gr&&Math.abs(p0.vy)>.3;const p={...p0,y:p0.y+sk,gi:N-m,cg:e.planks>0,fe:p0.fe||(state=='win'&&m==act),pu:m==act&&state=='play'&&p0.gr&&!p0.cl&&Math.abs(p0.vx)<.05&&!hold&&(K.l?1:0)!=(K.r?1:0)};drawHero(p,1,frozenC(m)?'ice':'');heldDraw(p,e);
+// quien está quieto y sirve de escalón se agacha: los pies quedan sobre la cabeza y el escalón mide lo mismo
+function pisado(f){return P!==f&&P.at==f.at&&P.gr&&Math.abs(P.y+P.h-f.y)<1&&P.x<f.x+f.w&&P.x+P.w>f.x}
+function agachado(b){const im=hoja(b.gi,'ice',b.cg),x=Math.round((b.x+3)*A)-20,y=Math.round((b.y+8)*A)-PIE_Y-1,pie=PIE_Y+1,cab=pie-19;let t=0;const f0=AGA[b.gi]||(AGA[b.gi]=(()=>{const c=im.getContext('2d').getImageData(0,0,FW,FH).data;for(t=0;t<FH;t++)for(let i=0;i<FW;i++)if(c[(t*FW+i)*4+3])return t+1;return 1})())-1;
+ cx.save();if((b.fc||1)<0){cx.translate(x+FW,y);cx.scale(-1,1)}else cx.translate(x,y);cx.drawImage(im,0,pie-3,FW,3,0,pie-3,FW,3);cx.drawImage(im,0,f0,FW,17,0,cab-1,FW,17);cx.restore()}const AGA=[];
+function drawChar(m,k,frozen){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x+3)/T),Math.floor((p0.y+p0.h+1)/T))=='T'?2:0;if(p0.wa&&p0.gr)p0.lt=fr;p0.wa=!p0.gr&&Math.abs(p0.vy)>.3;const p={...p0,y:p0.y+sk,gi:N-m,cg:e.planks>0,fe:p0.fe||(state=='win'&&m==act),pu:m==act&&state=='play'&&p0.gr&&!p0.cl&&Math.abs(p0.vx)<.05&&!hold&&(K.l?1:0)!=(K.r?1:0)};if(frozenC(m)&&pisado(p0)){agachado(p);return}drawHero(p,1,frozenC(m)?'ice':'');heldDraw(p,e);
  const mx=Math.round((p.x+3)*A),my=Math.round(p.y*A);
  if(hasKey(m)){const n=Math.min(4,(e.nk||0)+(!e.used&&(e.key||e.vkey)?1:0));for(let q=0;q<Math.max(1,n);q++)pon('mano',p.fc>0?mx+5:mx-19,my+5-q*5,p.fc<0)}
  if(e.bomb){const x=p.fc>0?mx+6:mx-26;pon('bomba',x,my-6,p.fc<0);const hx=p.fc>0?x+18:x+1;D(hx,my-6-((fr>>2)&1),2,2,(fr>>2)&1?'#ffb52e':'#ff7a3a');D(hx+((fr>>3)%3)-1,my-9,1,1,'#fff3ae')}}
@@ -486,7 +490,7 @@ function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-
  if(k==cur)cx.drawImage(colgantes(),0,0);cx.drawImage(capaFija(k),-cam,(TY*T-TOP)*A);mundo();
  for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcspZH1234'.includes(c))continue;if('kbc'.includes(c)&&lockd(k,[x,y],c)){cx.globalAlpha=.3;drawTile(c,x,y);cx.globalAlpha=1}else drawTile(c,x,y)}
  const frozen=visited(k);
- for(let m=1;m<=N;m++){const e=E[m];if(e.dead||PL[m].at!=k)continue;if(m==act&&k!=act)continue;drawChar(m,k,frozen)}
+ for(const act1 of [0,1])for(let m=1;m<=N;m++){const e=E[m];if((m==act)!=act1||e.dead||PL[m].at!=k)continue;if(m==act&&k!=act)continue;drawChar(m,k,frozen)}
  BQ.forEach(b=>{if(b.k==k&&b.fuse&&!b.done){const X=b.x*AT,Y=b.y*AT;pon('bomba',X,Y-8);D(X+18,Y-9,2,2,(fr>>1)%2?'#fff3ae':'#ff7a3a')}});
  for(const q of parts)if((q.s||act)==k){const s=q.l<8?1:q.l<16?2:3;D(Math.round(q.x*A),Math.round(q.y*A),s,s,q.c)}
  g=keep;cx.restore();cx.save();cx.beginPath();cx.rect(0,oy,w,h);cx.clip();
