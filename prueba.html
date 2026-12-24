@@ -195,7 +195,7 @@ const NUB=['#fffbf2','#fffbf2','#fdf9f4','#eef3fd','#dbe8fc','#c8dbfa'],NUBF=['#
 const PLEJ={o:'#8ca4ec',d:'#93abee',m:'#9db3f1',b:'#abbdf4',l:'#bcc6f6',h:'#d5cdf1'};
 const PMED={o:'#8a9ce4',d:'#93a4e8',m:'#a0ace9',b:'#b0b5ee',l:'#c4c3f1',h:'#dfd2ef'};
 const HLEJ=['#a9d6c6','#92c5c8','#83b4d2','#7ba5de'],HMED=['#b4dcc0','#94cdbb','#7bbabf','#6ba5c6'];
-function nubes(p,x0,x1,base,alto,sd,ramp,r0){const rr=RN(sd),W=x1-x0;r0=(r0||9)*1.25;let k=0;const G=[];for(let u=1;u>=0;u-=.17){for(let x=x0+rr()*r0;x<x1;x+=r0*(.4+rr()*(u>.7?.35:.7))){const h=alto((x-x0)/W);if(h<2)continue;const r=r0*(.55+rr()*.75)*(1.15-.35*u),y=base-Math.max(0,h-r)*Math.min(1,u*(.86+rr()*.2));G.push([x,y,r,ramp,sd+k++,{ny:.92,jag:.05,bw:5,bh:2,nz:.07}])}}grupo(p,G)}
+function nubes(p,x0,x1,base,alto,sd,ramp,r0){const rr=RN(sd),W=x1-x0;r0=(r0||9)*1.25;let k=0;const G=[];for(let u=1;u>=0;u-=.17){for(let x=x0+rr()*r0;x<x1;x+=r0*(.4+rr()*(u>.7?.35:.7))){const h=alto((x-x0)/W);if(h<2)continue;const r=r0*(.55+rr()*.75)*(u>.8?1.25:1.1),y=base-Math.max(0,h-r)*Math.min(1,u*(.86+rr()*.2));G.push([x,y,r,ramp,sd+k++,{ny:.92,jag:.05,bw:5,bh:2,nz:.07}])}}grupo(p,G)}
 function nubecita(w,sd){const h=Math.round(w*.5),p=PX(w,h),rr=RN(sd),b=h-4,L=[];const c=.36+rr()*.28;for(const [x,r,y] of [[.5,.1,.0],[c,.2,.46],[c+.17,.15,.3],[c-.17,.14,.26],[c+.31,.1,.08],[c-.29,.09,.05],[.12,.055,0],[.88,.055,0]])L.push([w*x,b-h*y*.62-w*r*.25,w*r]);L.sort((a,b)=>a[1]-b[1]);grupo(p,L.map(([x,y,r],i)=>[x,y,r,NUB,sd+i,{ny:.9,jag:.04,flat:b,nz:.05}]));
  for(let x=2;x<w-2;x++){const e=Math.min(x,w-1-x);if(e>w*.07){p.s(x,b,'#dbe8fc');if(e>w*.16)p.s(x,b+1,'#c8dbfa')}}return p}
 function yerba(p,x,y,w,ramp,sd,k){for(let i=-2;i<w+2;i++){const d=2+Math.floor(h2((x+i)>>1,sd,1)*4*k),u=Math.floor(h2((x+i)>>2,sd,2)*2.4*k);for(let j=-u;j<=d;j++)p.s(x+i,y+j,j<=-u+1?ramp[0]:j<d-1?ramp[1]:j<d?ramp[2]:ramp[3])}}
@@ -226,7 +226,7 @@ let FON=null;
 function fondo(){if(FON)return FON;const W2=880,H2=200,a=PX(W2,H2,1);cielo(a,0);hilos(a,5,14,90,9);
  // bancos de nubes
  nubes(a,0,W2,205,t=>70+22*Math.sin(t*19)+16*Math.sin(t*47),21,NUBF,11);
- [[-30,210,140],[210,150,84],[430,240,128],[690,170,96]].forEach(([x,w,h],i)=>nubes(a,x,x+w,204,t=>h*Math.pow(Math.sin(Math.PI*t),.8)*(.78+.16*Math.sin(t*15+i*2)+.1*Math.sin(t*37+i)),40+i*70,NUB,12));
+ [[-30,210,140],[210,150,84],[430,240,128],[690,170,96]].forEach(([x,w,h],i)=>nubes(a,x,x+w,204,t=>h*Math.pow(Math.sin(Math.PI*t),.6)*(.78+.16*Math.sin(t*15+i*2)+.1*Math.sin(t*37+i)),40+i*70,NUB,12));
  const b=PX(W2,H2,1);
  // ruinas lejanas
  castillo(b,300,176,PLEJ,HLEJ,3);isla(b,286,176,100,40,PLEJ,HLEJ,31);
@@ -455,7 +455,7 @@ let ESC=null,CIE=0,PXC=1;
 function caja(id){const e=document.getElementById(id);if(!e||!e.getBoundingClientRect)return null;const r=e.getBoundingClientRect();return r&&r.width>0?r:null}
 function escena(w,h){const a=PX(w,h);cielo(a,0);hilos(a,3,10,h*.4,8);
  nubes(a,-20,w+20,h*.62,t=>h*.2+h*.05*Math.sin(t*9)+h*.04*Math.sin(t*23),5,NUBF,16);
- [[-.15,.5,.34,.44],[.45,.7,.4,.5],[-.1,.55,.2,.78],[.5,.62,.24,.86]].forEach(([x,q,al,b],i)=>nubes(a,w*x,w*(x+q),h*b,t=>h*al*.62*Math.pow(Math.sin(Math.PI*t),.8)*(.8+.14*Math.sin(t*14+i)+.08*Math.sin(t*33)),200+i*50,NUB,15));
+ [[-.15,.5,.34,.44],[.45,.7,.4,.5],[-.1,.55,.2,.78],[.5,.62,.24,.86]].forEach(([x,q,al,b],i)=>nubes(a,w*x,w*(x+q),h*b,t=>h*al*.62*Math.pow(Math.sin(Math.PI*t),.6)*(.8+.14*Math.sin(t*14+i)+.08*Math.sin(t*33)),200+i*50,NUB,15));
  nubes(a,-10,w+10,h+6,t=>h*.2+h*.03*Math.sin(t*13)+h*.02*Math.sin(t*41),91,['#f4f7fe','#e4eefd','#d3e4fc','#c2d8fa'],15);
  const b=PX(w,h),u=Math.min(1,w/420),y=f=>Math.round(h*f),x=f=>Math.round(w*f);
  // arriba a la derecha, castillo sobre su isla; a la izquierda, islas
@@ -464,7 +464,7 @@ function escena(w,h){const a=PX(w,h);cielo(a,0);hilos(a,3,10,h*.4,8);
  isla(b,x(.42),y(.06),40,28,PMED,HMED,24);
  isla(b,x(-.06),y(.36),70,48,PMED,HMED,25);mata(b,x(-.06)+44,y(.36)-3,8,HMED,26);
  isla(b,x(.84),y(.46),84,56,PMED,HMED,27,()=>torre(b,x(.84)+22,y(.46),13,40,PMED,28,{win:1,roto:.3}));mata(b,x(.84)+44,y(.46)-4,9,HMED,29);
- isla(b,x(.55),y(.8),Math.round(150*u),Math.round(80*u),PCER,HCER,31,()=>{arcos(b,x(.55)+16,y(.8),3,17,7,46,PCER,32,14);torre(b,x(.55)+92,y(.8),15,60,PCER,33,{win:1,roto:.2})});mata(b,x(.55)+8,y(.8)-4,10,HCER,34);mata(b,x(.55)+Math.round(130*u),y(.8)-5,12,HCER,35);
+ const d0=PX(w,h);isla(d0,x(.55),y(.8),Math.round(150*u),Math.round(80*u),PCER,HCER,31,()=>{arcos(d0,x(.55)+16,y(.8),3,17,7,46,PCER,32,14);torre(d0,x(.55)+92,y(.8),15,60,PCER,33,{win:1,roto:.2})});mata(d0,x(.55)+8,y(.8)-4,10,HCER,34);mata(d0,x(.55)+Math.round(130*u),y(.8)-5,12,HCER,35);
  isla(b,x(.1),y(.7),58,42,PMED,HMED,36);mata(b,x(.1)+18,y(.7)-3,7,HMED,37);
  // follaje de primer plano en las esquinas de abajo
  const rr=RN(44),alt=t=>h*.12*Math.pow(1-t,1.4)+6,F=[],RA=[['#a9da62','#74bd52','#46965a','#2f7566','#275f63'],['#6fb055','#458f5a','#317565','#286467','#235561'],['#3f8460','#316f66','#296168','#245563','#1f4a5a']];
@@ -472,7 +472,7 @@ function escena(w,h){const a=PX(w,h);cielo(a,0);hilos(a,3,10,h*.4,8);
  for(const s of [0,1])for(let X=-8;X<w*.54;X+=22){const H0=alt(X/(w*.5));for(let Y=H0;Y>-16;Y-=17)F.push([s?w-X-rr()*12:X+rr()*12,h-Y+rr()*8,H0-Y])}
  F.sort((a,b)=>a[1]-b[1]);F.forEach(([X,Y,k],i)=>b.put(sello[k<9?0:k<30?1:2][i%4],Math.round(X)-32,Math.round(Y)-22));
  for(let i=0;i<9;i++){const X=Math.round((i%2?rr()*.4:.6+rr()*.4)*w),t=Math.min(X,w-X)/(w*.5),Y=Math.round(h-alt(t)*(.55+rr()*.5));flor(b,X,Y,i%4==2?1:0)}
- return{a:a.cv(),b:b.cv(),n:[56,78,40].map((q,i)=>nubecita(q,500+i*13).cv())}}
+ return{a:a.cv(),b:b.cv(),d:d0.cv(),n:[56,78,40].map((q,i)=>nubecita(q,500+i*13).cv())}}
 function delante(w,h,menu,mr,gr){const p=PX(w,h);if(menu&&gr)isleta(p,Math.round(gr.x)-10,Math.round(gr.y),Math.round(gr.w)+20,Math.round(gr.h));else if(!menu&&mr)marco(p,Math.round(mr.x),Math.round(mr.y),Math.round(mr.w),Math.round(mr.h));return p.cv()}
 // isla de piedra que sostiene la grilla de niveles
 function isleta(p,x,y,w,h){const prof=[];const rr=RN(8);let i=0;while(i<w){const cw=4+(rr()*9|0),t=(i+cw/2)/w,k=1-Math.abs(t*2-1);const d=h*(k<.05?.42:k<.1?.7:k<.17?.9:.97)+(k>.17?Math.pow(k,.7)*(14+44*Math.pow(Math.abs(Math.sin(t*7.3+.9)),1.6))+rr()*7:rr()*9);for(let q=0;q<cw&&i<w;q++,i++)prof.push(d)}
@@ -499,7 +499,7 @@ function drawSky(){const vw=innerWidth,vh=innerHeight,menu=!document.getElementB
  if(sky.width!=w||sky.height!=h){sky.width=w;sky.height=h}sx.imageSmoothingEnabled=false;sx.drawImage(ESC.a,0,0);
  for(let i=0;i<5;i++){const im=ESC.n[i%3],x=Math.round(((i*157+fr*.035*(1+i%3*.4))%(w+100))-90);sx.drawImage(im,x,Math.round(h*(.03+.085*i)+((i*29)%17)))}
  {const keep=cx;cx=sx;const x=((fr*.3)%(w+200))-40;for(let i=0;i<3;i++)pajaro(Math.round(x-i*13),Math.round(h*.13+i*7*(i%2?1:-1)+Math.sin(fr/40+i)*3),(fr>>3)+i);cx=keep}
- sx.drawImage(ESC.b,0,0);sx.drawImage(ESC.c,0,0)}
+ if(!menu)sx.drawImage(ESC.d,0,0);sx.drawImage(ESC.b,0,0);sx.drawImage(ESC.c,0,0)}
 // pergamino en 9 partes para botones y carteles
 function perga(t){const n=26,p=PX(n,n),C=t=='on'?{f:'#f0d2a4',l:'#f7dfb6',s:'#d9b07c'}:t=='hecho'?{f:'#e6d9f7',l:'#f6effd',s:'#bfa9e2'}:t=='no'?{f:'#cdc3cf',l:'#dad2da',s:'#aea3b8'}:t=='vio'?{f:'#7a5cc0',l:'#9b80dc',s:'#573f98'}:{f:'#fde9c8',l:'#fff7e4',s:'#eccb9d'},o=t=='no'?'#6f6684':t=='vio'?'#2e1f5c':'#6a3f2c',m=t=='no'?'#968ba6':t=='vio'?'#b7a0ee':t=='hecho'?'#9a7ed0':'#c98d5e';
  const e=(x,y)=>Math.min(x,n-1-x)+Math.min(y,n-1-y);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const a=Math.min(x,n-1-x),b=Math.min(y,n-1-y),k=Math.min(a,b);if(a<2&&b<2)continue;let c;if(k==0||(a<3&&b<3&&(a==2&&b==2||a<=2&&b<=2)))c=o;else if(k==1)c=y<n/2?C.l:C.s;else if(k==2&&a>3&&b>3||k==2)c=C.f;else if(k==3)c=a<6&&b<6?C.f:m;else c=C.f;
