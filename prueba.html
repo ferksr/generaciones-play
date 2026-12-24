@@ -37,7 +37,8 @@ html,body{margin:0;height:100%;background:linear-gradient(#a9bdf2 0%,#cfc6f0 45%
 #rs{position:fixed;pointer-events:none}.rb{position:absolute;left:6px;margin-top:6px;pointer-events:auto;height:32px;min-width:32px;padding:0 6px;display:flex;align-items:center;justify-content:center;border-radius:3px;border:2px solid #8a6a44;background:#f3e3c3;color:#4a3b7a;font:15px Silkscreen,monospace;box-shadow:inset 0 -2px 0 #d9c39a,0 2px 0 #5d4630;touch-action:manipulation}.rb.fut{display:none}
 </style>
 <style id="arte">
-html,body{background:#a2cafb}
+html{background:#a2cafb}
+body{background:none}
 #c{background:none;border:9px solid transparent;outline:0;box-shadow:none;border-radius:0}
 #ov,#end{background:none}
 #ttl{font-size:17px;color:#42366e;opacity:1;text-shadow:1px 0 #fff7e4,-1px 0 #fff7e4,0 1px #fff7e4,0 -1px #fff7e4}
@@ -49,7 +50,7 @@ html,body{background:#a2cafb}
 .cartel{width:min(92vw,336px);image-rendering:pixelated}
 #go,#eb{font:700 22px 'Pixelify Sans',Silkscreen,monospace;color:#fff7e4;padding:6px 26px;letter-spacing:1px;text-shadow:0 2px #3b2475}
 #grid{background:none;border:0;box-shadow:none;clip-path:none;padding:22px 14px 26px;gap:5px}
-#grid button{outline:0;height:42px;padding:0;border-radius:0;color:#573187;font:700 17px 'Pixelify Sans',Silkscreen,monospace!important}
+#grid button{outline:0;height:42px;padding:0;border-radius:0;color:#573187;font:16px Silkscreen,monospace!important}
 #grid button.lock{color:#857a96}
 #grid button .st{display:none}
 #grid button .st.on{display:block;right:-5px;top:-6px;width:17px;height:17px;clip-path:none;background:var(--estrella) center/100% no-repeat;image-rendering:pixelated}
@@ -492,7 +493,7 @@ function perga(t){const n=26,p=PX(n,n),C=t=='on'?{f:'#f0d2a4',l:'#f7dfb6',s:'#d9
 const LET={G:[".oooooo.o","ooo...ooo","oo.....oo","oo......o","oo.......","oo...oooo","oo....ooo","oo.....oo","oo.....oo","ooo...ooo",".oooooo.o"],E:["ooooooooo",".oo....oo",".oo.....o",".oo...o..",".oo...o..",".oooooo..",".oo...o..",".oo...o.o",".oo.....o",".oo....oo","ooooooooo"],N:["ooo...ooo",".oo....o.",".ooo...o.",".oooo..o.",".oo.oo.o.",".oo.oo.o.",".oo..ooo.",".oo..ooo.",".oo...oo.",".oo...oo.","oooo...o."],R:["oooooooo.",".oo...ooo",".oo....oo",".oo....oo",".oo...oo.",".oooooo..",".oo..oo..",".oo..ooo.",".oo...oo.",".oo...ooo","oooo...oo"],A:["....o....","...ooo...","...ooo...","..oo.oo..","..oo.oo..","..oo.oo..",".oo...oo.",".ooooooo.",".oo...oo.",".oo...oo.","oooo.oooo"],C:[".oooooo.o","ooo...ooo","oo.....oo","oo......o","oo.......","oo.......","oo.......","oo......o","oo.....oo","ooo...ooo",".oooooo.."],I:["oooo",".oo.",".oo.",".oo.",".oo.",".oo.",".oo.",".oo.",".oo.",".oo.","oooo"],O:[".ooooooo.","ooo...ooo","oo.....oo","oo.....oo","oo.....oo","oo.....oo","oo.....oo","oo.....oo","oo.....oo","ooo...ooo",".ooooooo."],S:[".ooooo.o","oo...ooo","oo....oo","oo.....o","ooo.....",".oooooo.",".....ooo","o.....oo","oo....oo","ooo...oo","o.ooooo."]};
 function cartel(txt){let w=0;for(const c of txt)w+=LET[c][0].length+2;w-=2;const X0=18,Wt=w+X0*2,Ht=35,p=PX(Wt,Ht),C={o:'#6a3f2c',m:'#c98d5e',f:'#fde9c8',l:'#fff7e4',s:'#eccb9d'};
  const bo=(x,y)=>{const a=Math.min(x,Wt-1-x),b=Math.min(y,Ht-1-y),j=h2(a<b?y>>2:x>>2,a<b?(x<Wt/2?1:2):(y<Ht/2?3:4),6)>.78?1:0;if(a<5&&b<5&&a+b<6)return -1;return Math.min(a,b)-j-((a<9&&b>4&&b<9&&a<2)?1:0)};
- for(let y=0;y<Ht;y++)for(let x=0;x<Wt;x++){const k=bo(x,y);if(k<0)continue;p.s(x,y,k==0?C.o:k==1?(y<Ht/2?C.l:C.s):k==3?C.m:k==2?C.f:h2(x>>3,y>>1,3)>.9?C.l:h2(x>>2,y>>1,4)>.93?C.s:C.f)}
+ for(let y=0;y<Ht;y++)for(let x=0;x<Wt;x++){const k=bo(x,y);if(k<0)continue;p.s(x,y,k==0?C.o:k==1?(y<Ht/2?C.l:C.s):k==3?C.m:k==2?C.f:k>4&&h2(x>>3,y>>1,3)>.965?C.l:k<7&&h2(x>>3,y>>1,4)>.9?'#f7dcb2':C.f)}
  {const v=c32(C.o),d=p.d.slice();for(let y=0;y<Ht;y++)for(let x=0;x<Wt;x++)if(d[y*Wt+x]&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>x+a<0||y+b<0||x+a>=Wt||y+b>=Ht||!d[(y+b)*Wt+x+a]))p.d[y*Wt+x]=v}
  const rombo=(x,y)=>{for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)if(Math.abs(i)+Math.abs(j)<=3&&(Math.abs(i)+Math.abs(j)<2||i==0||j==0))p.s(x+i,y+j,i+j<0?'#d9a06c':'#a86a44')};rombo(9,Ht>>1);rombo(Wt-10,Ht>>1);
  let x=X0;for(const c of txt){LET[c].forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]=='o'){p.s(x+i+1,12+j+1,'#dcb48a');}});LET[c].forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]=='o')p.s(x+i,12+j,j<4?'#6b3f96':j<8?'#573187':'#432572')});x+=LET[c][0].length+2}
