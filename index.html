@@ -34,7 +34,10 @@ html,body{margin:0;height:100%;background:linear-gradient(#a9bdf2 0%,#cfc6f0 45%
 #grid button.done{background:#dcd0f2;border-color:#6a54a8}
 #grid button:focus-visible{outline:3px solid #a9b4f5}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-#rs{margin-left:auto}
+/* reiniciar: uno chico al pie de cada época, sobre el marco, y otro junto a los controles para la época activa. La zona táctil es de 46 px */
+.rb{position:fixed;display:flex;align-items:center;justify-content:center;padding:0;color:#573187;touch-action:manipulation}.rb::before{content:'';position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%)}
+#rs .rb{width:28px;height:28px}#rs .rb::before{transform:translate(-50%,-38%)}
+#ba{width:48px;height:46px;left:calc(50vw + 19px);bottom:calc(28px + env(safe-area-inset-bottom))}@media (orientation:landscape){#ba{left:auto;right:27px;bottom:calc(106px + env(safe-area-inset-bottom))}}
 </style>
 <style id="arte">
 html{background:#a2cafb}
@@ -53,7 +56,7 @@ body{background:none}
 @media (orientation:landscape) and (max-height:620px){#ov{flex-direction:row;flex-wrap:wrap;align-content:center;gap:6px 14px;padding:8px}#grid{grid-template-columns:repeat(11,40px);padding:16px 14px 20px;margin:0 60px}.cartel{width:270px}}
 @media (orientation:landscape) and (max-height:440px){.btn{width:66px;height:66px}#br{left:84px}}
 @media (orientation:portrait) and (max-height:700px){#ov{gap:8px;padding:8px}.cartel{width:250px}#go{font-size:18px;padding:2px 22px}#grid{padding:16px 14px 20px;gap:4px}#grid button{height:35px}}
-#rs.pulse{filter:drop-shadow(0 0 4px #fff3ae) drop-shadow(0 0 2px #f5b52a)}
+.rb.pulse{filter:drop-shadow(0 0 4px #fff3ae) drop-shadow(0 0 2px #f5b52a)}
 #grid button{outline:0;height:42px;padding:0;border-radius:0;color:#573187;font:16px Silkscreen,monospace!important}
 #grid button.lock{color:#5f5572}
 #grid button .st{display:none}
@@ -64,7 +67,9 @@ body{background:none}
 <audio id="bgm" loop preload="auto"></audio>
 <canvas id="sky"></canvas>
 <div id="wrap"><canvas id="c" width="600" height="300"></canvas></div>
-<div id="tb"><button class="top" id="bm" aria-label="Pausa">❚❚</button><div id="ttl"></div><button class="top" id="rs" aria-label="Reiniciar esta época"></button></div>
+<div id="tb"><button class="top" id="bm" aria-label="Pausa">❚❚</button><div id="ttl"></div></div>
+<div id="rs"></div>
+<button class="rb" id="ba" aria-label="Reiniciar la época activa"></button>
 <div class="btn bottom" id="bl" aria-label="Izquierda">◀</div>
 <div class="btn bottom" id="br" aria-label="Derecha">▶</div>
 <div class="btn bottom" id="bj" aria-label="Saltar">▲</div>
@@ -133,9 +138,9 @@ function mirar(){mira=0;let x=-1;LV[li].r.forEach(f=>{for(let i=0;i<W;i++)if(f[i
 const ICO={star:['...#...','..###..','#######','.#####.','..###..','.##.##.','##...##'],pause:[".##.##.",".##.##.",".##.##.",".##.##.",".##.##.",".##.##.",".##.##."],left:["...........##", ".........####", ".......######", ".....########", "...##########", ".############", "#############", ".############", "...##########", ".....########", ".......######", ".........####", "...........##"],right:["##...........", "####.........", "######.......", "########.....", "##########...", "############.", "#############", "############.", "##########...", "########.....", "######.......", "####.........", "##..........."],up:["......#......", "......#......", ".....###.....", ".....###.....", "....#####....", "....#####....", "...#######...", "...#######...", "..#########..", "..#########..", ".###########.", ".###########.", "#############"],reset:["#..####..","##.#..##.","###....##","####...##",".......##","##.....##","##.....##",".##...##.","..#####.."],note:["..#####","..#...#","..#...#","..#...#","###.###","###.###","......."]};
 function ico(n,u){const p=ICO[n],h=p.length,w=p[0].length;let r='';for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(p[y][x]=='#')r+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>';return '<svg viewBox="0 0 '+w+' '+h+'" width="'+w*u+'" height="'+h*u+'" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">'+r+'</svg>'}
 const perdida=k=>E[k].dead&&!E[k].star&&LV[li].r.some(f=>f.includes(k));// murió sin su estrella: hay que reiniciarla
-function rsb(){document.getElementById('rs').classList.toggle('pulse',perdida(act))}
-// reinicia la época que se está manejando; el botón está siempre en el mismo lugar, fuera del escenario
-function reiniciar(){if(state!='play')return;resetEra(act);rsb();FL[act]=Math.max(FL[act]||0,10);tone(520,.16,'triangle',260,.04)}
+// un botón de reiniciar por época y otro para la activa; laten cuando esa época quedó perdida
+function rsb(){const el=document.getElementById('rs');if(RB.length!=N){el.innerHTML='';RB.length=0;for(let k=1;k<=N;k++){const b=document.createElement('button');b.className='rb';b.innerHTML=ico('reset',1.5);b.setAttribute('aria-label','Reiniciar época '+k);b.addEventListener('click',()=>{b.blur();reiniciar(k)});el.appendChild(b);RB.push(b)}}RB.forEach((b,i)=>b.classList.toggle('pulse',perdida(i+1)));document.getElementById('ba').classList.toggle('pulse',perdida(act))}const RB=[];
+function reiniciar(k){if(state!='play')return;resetEra(k);setAct(k);rsb();FL[k]=Math.max(FL[k]||0,10);tone(520,.16,'triangle',260,.04)}
 // avanza de a un píxel; a quien está quieto se lo atraviesa de costado
 function mover(b){let dx=b.vx,s=Math.sign(dx);while(Math.abs(dx)>0){const st=Math.min(1,Math.abs(dx))*s;if(hit(b.x+st,b.y,b)){b.vx=0;break}b.x+=st;dx-=st}
  let dy=b.vy;s=Math.sign(dy);b.gr=0;while(Math.abs(dy)>0){const st=Math.min(1,Math.abs(dy))*s;if(hit(b.x,b.y+st,b)){if(s>0){b.gr=1;if(b.vy>2.4)ruido(.07,500,.05)}b.vy=0;break}b.y+=st;dy-=st}}
@@ -684,17 +689,19 @@ function cartel(txt){let w=0;for(const c of txt)w+=LET[c][0].length+2;w-=2;const
  let x=X0;for(const c of txt){LET[c].forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]=='o'){p.s(x+i+1,12+j+1,'#dcb48a');}});LET[c].forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]=='o')p.s(x+i,12+j,j<4?'#6b3f96':j<8?'#573187':'#432572')});x+=LET[c][0].length+2}
  return p.cv()}
 (function vestir(){try{const st=document.createElement('style');const B=(s,t,w)=>s+'{border-style:solid;border-width:'+w+'px;border-image:url('+perga(t)+') 7 fill / '+w+'px stretch;background:none;box-shadow:none;image-rendering:pixelated}';
- st.textContent=B('.btn',0,14)+B('.btn.on','on',14)+B('.top,#ttl',0,10.5)+B('#grid button',0,10.5)+B('#grid button.done','hecho',10.5)+B('#grid button.lock','no',10.5)+B('#go,#eb','vio',14);document.head.appendChild(st);document.documentElement.style.setProperty('--estrella','url('+obj('estrella').im.toDataURL()+')');
+ st.textContent=B('.btn',0,14)+B('.btn.on','on',14)+B('.top,#ttl,#ba',0,10.5)+B('#rs .rb',0,7)+B('#grid button',0,10.5)+B('#grid button.done','hecho',10.5)+B('#grid button.lock','no',10.5)+B('#go,#eb','vio',14);document.head.appendChild(st);document.documentElement.style.setProperty('--estrella','url('+obj('estrella').im.toDataURL()+')');
  for(const id of ['ov','end']){const h=document.querySelector('#'+id+' h1');if(!h)continue;const c=cartel('GENERACIONES');c.className='cartel';h.setAttribute('aria-label','Generaciones');h.textContent='';h.appendChild(c)}}catch(e){}})();
 // ===== FIN ARTE =====
 // ancho visible: de 16 a 20 casilleros. Se acerca todo lo que el alto de la pantalla permita, así con 4 épocas no se pierde ancho
 // lugar libre para el escenario: en vertical, entre los botones de arriba y los de abajo; en apaisado, entre los de los costados. Ningún botón lo tapa
 function lugar(){const vw=innerWidth,vh=innerHeight,port=vh>vw,borde=(id,l,o)=>{const e=document.getElementById(id),r=e&&e.getBoundingClientRect();return r&&r.width>20?(l=='right'?r.right:vw-r.left):o};
- if(port)return{port,w:vw-24,h:vh-200,x:0};const iz=borde('br','right',176)+16,de=borde('bj','left',90)+16;return{port,w:vw-iz-de-6,h:vh-40,x:iz-de}}
+ if(port)return{port,w:vw-43,h:vh-200,x:19};const iz=borde('br','right',176)+44,de=borde('bj','left',90)+16;return{port,w:vw-iz-de-6,h:vh-40,x:iz-de}}
 function ancho(){const l=lugar();LW=2*Math.round(Math.max(160,Math.min(200,l.w*LH/l.h))/2);return l}
-function fit(){const vh=innerHeight,{port,w,h,x}=ancho();let sc=Math.min(w/LW,h/LH);if(sc>=2&&(window.devicePixelRatio||1)<2)sc=Math.floor(sc*2)/2;cv.style.width=LW*sc+'px';cv.style.height=LH*sc+'px';PXC=Math.max(.75,Math.min(3,(port?w/LW:sc)/A));KZ=Math.max(1,Math.min(4,Math.ceil(sc/A*(window.devicePixelRatio||1))));cv.style.marginTop=(port?56+Math.max(0,h-LH*sc)/2:(vh-LH*sc-18)/2)+'px';cv.style.marginLeft=x+'px'}
+function fit(){const vh=innerHeight,{port,w,h,x}=ancho();let sc=Math.min(w/LW,h/LH);if(sc>=2&&(window.devicePixelRatio||1)<2)sc=Math.floor(sc*2)/2;cv.style.width=LW*sc+'px';cv.style.height=LH*sc+'px';PXC=Math.max(.75,Math.min(3,(port?w/LW:sc)/A));KZ=Math.max(1,Math.min(4,Math.ceil(sc/A*(window.devicePixelRatio||1))));cv.style.marginTop=(port?56+Math.max(0,h-LH*sc)/2:(vh-LH*sc-18)/2)+'px';cv.style.marginLeft=x+'px';RB.forEach((b,i)=>{const q=pieEpoca(i+1);b.style.left=q.x+'px';b.style.top=q.y+'px'})}
+// lugar del botón de cada época: abajo a la izquierda, sobre el marco y a la altura del piso, sin entrar en el escenario
+function pieEpoca(k){const w=parseFloat(cv.style.width),sc=w/LW,x=(innerWidth-w+parseFloat(cv.style.marginLeft))/2;return{x:x-29,y:parseFloat(cv.style.marginTop)+9+(SY(k)+BH-1)*sc-14}}
 addEventListener('resize',fit);cv.addEventListener('pointerdown',e=>{if(state!='play')return;const r=cv.getBoundingClientRect(),y=(e.clientY-r.top-cv.clientTop)/cv.clientHeight*LH;setAct(Math.max(1,Math.min(N,Math.floor(y/(BH+GAP))+1)))});
-addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});{const r=document.getElementById('rs');r.innerHTML=ico('reset',2);r.addEventListener('click',()=>{r.blur();reiniciar()})}document.getElementById('bl').innerHTML=ico('left',2);document.getElementById('br').innerHTML=ico('right',2);document.getElementById('bj').innerHTML=ico('up',2);document.getElementById('bm').innerHTML=ico('pause',2);document.getElementById('bs').innerHTML=ico('note',3);const map={bl:'l',br:'r',bj:'j'};
+addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});{const r=document.getElementById('ba');r.innerHTML=ico('reset',2);r.addEventListener('click',()=>{r.blur();reiniciar(act)})}document.getElementById('bl').innerHTML=ico('left',2);document.getElementById('br').innerHTML=ico('right',2);document.getElementById('bj').innerHTML=ico('up',2);document.getElementById('bm').innerHTML=ico('pause',2);document.getElementById('bs').innerHTML=ico('note',3);const map={bl:'l',br:'r',bj:'j'};
 // cada dedo recuerda su botón; deslizando pasa de izquierda a derecha sin levantarlo
 const DED=new Map(),btn=id=>document.getElementById(id);
 function pulsar(){const on={l:0,r:0,j:0};DED.forEach(id=>on[map[id]]=1);if(on.j&&!K.j)KP.j=1;Object.assign(K,on);for(const id in map)btn(id).classList.toggle('on',!!on[map[id]])}
@@ -703,7 +710,7 @@ for(const id in map){const el=btn(id);el.addEventListener('pointerdown',e=>{e.pr
 addEventListener('pointermove',e=>{const id=DED.get(e.pointerId);if(!id||id=='bj')return;const n=e.clientX<(btn('bl').getBoundingClientRect().right+btn('br').getBoundingClientRect().left)/2?'bl':'br';if(n!=id){DED.set(e.pointerId,n);pulsar()}});
 for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>{if(DED.delete(e.pointerId))pulsar()});
 const km={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowUp:'j',w:'j',W:'j',' ':'j'};
-addEventListener('keydown',e=>{const k=km[e.key];if(k&&(state=='play'||state=='win')){e.preventDefault();if(!K[k]&&k=='j')KP.j=1;K[k]=1}if((e.key=='r'||e.key=='R')&&state=='play')reiniciar();if(e.key>='1'&&e.key<='4'&&state=='play')setAct(+e.key);if(e.key=='Escape')showMenu()});
+addEventListener('keydown',e=>{const k=km[e.key];if(k&&(state=='play'||state=='win')){e.preventDefault();if(!K[k]&&k=='j')KP.j=1;K[k]=1}if((e.key=='r'||e.key=='R')&&state=='play')reiniciar(act);if(e.key>='1'&&e.key<='4'&&state=='play')setAct(+e.key);if(e.key=='Escape')showMenu()});
 addEventListener('keyup',e=>{const k=km[e.key];if(k)K[k]=0});
 const ov=document.getElementById('ov'),grid=document.getElementById('grid');
 function ultimo(){let u=-1;LV.forEach((l,i)=>{if(ganado(i))u=i});return u}
