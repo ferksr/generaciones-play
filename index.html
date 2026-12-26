@@ -442,15 +442,13 @@ function heroFrame(b,tint){if(b.caida)return b.caida;if(b.fe)return b.fe;if(b.tr
  if(b.lt!=null&&fr-b.lt<6&&tint!='quieto'&&Math.abs(b.vx)<=.2)return 15;// aterrizaje: caminar o volver a saltar lo corta
  if(Math.abs(b.vx)>.2)return 4+Math.floor(t/75)%8;
  const m=t%1300;return m<480?0:m<800?1:m<920?2:3}
-// --- Dibujos de Fer: se arman desde arte/ con herramientas/arte.py (3 px por punto). Filas de cada personaje: cuadros, quieto con bomba, quieto con llave, estatua
-const SPR={"v":"34af345f","coronas":[11,11,12,11],"carga":[true,false,true,false],"cosas":{"copa4":[0,0,192,144],"copa3":[194,0,180,126],"piedra":[376,0,240,120],"copa2":[618,0,156,93],"copa1":[776,0,150,84],"candado":[928,0,60,81],"brote":[0,146,60,72],"estrella":[62,146,69,69],"punteada":[133,146,69,69],"lapida":[204,146,72,69],"bomba":[278,146,60,66],"bomba_c":[340,146,60,66],"poste":[402,146,21,66],"tablas":[425,146,96,66],"tablas_c":[523,146,96,66],"semilla":[621,146,60,60],"cajon":[683,146,60,60],"tronco":[745,146,36,60],"llave":[783,146,30,57],"llave_c":[815,146,30,57],"liana":[847,146,26,52],"mataI":[875,146,48,42],"mataD":[925,146,48,40],"pedestal":[0,220,66,39],"tabla":[68,220,60,36],"carga":[130,220,90,36],"mano":[222,220,57,30],"pasto":[281,220,244,30],"bajo":[527,220,109,28],"raiz":[638,220,66,21]}};
-const IMG={},fino=()=>3,FUSE=[10,-4];
+// --- Dibujos de Fer: se arman desde arte/ con herramientas/arte.py (3 px por punto). Filas de cada personaje: cuadros y estatua. Lo que carga se dibuja encima, así mide siempre igual
+const SPR={"v":"c45cf943","coronas":[11,11,12,11],"cosas":{"copa4":[0,0,192,144],"copa3":[194,0,180,126],"piedra":[376,0,240,120],"copa2":[618,0,156,93],"copa1":[776,0,150,84],"candado":[928,0,60,81],"brote":[0,146,60,72],"estrella":[62,146,69,69],"punteada":[133,146,69,69],"lapida":[204,146,72,69],"bomba":[278,146,60,66],"bomba_c":[340,146,60,66],"poste":[402,146,21,66],"tablas":[425,146,96,66],"tablas_c":[523,146,96,66],"semilla":[621,146,60,60],"cajon":[683,146,60,60],"tronco":[745,146,36,60],"llave":[783,146,30,57],"llave_c":[815,146,30,57],"liana":[847,146,26,52],"mataI":[875,146,48,42],"mataD":[925,146,48,40],"pedestal":[0,220,66,39],"tabla":[68,220,60,36],"mano":[130,220,57,30],"carga":[189,220,66,30],"pasto":[257,220,244,30],"bajo":[503,220,109,28],"raiz":[614,220,66,21]}};
+const IMG={},fino=()=>3;
 if(typeof Image=='function')for(const n of ['p0','p1','p2','p3','cosas']){const im=new Image();im.onload=()=>{IMG[n]=im;for(const k in OB)delete OB[k];for(const k in BASE)delete BASE[k];CAPA.length=0};im.onerror=()=>setTimeout(()=>{im.src='sprites/'+n+'.png?v='+SPR.v+'&r='+Date.now()},2000);im.src='sprites/'+n+'.png?v='+SPR.v}
 function pega(q,n,x,y,w,h){const s=SPR.cosas[n];if(IMG.cosas)q.drawImage(IMG.cosas,s[0],s[1],s[2],s[3],x,y,w??s[2],h??s[3])}
-// quieto y con una sola cosa en las manos, el personaje dibujado ya la sostiene: no se dibuja aparte. Devuelve la fila de la hoja
-function enBrazos(b){const gi=Math.max(0,Math.min(3,b.gi||0));return SPR.carga[gi]&&(b.cg==3||b.cg==2)&&!b.tr&&heroFrame(b,'')<4?(b.cg==3?1:2):0}
-function drawHero(b,a,tint){const gi=Math.max(0,Math.min(3,b.gi||0)),piedra=tint=='piedra',fila=piedra?3:b.solo?enBrazos(b):0,f=piedra||fila?0:heroFrame(b,tint),x=Math.round((b.x+3)*A)-20,y=Math.round((b.y+8)*A)-PIE_Y-2+(piedra?0:1),im=IMG['p'+gi];
- if(!im)return;cx.save();if((b.fc||1)<0){cx.translate(x+FW,y);cx.scale(-1,1)}else cx.translate(x,y);cx.drawImage(im,f*FW*3,fila*FH*3,FW*3,FH*3,0,0,FW,FH);cx.restore()}
+function drawHero(b,a,tint){const gi=Math.max(0,Math.min(3,b.gi||0)),piedra=tint=='piedra',f=piedra?0:heroFrame(b,tint),x=Math.round((b.x+3)*A)-20,y=Math.round((b.y+8)*A)-PIE_Y-2+(piedra?0:1),im=IMG['p'+gi];
+ if(!im)return;cx.save();if((b.fc||1)<0){cx.translate(x+FW,y);cx.scale(-1,1)}else cx.translate(x,y);cx.drawImage(im,f*FW*3,piedra?FH*3:0,FW*3,FH*3,0,0,FW,FH);cx.restore()}
 // objeto que ya tomó otra época: su contorno de puntos
 function contorno(n,x,y){pon(n+'_c',x,y)}
 function pon(n,x,y,flip){const o=obj(n);x=Math.round(x);y=Math.round(y);cx.save();if(flip){cx.translate(x+o.w,y);cx.scale(-1,1)}else cx.translate(x,y);if(o.im)cx.drawImage(o.im,o.dx,o.dx);else pega(cx,o.de,0,0,o.w,o.h);cx.restore()}
@@ -461,7 +459,7 @@ function star(X,Y,on,old,dot){const x=X*A-1,y=Y*A-2;if(dot){pon('punteada',x-1,y
 function heroe(k){for(let j=k-1;j>0;j--){for(let m=N;m>0;m--)if(E[m].away.some(a=>a.h==j&&a.t=='blast'))return m;if(E[j].harm)return j}return 1}
 function drawTile(c,x,y){const X=x*AT,Y=y*AT,b=Math.round(Math.sin(fr/14+x)*1.6);
  if(c=='k'){halo(X+10,Y+9+b,13,'#fff0a0');pon('llave',X+5,Y-2+b);brillo(X+8,Y+1+b,x);brillo(X+15,Y+10+b,x+2);return}
- if(c=='b'){pon('bomba',X,Y-3);const f=(fr>>2)%3;D(X+18,Y-3-f%2,2,2,'#ffb52e');D(X+17+f,Y-5,1,1,'#ff7a3a');D(X+20-f,Y-2-f,1,1,'#fff3ae');return}
+ if(c=='b'){pon('bomba',X,Y-3);const f=(fr>>2)%3;D(X+15,Y+1-f%2,2,2,'#ffb52e');D(X+14+f,Y-1,1,1,'#ff7a3a');D(X+17-f,Y+2-f,1,1,'#fff3ae');return}
  if(c=='s'){halo(X+10,Y+9+b,15,'#eaffb0');pon('semilla',X,Y-1+b);return}
  if(c=='p'){pon('brote',X,Y-4);return}
  if(c=='c'){pon('tablas',X-6,Y-1);return}
@@ -480,7 +478,7 @@ let BARRA=null;function barra(){const w=LW*A;if(BARRA&&BARRA.width==w)return BAR
 function sep(Y){cx.drawImage(barra(),0,Y*A)}
 // lo que lleva en brazos va contra el pecho, con una mano por delante
 function manoDe(p,dx,fila){const x=Math.round((p.x+3)*A)+(p.fc>0?dx:-dx-3),y=Math.round(p.y*A)-19+fila;D(x-1,y-1,5,4,PIEL.ox);D(x,y,3,2,PIEL.s);D(x+(p.fc>0?2:0),y+1,1,1,PIEL.S)}
-function heldDraw(p,e){if(!e.planks)return;const bx=Math.round((p.x+3)*A)+(p.fc>0?-7:-23),n=Math.ceil(e.planks/4);for(let s=n-1;s>=0;s--)pon('carga',bx+(p.fc>0?s:-s)*4,Math.round(p.y*A)+1-s*3);manoDe(p,-3,25)}
+function heldDraw(p,e){if(!e.planks)return;const bx=Math.round((p.x+3)*A)+(p.fc>0?-6:-16),n=Math.ceil(e.planks/4);for(let s=n-1;s>=0;s--)pon('carga',bx+(p.fc>0?s:-s)*4,Math.round(p.y*A)+1-s*3);manoDe(p,-3,25)}
 // quien muere: golpe, retroceso, pierde pie, cae en diagonal, toca el suelo, rebota y queda tendido. Después sube la lápida y el cuerpo se desvanece
 const CAIDO=[],MUERE=[[4,30],[8,31],[12,32],[15,33],[19,34],[24,35],[29,36],[999,37]],LAP0=38,LAP1=50;
 function tCaida(m){if(!E[m].dead){CAIDO[m]=-1;return 999}if(CAIDO[m]===-1)CAIDO[m]=fr;return CAIDO[m]==null?999:fr-CAIDO[m]}
@@ -501,7 +499,7 @@ function alzaDe(m,n){const p=PL[m];let t=0;for(let f=1;f<=N;f++){const q=PL[f];i
 // en la escalera el cuadro sale de la altura, no del tiempo: así manos y pies quedan quietos sobre los travesaños. Lo que lleva va a la espalda
 function trepando(p,p0,e,m){const h=(((1-Math.round((p0.y+8)*A)+1+TOP*A)%18)+18)%18,c=Math.floor((p0.x+3)/T)*T+2-p0.x;p0.des=(p0.des||0)+((Math.abs(p0.vx)<.35?c:0)-(p0.des||0))*.35;
  p.tr={n:h>>1};p.y=p0.y+(h&1)/A;p.x=p0.x+p0.des;p.cg=0;const x=Math.round((p.x+3)*A),y=Math.round(p.y*A),d=p.fc>0,pon2=(n,dx,w,dy,f)=>pon(n,d?x+dx:x-dx-w,y+dy,f);
- if(e.planks)for(let i=Math.ceil(e.planks/4)-1;i>=0;i--)pon2('carga',-27+i*2,30,1-i*4,!d);if(e.bomb)pon2('bomba',-24,20,-4,d);if(hasKey(m))pon2('mano',-26,24,4,!d);drawHero(p,1,frozenC(m)?'quieto':'')}
+ if(e.planks)for(let i=Math.ceil(e.planks/4)-1;i>=0;i--)pon2('carga',-21+i*2,22,1-i*4,!d);if(e.bomb)pon2('bomba',-24,20,-4,d);if(hasKey(m))pon2('mano',-26,24,4,!d);drawHero(p,1,frozenC(m)?'quieto':'')}
 // Solo el personaje que se maneja va a todo color. Los de otras generaciones, con lo que llevan, van en sepia en cualquier franja: conservan el contorno y un resto de su color
 const VIVO=[],SEP=[0,1].map(()=>{const c=document.createElement('canvas');c.width=c.height=150;return c.getContext('2d')});
 function avivar(){for(let m=1;m<=N;m++){const v=m==act||(state=='win'&&timer>=Math.abs(PL[m].at-act)*12)?1:0,d=v-(VIVO[m]??v);VIVO[m]=Math.abs(d)<.04?v:v-d*.86}}
@@ -516,11 +514,10 @@ function SALTO(t){return t<7||t>24?0:Math.round(11*Math.sin((t-6)/19*Math.PI))}
 function rayitas(p,t){if(t<13||t>38)return;const d=p.fc>0?1:-1,X=Math.round((p.x+3)*A)-1+d*12,Y=Math.round((p.y+8)*A)-PIE_Y-1+(p.fe==28?16:p.fe==29?12:9),a=t<17?0:t>32?.6:0,b=t<16?.5:1;
  for(const c of [1,0])for(const [x0,y0,x1,y1] of [[0,-6,-1,-10],[5,-5,8,-8],[7,0,11,-1]])for(let i=0;i<5;i++){const u=i/4;if(u<a||u>b)continue;const x=X+d*Math.round(x0+(x1-x0)*u),y=Y+Math.round(y0+(y1-y0)*u);if(c)D(x-1,y-1,4,4,'#9a5a1c');else D(x,y,2,2,'#ffd95e')}}
 function figura(m,k){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x+3)/T),Math.floor((p0.y+p0.h+1)/T))=='T'?2:0;if(p0.wa&&p0.gr)p0.lt=fr;p0.wa=!p0.gr&&(p0.wa||p0.vy<-.3||p0.vy>.8);const al=ALZA[m]=(ALZA[m]||0)+(alzaDe(m,0)-(ALZA[m]||0))*.4;const p={...p0,y:p0.y+sk-Math.round(al)/A,gi:N-m,cg:e.planks>0?1:e.bomb?3:hasKey(m)?2:0,fe:0};if(state=='win'&&m==act&&(p0.gr||p0.fs!=null)){p0.fs=p0.fs??timer;p.fe=festejo(timer-p0.fs);p.y-=SALTO(timer-p0.fs)/A}// si agarró la estrella en el aire, festeja al tocar el piso
- if(p0.cl&&!p0.gr&&!p.fe){trepando(p,p0,e,m);return}p0.des=0;p.solo=!p.fe&&!e.planks&&(e.bomb?!hasKey(m):(e.nk||0)+(!e.used&&(e.key||e.vkey)?1:0)==1);const enMano=p.solo?enBrazos(p):0;drawHero(p,1,frozenC(m)?'quieto':'');if(p.fe)rayitas(p,timer-p0.fs);heldDraw(p,e);
+ if(p0.cl&&!p0.gr&&!p.fe){trepando(p,p0,e,m);return}p0.des=0;drawHero(p,1,frozenC(m)?'quieto':'');if(p.fe)rayitas(p,timer-p0.fs);heldDraw(p,e);
  const mx=Math.round((p.x+3)*A),my=Math.round(p.y*A);
- if(hasKey(m)&&!enMano){const n=Math.min(4,(e.nk||0)+(!e.used&&(e.key||e.vkey)?1:0));for(let q=0;q<Math.max(1,n);q++)pon('mano',p.fc>0?mx+5:mx-24,my-q*6,p.fc<0)}
- if(e.bomb&&enMano){const hx=Math.round((p.x+3)*A)+(p.fc>0?FUSE[0]:-FUSE[0]-2),hy=Math.round(p.y*A)+FUSE[1];D(hx,hy-((fr>>2)&1),2,2,(fr>>2)&1?'#ffb52e':'#ff7a3a');D(hx+((fr>>3)%3)-1,hy-3,1,1,'#fff3ae')}
- else if(e.bomb){const x=p.fc>0?mx+1:mx-21;pon('bomba',x,my-9,p.fc<0);manoDe(p,1,22);const hx=p.fc>0?x+18:x+1;D(hx,my-9-((fr>>2)&1),2,2,(fr>>2)&1?'#ffb52e':'#ff7a3a');D(hx+((fr>>3)%3)-1,my-12,1,1,'#fff3ae')}}
+ if(hasKey(m)){const n=Math.min(4,(e.nk||0)+(!e.used&&(e.key||e.vkey)?1:0));for(let q=0;q<Math.max(1,n);q++)pon('mano',p.fc>0?mx+5:mx-24,my-q*6,p.fc<0)}
+ if(e.bomb){const x=p.fc>0?mx+1:mx-21;pon('bomba',x,my-9,p.fc<0);manoDe(p,1,22);const hx=p.fc>0?x+15:x+4;D(hx,my-5-((fr>>2)&1),2,2,(fr>>2)&1?'#ffb52e':'#ff7a3a');D(hx+((fr>>3)%3)-1,my-8,1,1,'#fff3ae')}}
 let HSEEN={};function statueFx(k){const gk=grids[k];if(!gk)return;const key=li+':'+k;const now=[];for(let y=7;y<H-1;y++)for(let x=0;x<W;x++)if(gk[y][x]=='H'&&gk[y+1][x]=='H')now.push(x+','+y);const old=HSEEN[key];HSEEN[key]=now;if(!old)return;for(const p of now)if(!old.includes(p)){const [tx,ty]=p.split(',').map(Number);const cols=['#f6a6c1','#9fd3f0','#f2c94c','#b9a6f0','#a5e06a','#ffffff','#f08a8a'];for(let i=0;i<34;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,v=1+Math.random()*1.8;parts.push({x:tx*T+5,y:ty*T+2,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.6,l:50+Math.random()*40|0,c:cols[i%cols.length],s:k})}FL[k]=Math.max(FL[k]||0,10);[523,659,784].forEach((f,q)=>setTimeout(()=>tone(f,.2,'square',0,.025),q*80))}}
 const CAPA=[];function capaFija(k){let key=li+'|';const gk=grids[k];for(let y=TY-1;y<H;y++)for(let x=0;x<W;x++){const c=gk[y][x];key+='kbcsp1234'.includes(c)?'.':c}const c=CAPA[k];if(c&&c.key==key)return c.im;return(CAPA[k]={key,im:terreno(gk,li*13+5)}).im}
 const ART=document.createElement('canvas'),ax=ART.getContext('2d');let KZ=3;
@@ -532,7 +529,7 @@ function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-
  if(k==cur)cx.drawImage(colgantes(),0,0);{const im=capaFija(k);cx.drawImage(im,-cam,(TY*T-TOP)*A,im.width/3,im.height/3)}mundo();sogas();
  for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcspZHX1234'.includes(c)||('kbc'.includes(c)&&cayendo(k,x,y)))continue;if('kbc'.includes(c)&&lockd(k,[x,y],c)){cx.globalAlpha=.4;drawTile(c,x,y);cx.globalAlpha=1;if(c=='k')contorno('llave',x*AT+5,y*AT-2);if(c=='b')contorno('bomba',x*AT,y*AT-3);if(c=='c')contorno('tablas',x*AT-6,y*AT-1)}else drawTile(c,x,y)}
  caidos(k);for(const act1 of [0,1])for(let m=1;m<=N;m++){const e=E[m];if((m==act)!=act1||e.dead||PL[m].at!=k)continue;if(m==act&&k!=act)continue;drawChar(m,k)}
- BQ.forEach(b=>{if(b.k==k&&b.fuse&&!b.done){const X=b.x*AT,Y=b.y*AT;pon('bomba',X,Y-8);D(X+18,Y-9,2,2,(fr>>1)%2?'#fff3ae':'#ff7a3a')}});
+ BQ.forEach(b=>{if(b.k==k&&b.fuse&&!b.done){const X=b.x*AT,Y=b.y*AT;pon('bomba',X,Y-8);D(X+15,Y-5,2,2,(fr>>1)%2?'#fff3ae':'#ff7a3a')}});
  for(const q of parts)if((q.s||act)==k){const s=q.l<8?1:q.l<16?2:3;D(Math.round(q.x*A),Math.round(q.y*A),s,s,q.c)}
  g=keep;cx.restore();cx.save();cx.beginPath();cx.rect(0,oy,w,h);cx.clip();
  if(desde>=0&&desde<12&&k!=act){cx.fillStyle='rgba(255,250,230,'+((12-desde)/12*.8)+')';cx.fillRect(0,oy,w,h)}
