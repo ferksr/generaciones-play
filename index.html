@@ -5,32 +5,32 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Generaciones</title>
 <meta name="claude:search" content="Generaciones es un juego de plataformas en pixel art para celular sobre las épocas de una familia. Cada época es una franja y se puede jugar cualquiera en cualquier momento; lo que se hace en una época antigua cambia al instante las siguientes: árboles que crecen con los años, puentes, tumbas, llaves heredadas y estatuas que cuentan la historia a su manera. Se gana juntando todas las estrellas. Con botones táctiles o teclado.">
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:Fell;src:url(fuente/IMFellEnglishSC.ttf) format('truetype');font-display:swap}
 :root{--bg:#eceef3;--ink:#3b3f4c}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-html,body{margin:0;height:100%;background:linear-gradient(#a9bdf2 0%,#cfc6f0 45%,#f6e6dc 100%) fixed;color:var(--ink);font-family:Silkscreen,monospace;overflow:hidden;touch-action:none}
+html,body{margin:0;height:100%;background:linear-gradient(#a9bdf2 0%,#cfc6f0 45%,#f6e6dc 100%) fixed;color:var(--ink);font-family:Fell,serif;overflow:hidden;touch-action:none}
 #wrap{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center}
 #c{display:block;box-sizing:content-box;background:#f6f7fa;border:9px solid #8f84ab;outline:3px solid #4f4669;box-shadow:inset 0 0 0 2px #6d6390,0 6px 0 #3d2b6b;border-radius:4px}
 #sky{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:-1}
-#ttl{color:#4a3b7a;font:700 13px 'Pixelify Sans',Silkscreen,monospace;opacity:.75;padding:0 6px}
-.btn{position:fixed;width:74px;height:74px;font-size:26px!important;border-radius:4px;border:3px solid #8a6a44;background:rgba(243,227,195,.88);color:#4a3b7a;box-shadow:inset 0 -4px 0 #d9c39a,0 3px 0 #5d4630;font:22px Silkscreen,monospace;display:flex;align-items:center;justify-content:center;touch-action:none;backdrop-filter:blur(3px)}
+#ttl{color:#4a3b7a;font:17px Fell,serif;opacity:.75;padding:0 6px}
+.btn{position:fixed;width:74px;height:74px;font-size:26px!important;border-radius:4px;border:3px solid #8a6a44;background:rgba(243,227,195,.88);color:#4a3b7a;box-shadow:inset 0 -4px 0 #d9c39a,0 3px 0 #5d4630;font:26px Fell,serif;display:flex;align-items:center;justify-content:center;touch-action:none;backdrop-filter:blur(3px)}
 .btn.on{background:#e6d2ab;transform:translateY(2px);box-shadow:inset 0 -2px 0 #c9b083}
 .btn.hid{display:none}
 #bl{left:12px}#br{left:90px}#bj{right:12px}#bw{display:none}#be{right:12px;color:#9a7be6;bottom:calc(94px + env(safe-area-inset-bottom))!important}
 .bottom{bottom:calc(14px + env(safe-area-inset-bottom))}
-.top{position:fixed;top:8px;height:32px;min-width:32px;display:flex;align-items:center;justify-content:center;padding:0 7px;white-space:nowrap;border-radius:3px;border:3px solid #8a6a44;background:#f3e3c3;color:#4a3b7a;font:10px Silkscreen,monospace;touch-action:none;box-shadow:inset 0 -3px 0 #d9c39a,0 2px 0 #5d4630}
+.top{position:fixed;top:8px;height:32px;min-width:32px;display:flex;align-items:center;justify-content:center;padding:0 7px;white-space:nowrap;border-radius:3px;border:3px solid #8a6a44;background:#f3e3c3;color:#4a3b7a;font:15px Fell,serif;touch-action:none;box-shadow:inset 0 -3px 0 #d9c39a,0 2px 0 #5d4630}
 @keyframes pl{50%{transform:scale(1.12);background:#e9d3ff}}.pulse{animation:pl .9s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.pulse{animation:none;background:#e9d3ff}}
 #tb{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:5px;align-items:center}.gen{min-width:38px}.gen.cur{background:#e9d3ff}.gen.fut{opacity:.45}#ov #bo{position:static}#tb .top{position:static}#tag{display:flex;align-items:center}#grid.hid,#op.hid,#op .hid{display:none!important}#op{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(92vw,290px);padding:12px 6px;color:#573187;font-size:13px}#op label{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px}#op input{width:150px;accent-color:#7a5cc0;touch-action:none}#op .top{position:static;width:100%}#rk{margin:0;padding:0;list-style-position:inside;line-height:1.8;font-variant-numeric:tabular-nums}#rk:empty{display:none}#et{margin:0;font-size:22px;color:#573187}#et:empty{display:none}
 #rot{position:fixed;left:0;right:0;text-align:center;color:#6b5440;font-size:12px;display:none}@media (orientation:portrait){#rot{display:block}}
 #ov{position:fixed;inset:0;z-index:20;background:linear-gradient(#a9bdf2 0%,#cfc6f0 50%,#f6e6dc 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
-#ov.hid{display:none}#end{position:fixed;inset:0;z-index:21;background:linear-gradient(#a9bdf2 0%,#cfc6f0 50%,#f6e6dc 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}#end.hid{display:none}#end h1{font:700 34px 'Pixelify Sans',Silkscreen,monospace;margin:0;color:#4a3b7a;background:#f3e3c3;border:4px solid #8a6a44;padding:12px 18px;box-shadow:inset 0 -4px 0 #d9c39a,0 4px 0 #5d4630;outline:2px solid #f2c94c;outline-offset:-9px}#estr{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:300px;color:#f2b632}#ecv{width:450px;max-width:90vw;image-rendering:pixelated}#eb{font:18px Silkscreen,monospace;color:#f3e3c3;background:#6a54a8;border:3px solid #3d2b6b;padding:10px 28px;box-shadow:inset 0 -4px 0 #4b3a7a,0 3px 0 #2b1f4d}body.menu #wrap,body.menu #tb,body.menu .btn,body.menu #rs{visibility:hidden}#tb{z-index:10}
-#ov h1{font:700 34px 'Pixelify Sans',Silkscreen,monospace;margin:0;color:#4a3b7a;letter-spacing:1px;text-shadow:0 2px 0 #d9c39a;background:#f3e3c3;border:4px solid #8a6a44;padding:12px 18px;box-shadow:inset 0 -4px 0 #d9c39a,0 4px 0 #5d4630;outline:2px solid #f2c94c;outline-offset:-9px}
-#go{font:18px Silkscreen,monospace;color:#f3e3c3;background:#6a54a8;border:3px solid #3d2b6b;padding:10px 28px;box-shadow:inset 0 -4px 0 #4b3a7a,0 3px 0 #2b1f4d}
+#ov.hid{display:none}#end{position:fixed;inset:0;z-index:21;background:linear-gradient(#a9bdf2 0%,#cfc6f0 50%,#f6e6dc 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}#end.hid{display:none}#end h1{font:40px Fell,serif;margin:0;color:#4a3b7a;background:#f3e3c3;border:4px solid #8a6a44;padding:12px 18px;box-shadow:inset 0 -4px 0 #d9c39a,0 4px 0 #5d4630;outline:2px solid #f2c94c;outline-offset:-9px}#estr{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:300px;color:#f2b632}#ecv{width:450px;max-width:90vw;image-rendering:pixelated}#eb{font:22px Fell,serif;color:#f3e3c3;background:#6a54a8;border:3px solid #3d2b6b;padding:10px 28px;box-shadow:inset 0 -4px 0 #4b3a7a,0 3px 0 #2b1f4d}body.menu #wrap,body.menu #tb,body.menu .btn,body.menu #rs{visibility:hidden}#tb{z-index:10}
+#ov h1{font:40px Fell,serif;margin:0;color:#4a3b7a;letter-spacing:1px;text-shadow:0 2px 0 #d9c39a;background:#f3e3c3;border:4px solid #8a6a44;padding:12px 18px;box-shadow:inset 0 -4px 0 #d9c39a,0 4px 0 #5d4630;outline:2px solid #f2c94c;outline-offset:-9px}
+#go{font:22px Fell,serif;color:#f3e3c3;background:#6a54a8;border:3px solid #3d2b6b;padding:10px 28px;box-shadow:inset 0 -4px 0 #4b3a7a,0 3px 0 #2b1f4d}
 #grid button{position:relative;display:flex;align-items:center;justify-content:center}#grid button b{font-weight:400;line-height:1}#grid button .st{position:absolute;right:2px;top:2px;width:9px;height:9px;background:#b9adc9;clip-path:polygon(50% 0,63% 36%,100% 38%,70% 60%,80% 100%,50% 76%,20% 100%,30% 60%,0 38%,37% 36%)}#grid button .st.on{background:#f2b632}#grid button.lock .st{display:none}#grid button.lock{background:#cfc6b4;color:#8d86a3;border-color:#9b8a6e}#grid button{outline:1px solid #f2c94c;outline-offset:-6px}
-#ov p{margin:0;color:#7a7f8e;font-size:13px;max-width:420px;line-height:1.6}
+#ov p{margin:0;color:#5f6273;font-size:16px;max-width:420px;line-height:1.6}
 #grid{display:grid;grid-template-columns:repeat(7,minmax(0,40px));gap:6px;max-width:94vw;background:#8f84ab;border-top:7px solid #4f9a3a;box-shadow:inset 0 3px 0 #9ed65f,0 6px 0 #4f4669;padding:16px 18px 26px;clip-path:polygon(0 0,100% 0,100% 89%,88% 95%,80% 100%,62% 95%,50% 100%,36% 95%,20% 100%,10% 95%,0 89%)}
-#grid button{font-size:12px!important;height:40px;border-radius:3px;border:3px solid #8a6a44;background:#f3e3c3;color:#4a3b7a;font:18px Silkscreen,monospace}
+#grid button{font-size:12px!important;height:40px;border-radius:3px;border:3px solid #8a6a44;background:#f3e3c3;color:#4a3b7a;font:22px Fell,serif}
 #grid button.done{background:#dcd0f2;border-color:#6a54a8}
 #grid button:focus-visible{outline:3px solid #a9b4f5}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -44,7 +44,7 @@ html{background:#a2cafb}
 body{background:none}
 #c{background:none;border:9px solid transparent;outline:0;box-shadow:none;border-radius:0}
 #ov,#end{background:none}
-#ttl{font:20px Silkscreen,monospace;color:#fff7e4;text-shadow:0 2px 0 #3b2475,2px 0 0 #3b2475,-2px 0 0 #3b2475,0 -2px 0 #3b2475;opacity:1;height:36px;min-width:40px;padding:0 6px;display:flex;align-items:center;justify-content:center}
+#ttl{font:25px Fell,serif;color:#fff7e4;text-shadow:0 2px 0 #3b2475,2px 0 0 #3b2475,-2px 0 0 #3b2475,0 -2px 0 #3b2475;opacity:1;height:36px;min-width:40px;padding:0 6px;display:flex;align-items:center;justify-content:center}
 #br{left:98px}
 .btn{width:78px;height:74px;border-radius:0;color:#573187;backdrop-filter:none}
 .btn.on{transform:translateY(2px)}
@@ -53,15 +53,15 @@ body{background:none}
 #ov{justify-content:safe center;overflow-y:auto}#ov>*{flex-shrink:0}#ov h1{margin:14px 0 10px}.cartel{display:block}
 #ayuda{margin:0;line-height:1.7;text-align:left}#ayuda.hid{display:none}
 .chispas{position:fixed;pointer-events:none;image-rendering:pixelated;z-index:6}
-.cartel{width:min(92vw,336px);image-rendering:pixelated}
-#go,#eb{font:700 22px 'Pixelify Sans',Silkscreen,monospace;color:#fff7e4;padding:6px 26px;letter-spacing:1px;text-shadow:0 2px #3b2475}
+.cartel{width:min(92vw,336px);height:auto}
+#go,#eb{font:28px Fell,serif;color:#fff7e4;padding:6px 26px;letter-spacing:1px;text-shadow:0 2px #3b2475}
 #grid{background:none;border:0;box-shadow:none;clip-path:none;padding:22px 14px 26px;gap:5px}
 @media (orientation:landscape) and (max-height:620px){#ov{flex-direction:row;flex-wrap:wrap;align-content:center;gap:6px 14px;padding:8px}#grid{grid-template-columns:repeat(11,40px);padding:16px 14px 20px;margin:0 60px}.cartel{width:270px}}
 @media (orientation:landscape) and (max-height:440px){.btn{width:66px;height:66px}#br{left:84px}}
 @media (orientation:portrait) and (max-height:860px){#ov{gap:8px}#grid{gap:4px}#grid button{height:35px}}
-@media (orientation:portrait) and (max-height:700px){#ov{gap:8px;padding:8px}.cartel{width:250px}#go{font-size:18px;padding:2px 22px}#grid{padding:16px 14px 20px;gap:4px}#grid button{height:35px}}
+@media (orientation:portrait) and (max-height:700px){#ov{gap:8px;padding:8px}.cartel{width:250px}#go{font-size:22px;padding:2px 22px}#grid{padding:16px 14px 20px;gap:4px}#grid button{height:35px}}
 .rb.pulse,#ba.pulse{filter:drop-shadow(0 0 4px #fff3ae) drop-shadow(0 0 2px #f5b52a)}
-#grid button{outline:0;height:42px;padding:0;border-radius:0;color:#573187;font:16px Silkscreen,monospace!important}#grid button b{position:relative;top:2px}
+#grid button{outline:0;height:42px;padding:0;border-radius:0;color:#573187;font:21px Fell,serif!important}#grid button b{position:relative;top:2px}
 #grid button.lock{color:#5f5572}
 #grid button .st{display:none}
 #grid button .st.on{display:block;right:-6px;top:-8px;width:14px;height:14px;clip-path:none;background:var(--estrella) center/100% no-repeat;image-rendering:pixelated}
@@ -77,9 +77,9 @@ body{background:none}
 <div class="btn bottom" id="bl" aria-label="Izquierda">◀</div>
 <div class="btn bottom" id="br" aria-label="Derecha">▶</div>
 <div class="btn bottom" id="bj" aria-label="Saltar">▲</div>
-<div id="end" class="hid"><h1>GENERACIONES</h1><div id="estr"></div><p id="et"></p><canvas id="ecv" width="150" height="54"></canvas><button id="eb">Niveles</button></div>
+<div id="end" class="hid"><h1><img class="cartel" src="sprites/logo.png" alt="Generaciones" width="1040" height="250"></h1><div id="estr"></div><p id="et"></p><canvas id="ecv" width="150" height="54"></canvas><button id="eb">Niveles</button></div>
 <div id="ov">
-  <h1>GENERACIONES</h1>
+  <h1><img class="cartel" src="sprites/logo.png" alt="Generaciones" width="1040" height="250"></h1>
   <button id="go">Jugar</button>
   <button class="top" id="bo">Opciones</button>
   <div id="grid"></div>
@@ -697,17 +697,9 @@ function perga(t){const n=26,p=PX(n,n),C=t=='on'?{f:'#f0d2a4',l:'#f7dfb6',s:'#d9
   if(a==4&&b==4||a==5&&b==4||a==4&&b==5)c=m;if(y==n-2&&a>1)c=C.s;if(y==n-3&&a>2)c=C.s;p.s(x,y,c)}
  // muescas del borde
  if(t!='vio')for(const [x,y] of [[11,0],[12,0],[16,n-1],[17,n-1]]){p.s(x,y,0);p.s(x,y?y-1:1,o)}return p.cv().toDataURL?p.cv().toDataURL():''}
-const LET={G:[".oooooo.o","ooo...ooo","oo.....oo","oo......o","oo.......","oo...oooo","oo....ooo","oo.....oo","oo.....oo","ooo...ooo",".oooooo.o"],E:["ooooooooo",".oo....oo",".oo.....o",".oo...o..",".oo...o..",".oooooo..",".oo...o..",".oo...o.o",".oo.....o",".oo....oo","ooooooooo"],N:["ooo...ooo",".oo....o.",".ooo...o.",".oooo..o.",".oo.oo.o.",".oo.oo.o.",".oo..ooo.",".oo..ooo.",".oo...oo.",".oo...oo.","oooo...o."],R:["oooooooo.",".oo...ooo",".oo....oo",".oo....oo",".oo...oo.",".oooooo..",".oo..oo..",".oo..ooo.",".oo...oo.",".oo...ooo","oooo...oo"],A:["....o....","...ooo...","...ooo...","..oo.oo..","..oo.oo..","..oo.oo..",".oo...oo.",".ooooooo.",".oo...oo.",".oo...oo.","oooo.oooo"],C:[".oooooo.o","ooo...ooo","oo.....oo","oo......o","oo.......","oo.......","oo.......","oo......o","oo.....oo","ooo...ooo",".oooooo.."],I:["oooo",".oo.",".oo.",".oo.",".oo.",".oo.",".oo.",".oo.",".oo.",".oo.","oooo"],O:[".ooooooo.","ooo...ooo","oo.....oo","oo.....oo","oo.....oo","oo.....oo","oo.....oo","oo.....oo","oo.....oo","ooo...ooo",".ooooooo."],S:[".ooooo.o","oo...ooo","oo....oo","oo.....o","ooo.....",".oooooo.",".....ooo","o.....oo","oo....oo","ooo...oo","o.ooooo."]};
-function cartel(txt){let w=0;for(const c of txt)w+=LET[c][0].length+2;w-=2;const X0=18,Wt=w+X0*2,Ht=35,p=PX(Wt,Ht),C={o:'#6a3f2c',m:'#c98d5e',f:'#fde9c8',l:'#fff7e4',s:'#eccb9d'};
- const bo=(x,y)=>{const a=Math.min(x,Wt-1-x),b=Math.min(y,Ht-1-y),j=h2(a<b?y>>2:x>>2,a<b?(x<Wt/2?1:2):(y<Ht/2?3:4),6)>.78?1:0;if(a<5&&b<5&&a+b<6)return -1;return Math.min(a,b)-j-((a<9&&b>4&&b<9&&a<2)?1:0)};
- for(let y=0;y<Ht;y++)for(let x=0;x<Wt;x++){const k=bo(x,y);if(k<0)continue;p.s(x,y,k==0?C.o:k==1?(y<Ht/2?C.l:C.s):k==3?C.m:k==2?C.f:k>4&&h2(x>>3,y>>1,3)>.965?C.l:k<7&&h2(x>>3,y>>1,4)>.9?'#f7dcb2':C.f)}
- {const v=c32(C.o),d=p.d.slice();for(let y=0;y<Ht;y++)for(let x=0;x<Wt;x++)if(d[y*Wt+x]&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>x+a<0||y+b<0||x+a>=Wt||y+b>=Ht||!d[(y+b)*Wt+x+a]))p.d[y*Wt+x]=v}
- const rombo=(x,y)=>{for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++)if(Math.abs(i)+Math.abs(j)<=3&&(Math.abs(i)+Math.abs(j)<2||i==0||j==0))p.s(x+i,y+j,i+j<0?'#d9a06c':'#a86a44')};rombo(9,Ht>>1);rombo(Wt-10,Ht>>1);
- let x=X0;for(const c of txt){LET[c].forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]=='o'){p.s(x+i+1,12+j+1,'#dcb48a');}});LET[c].forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]=='o')p.s(x+i,12+j,j<4?'#6b3f96':j<8?'#573187':'#432572')});x+=LET[c][0].length+2}
- return p.cv()}
 (function vestir(){try{const st=document.createElement('style');const B=(s,t,w)=>s+'{border-style:solid;border-width:'+w+'px;border-image:url('+perga(t)+') 7 fill / '+w+'px stretch;background:none;box-shadow:none;image-rendering:pixelated}';
  st.textContent=B('.btn',0,14)+B('.btn.on','on',14)+B('.top',0,10.5)+B('#rs .rb',0,7)+B('#op',0,14)+B('#grid button',0,10.5)+B('#grid button.done','hecho',10.5)+B('#grid button.lock','no',10.5)+B('#go,#eb','vio',14);document.head.appendChild(st);document.documentElement.style.setProperty('--estrella','url('+obj('estrella').im.toDataURL()+')');
- for(const id of ['ov','end']){const h=document.querySelector('#'+id+' h1');if(!h)continue;const c=cartel('GENERACIONES');c.className='cartel';h.setAttribute('aria-label','Generaciones');h.textContent='';h.appendChild(c)}}catch(e){}})();
+}catch(e){}})();
 // ===== FIN ARTE =====
 // ancho visible: de 16 a 32 casilleros. Se acerca todo lo que el alto permita; si sobra ancho, se ve más del nivel
 // lugar del escenario. En vertical va de la barra de arriba a los controles, y los botones pueden tapar apenas el marco y el borde; en apaisado, entre los botones de los costados
