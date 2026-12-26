@@ -748,7 +748,10 @@ const ov=document.getElementById('ov'),grid=document.getElementById('grid');
 ov.addEventListener('click',()=>ov.classList.remove('portada'));
 function ultimo(){let u=-1;LV.forEach((l,i)=>{if(ganado(i))u=i});return u}
 function nextLv(){const u=ultimo()+1;return u<LV.length?u:Math.max(0,LV.findIndex((l,i)=>!ganado(i)))}
-function showEnd(){creditos(true);document.body.classList.add('menu');document.getElementById('et').textContent=FIN?'Speedrun: '+reloj(FIN):'Tiempo: '+reloj(TT);FIN=0;document.getElementById('estr').innerHTML=LV.map(()=>ico('star',3)).join('');const ec=document.getElementById('ecv'),keep=cx;ec.width=300;ec.height=108;cx=ec.getContext('2d');cx.imageSmoothingEnabled=false;{const p=PX(300,108);isla(p,10,80,280,26,PIE,PAS.slice(1),5);cx.drawImage(p.cv(),0,0)}for(let i=0;i<4;i++)drawHero({x:27+i*30,y:31.5,vx:0,vy:0,gr:1,fc:1,fe:29,gi:3-i},1,'');cx=keep;document.getElementById('end').classList.remove('hid')}
+// créditos: las cuatro generaciones festejan en su isla, cada una a su tiempo: se agacha, salta con el brazo en alto y queda saludando
+let ISLA=null;
+function festejo(){const keep=cx;cx=document.getElementById('ecv').getContext('2d');cx.imageSmoothingEnabled=false;cx.clearRect(0,0,300,108);cx.drawImage(ISLA,0,0);for(let i=0;i<4;i++){const t=(fr+i*16)%64,fe=t<9?25:t<33?26:t<39?27:t<45?28:29,salto=t<9||t>=33?0:Math.sin((t-9)/24*Math.PI)*7;drawHero({x:27+i*30,y:31.5-salto,vx:0,vy:0,gr:1,fc:1,fe,gi:3-i},1,'')}cx=keep}
+function showEnd(){creditos(true);document.body.classList.add('menu');document.getElementById('et').textContent=FIN?'Speedrun: '+reloj(FIN):'Tiempo: '+reloj(TT);FIN=0;document.getElementById('estr').innerHTML=LV.map(()=>ico('star',3)).join('');const ec=document.getElementById('ecv');ec.width=300;ec.height=108;{const p=PX(300,108);isla(p,10,80,280,26,PIE,PAS.slice(1),5);ISLA=p.cv()}festejo();document.getElementById('end').classList.remove('hid')}
 document.getElementById('eb').addEventListener('click',()=>{document.getElementById('end').classList.add('hid');showMenu()});
 let started=false;function showMenu(){soltar();creditos(false);opciones(false);document.getElementById('end').classList.add('hid');if(state=='win'||state=='end'){started=false;state='pause'}const nx=PROBAR?LV.length:ultimo()+3;// se ven los ganados, los 3 que siguen y un candado: nunca cuántos niveles hay
  grid.innerHTML=LV.slice(0,nx+2).map((l,i)=>{const lk=i>nx;return '<button class="'+(ganado(i)?'done':lk?'lock':'')+'" data-i="'+i+'" '+(lk?'disabled aria-label="Nivel bloqueado">':'aria-label="Nivel '+(i+1)+(ganado(i)?', con estrella':'')+'"><b>'+(i+1)+'</b><i class="st'+(ganado(i)?' on':'')+'"></i>')+'</button>'}).join('');ov.classList.remove('hid');document.body.classList.add('menu');document.getElementById('go').textContent=started?'Seguir':'Jugar';if(state=='play')state='pause'}
@@ -781,7 +784,7 @@ try{const n=+sessionStorage.getItem('generaciones-seguir');sessionStorage.remove
 buscarVersion();document.addEventListener('visibilitychange',()=>{if(!document.hidden)buscarVersion()});
 let last=performance.now(),acc=0;
 function loop(t){const dt=Math.min(100,t-last);if(SR&&!document.hidden){const s0=Math.floor(SR.t/1000);SR.t+=t-last;if(Math.floor(SR.t/1000)!=s0)titulo()}
- if((state=='play'||state=='win')&&!document.hidden&&!LV.every((l,i)=>ganado(i))){const s0=Math.floor(TT/1000);TT+=dt;if(!PROBAR&&Math.floor(TT/1000)!=s0)guardar('generaciones-tiempo',Math.round(TT))}acc+=dt;last=t;while(acc>=1000/60-2){update();acc-=1000/60}draw();requestAnimationFrame(loop)}
+ if((state=='play'||state=='win')&&!document.hidden&&!LV.every((l,i)=>ganado(i))){const s0=Math.floor(TT/1000);TT+=dt;if(!PROBAR&&Math.floor(TT/1000)!=s0)guardar('generaciones-tiempo',Math.round(TT))}acc+=dt;last=t;while(acc>=1000/60-2){update();acc-=1000/60}draw();if(state=='end')festejo();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 window.__P={LV,load,resetEra,setAct,recompute,hasKey,update,K,KP,get E(){return E},get PL(){return PL},get act(){return act},get state(){return state},get P(){return P},get g(){return g}};
 }
