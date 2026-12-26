@@ -304,7 +304,7 @@ function jefePose(k,t){const q={mata:[]};
  if(k==2){const u=(t+40)%640;// piña derecha y bomba que sale del pecho
   q.puno=golpe(u<300?u:0,[292,70],[266,144],[74,152]);q.mata=zonaPuno(q.puno,30,36);q.va=q.puno.va;
   const v=u-320,dest=((t+40)/640|0)%2?95:150;q.abre=v>=0&&v<150?Math.min(1,v/50):v>=150&&v<190?1-(v-150)/40:0;
-  if(v>=70&&v<200){const a=Math.min(1,(v-70)/60);q.bomba={x:lerp(188,dest,a),y:lerp(128,162,a)-Math.sin(a*Math.PI)*34,mecha:v>=130}}
+  if(v>=70&&v<200){const a=Math.min(1,(v-70)/60);q.bomba={x:lerp(188,dest,a),y:lerp(128,162,a)-Math.sin(a*Math.PI)*34,mecha:v>=130};q.mata=q.mata.concat([[q.bomba.x-5,q.bomba.y-5,10,10]])/* la mina mata al tocarla */}
   if(v==200)q.explota=dest;if(v>=200&&v<212)q.mata=[[dest-20,142,40,28]];return q}
  if(k==3){const u=(t+200)%380;// puño hacia abajo
   let y=122;if(u>=170&&u<250)y=lerp(122,106,(u-170)/50)+(u>232?(u>>1)%2:0);else if(u>=250&&u<262)y=lerp(106,151,Math.pow((u-250)/12,2));else if(u>=262&&u<300)y=151;else if(u>=300&&u<340)y=lerp(151,122,(u-300)/40);
@@ -317,7 +317,7 @@ function jefeGolpea(){for(let k=1;k<=N;k++){if(E[k].star)continue;// sin esa vid
   const q=jefePose(k,BT),veo=PL[act].at==k;
   if(veo){if(q.va){if(k==1&&q.fuego)tone(900,.7,'sawtooth',300,.03,2);else ruido(.5,700,.06,2)}}
   if(q.golpe){const x=k==4?125:k==1?150:108;if(veo){shake=6;ruido(.25,260,.12,3,1)}for(let i=0;i<10;i++)parts.push({x:x+(i-5)*6,y:168,vx:(Math.random()-.5)*2,vy:-Math.random()*1.5,l:18,c:'#cdbfa8',s:k})}
-  if(q.explota!=null){const x=q.explota;if(veo){shake=6;FL[k]=12;if(tone(80,.25,'sawtooth',40,.05,3))ruido(.35,1400,.09,3,1)}for(let i=0;i<26;i++)parts.push({x,y:162,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:18,c:i%3?'#f2994a':'#f2c94c',s:k});
+  if(q.explota!=null){const x=q.explota;if(veo){shake=6;FL[k]=12;if(tone(80,.25,'sawtooth',40,.05,3))ruido(.35,1400,.09,3,1)}for(let i=0;i<26;i++)parts.push({x,y:162,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:18,c:i%3?'#ff2e3e':'#ffd0d0',s:k});
    // si cae junto a madera, la prende como cualquier bomba
    g=grids[k];let st=null;over(x-10,152,20,28,(c,tx,ty)=>{if((c=='z'||c=='W')&&!st)st=[tx,ty];return 0});if(st)prender(st,k,k,1)}
   for(let m=1;m<=N;m++){const p=PL[m];if(E[m].dead||p.at!=k)continue;if(q.mata.some(([x,y,w,h])=>p.x<x+w&&p.x+p.w>x&&p.y<y+h&&p.y+p.h>y)){die(m);shake=10}}}}
@@ -408,6 +408,12 @@ function nucleo(k,roto){const b=LV[li].r;let X=0,Y=0;for(let y=0;y<H;y++){const 
   for(let i=0;i<14;i++){const u=(fr*.7+i*11)%60;J(X-8+h2(i,1,2)*12+Math.sin((fr+i*9)/9)*3,Y-4-u,2+u/14,2+u/14,'rgba(60,52,48,'+(.75-u/90)+')')}}}
 // el árbol es el escalón: se ve por delante del cuerpo
 function arbolesDelante(k){const gk=grids[k],im=capaFija(k);for(let x=1;x<W-1;x++){let y=TY;while(y<H&&gk[y][x]!='T')y++;if(y==H)continue;let n=1;while(y+n<H&&gk[y+n][x]=='T')n++;const y0=Math.max(TY,y-2),h=y+n-y0;cx.drawImage(im,(x-1)*AT*3,(y0-TY)*AT*3,3*AT*3,h*AT*3,(x-1)*AT,y0*AT,3*AT,h*AT)}}
+// la bomba del autómata: mina de hierro con púas y ojo rojo, distinta de la que se lleva en brazos (se reconoce por la forma, también en sepia)
+function mina(B){const X=Math.round(B.x*A),Y=Math.round(B.y*A),R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(X+x,Y+y,w,h)},disco=(r,c)=>{for(let y=-r;y<r;y++){const w=Math.round(Math.sqrt(r*r-(y+.5)*(y+.5)));R(-w,y,2*w,1,c)}};
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;for(let d=6;d<=12;d++){const g=d<9?4:d<11?3:2,x=Math.round(Math.cos(a)*d),y=Math.round(Math.sin(a)*d);R(x-(g>>1)-1,y-(g>>1)-1,g+2,g+2,'#140c12')}}
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;for(let d=6;d<=12;d++){const g=d<9?4:d<11?3:2,x=Math.round(Math.cos(a)*d),y=Math.round(Math.sin(a)*d);R(x-(g>>1),y-(g>>1),g,g,d>10?'#f4eefc':'#a89cb8')}}
+ disco(9,'#140c12');disco(8,'#3d3346');R(-5,-6,4,2,'#8a7d99');R(-6,-4,2,3,'#8a7d99');
+ const on=B.mecha?(BT>>2)%2:(BT>>4)%2;disco(4,'#140c12');disco(3,on?'#ff2e3e':'#a3121f');R(-2,-2,2,2,on?'#ffd0d0':'#ff7a80')}
 // --- armado: qué piezas van en cada época y dónde ---
 function jefeDibuja(k){const q=jefePose(k,BT),roto=E[k].star,
  J=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x*A),Math.round(y*A),Math.round(w*A),Math.round(h*A))};
@@ -421,7 +427,7 @@ function jefeDibuja(k){const q=jefePose(k,BT),roto=E[k].star,
  if(k==2){const f=roto?{x:292,y:70}:q.puno;
   brazo(2,[136,98],[106,190],14);pieza('casco',2,176,86,{e:roto?'rota':'normal'});pieza('pecho',2,188,128,{e:q.abre>.4&&!roto?'abierto':'normal'});pieza('hombrera',2,136,96);
   if(f.activo){brazo(2,[240,96],[f.x+18,f.y],-24);pieza('punoIzq',2,f.x,f.y)}else brazo(2,[240,96],[292,58],-10);pieza('hombrera',2,240,94,{esp:1});
-  if(!roto&&q.bomba){const B=q.bomba;pon('bomba',Math.round(B.x*A)-10,Math.round(B.y*A)-8);if(B.mecha&&(BT>>2)%2)J(B.x+3,B.y-6,2,2,'#fff3ae')}}
+  if(!roto&&q.bomba)mina(q.bomba)}
  if(k==3){const f=roto?{x:108,y:151}:q.puno;
   pieza('pecho',3,188,42);pieza('muslo',3,166,106);pieza('muslo',3,212,106,{esp:1});pieza('cadera',3,189,95);
   brazo(3,[140,62],[f.x+4,f.y-16],10);pieza('punoIzq',3,f.x,f.y,{giro:-1.5708})}
