@@ -56,6 +56,9 @@ body{background:none}
 #ayuda{margin:0;line-height:1.7;text-align:left}#ayuda.hid{display:none}
 .chispas{position:fixed;pointer-events:none;image-rendering:pixelated;z-index:6}
 .cartel{width:min(96vw,360px);height:auto}
+/* portada: solo el título y un botón. El primer toque habilita el sonido (el navegador no lo deja arrancar solo) */
+#ov.portada{cursor:pointer;gap:34px}#ov.portada>:not(h1,#pl),#ov:not(.portada)>#pl{display:none}
+#pl{width:92px;height:84px;padding:0;color:#fff7e4;display:flex;align-items:center;justify-content:center}#pl::before{content:'';width:30px;height:36px;margin-left:8px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
 #go,#eb{font:28px Fell,serif;color:#fff7e4;padding:6px 26px;letter-spacing:1px;text-shadow:0 2px #3b2475}
 #grid{background:none;border:0;box-shadow:none;clip-path:none;padding:22px 14px 26px;gap:5px}
 @media (orientation:landscape) and (max-height:620px){#ov{flex-direction:row;flex-wrap:wrap;align-content:center;gap:6px 14px;padding:8px}#grid{grid-template-columns:repeat(11,40px);padding:16px 14px 20px;margin:0 60px}.cartel{width:270px}}
@@ -71,7 +74,7 @@ body{background:none}
 </style>
 </head>
 <body>
-<audio id="bgm" src="musica/tema-1.mp3" preload="auto"></audio>
+<audio id="bgm" src="musica/generaciones-1.mp3" preload="auto"></audio>
 <canvas id="sky"></canvas>
 <div id="wrap"><canvas id="c" width="600" height="300"></canvas></div>
 <div id="tb"><button class="top" id="bm" aria-label="Volver">◀</button><div id="ttl"></div><div id="crono"></div></div>
@@ -81,8 +84,9 @@ body{background:none}
 <div class="btn bottom" id="br" aria-label="Derecha">▶</div>
 <div class="btn bottom" id="bj" aria-label="Saltar">▲</div>
 <div id="end" class="hid"><h1><img class="cartel" src="sprites/logo.png" alt="Generaciones" width="1040" height="243"></h1><div id="estr"></div><p id="et"></p><canvas id="ecv" width="150" height="54"></canvas><button id="eb">Niveles</button></div>
-<div id="ov">
+<div id="ov" class="portada">
   <h1><img class="cartel" src="sprites/logo.png" alt="Generaciones" width="1040" height="243"></h1>
+  <button id="pl" aria-label="Entrar"></button>
   <button id="go">Jugar</button>
   <button class="top" id="bo">Opciones</button>
   <div id="grid"></div>
@@ -120,11 +124,13 @@ function canal(o,gn,d,p,junto){const t=AC.currentTime;if(junto&&VOZ){VOZ.n.push(
 // p: 1 detalles (pasos en la escalera, caer), 2 acciones, 3 muerte, bomba y estrella, 4 ganar el nivel
 function tone(f,d,t,sl,v,p){if(!AC||!VS)return 0;const o=AC.createOscillator(),gn=AC.createGain();if(!canal(o,gn,d,p||2))return 0;o.type=t||'square';o.frequency.setValueAtTime(f,AC.currentTime);if(sl)o.frequency.exponentialRampToValueAtTime(sl,AC.currentTime+d);gn.gain.setValueAtTime((v||.05)*EF*VS/7,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(gn);gn.connect(AC.destination);o.start();o.stop(AC.currentTime+d);return 1}
 let RUI=null;function ruido(d,f,v,p,junto){if(!AC||!VS)return;if(!RUI){RUI=AC.createBuffer(1,AC.sampleRate/2,AC.sampleRate);const q=RUI.getChannelData(0);for(let i=0;i<q.length;i++)q[i]=Math.random()*2-1}const o=AC.createBufferSource(),fl=AC.createBiquadFilter(),gn=AC.createGain(),t=AC.currentTime;if(!canal(o,gn,d,p||2,junto))return;o.buffer=RUI;fl.type='lowpass';fl.frequency.setValueAtTime(f,t);fl.frequency.exponentialRampToValueAtTime(60,t+d);gn.gain.setValueAtTime(v*EF*VS/7,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(fl);fl.connect(gn);gn.connect(AC.destination);o.start(t);o.stop(t+d)}
-// música: cuatro temas seguidos y vuelta al primero. En iPhone el volumen del audio no se puede tocar y pasa por WebAudio
-const BGM=document.getElementById('bgm'),TEMAS=[1,2,3,4].map(i=>'musica/tema-'+i+'.mp3');let tema=0,GAIN=null,VFIJO=false;try{BGM.volume=.5;VFIJO=BGM.volume!==.5}catch(e){}
+// música: tres temas seguidos y vuelta al primero; en los créditos, el suyo en bucle. En iPhone el volumen del audio no se puede tocar y pasa por WebAudio
+const BGM=document.getElementById('bgm'),TEMAS=[1,2,3].map(i=>'musica/generaciones-'+i+'.mp3');let tema=0,CRED=false,GAIN=null,VFIJO=false;try{BGM.volume=.5;VFIJO=BGM.volume!==.5}catch(e){}
 function volumen(){const v=VM/10*.45;BGM.muted=!VM;try{BGM.volume=v}catch(e){}if(GAIN)GAIN.gain.value=v}
 function sonar(){if(!BGM.paused||!VM)return;const pr=BGM.play();if(pr&&pr.catch)pr.catch(()=>{})}
-BGM.addEventListener('ended',()=>{tema=(tema+1)%TEMAS.length;BGM.src=TEMAS[tema];sonar()});
+function pista(){BGM.pause();BGM.src=CRED?'musica/creditos.mp3':TEMAS[tema];sonar()}
+function creditos(si){if(CRED==si)return;CRED=si;pista()}
+BGM.addEventListener('ended',()=>{if(!CRED)tema=(tema+1)%TEMAS.length;pista()});
 function au(){if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}if(AC){if(AC.state!='running'&&AC.resume){const q=AC.resume();if(q&&q.catch)q.catch(()=>{})}if(VFIJO&&!GAIN&&AC.createMediaElementSource)try{GAIN=AC.createGain();AC.createMediaElementSource(BGM).connect(GAIN);GAIN.connect(AC.destination)}catch(e){}}volumen();sonar()}
 try{volumen();sonar()}catch(e){}
 function R(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)}
@@ -711,7 +717,7 @@ function perga(t){const n=26,p=PX(n,n),C=t=='on'?{f:'#f0d2a4',l:'#f7dfb6',s:'#d9
  // muescas del borde
  if(t!='vio')for(const [x,y] of [[11,0],[12,0],[16,n-1],[17,n-1]]){p.s(x,y,0);p.s(x,y?y-1:1,o)}return p.cv().toDataURL?p.cv().toDataURL():''}
 (function vestir(){try{const st=document.createElement('style');const B=(s,t,w)=>s+'{border-style:solid;border-width:'+w+'px;border-image:url('+perga(t)+') 7 fill / '+w+'px stretch;background:none;box-shadow:none;image-rendering:pixelated}';
- st.textContent=B('.btn',0,14)+B('.btn.on','on',14)+B('.top',0,10.5)+B('#rs .rb',0,7)+B('#op',0,14)+B('#grid button',0,10.5)+B('#grid button.done','hecho',10.5)+B('#grid button.lock','no',10.5)+B('#go,#eb','vio',14);document.head.appendChild(st);// estrella y candado salen de la hoja de sprites (1024 x 259)
+ st.textContent=B('.btn',0,14)+B('.btn.on','on',14)+B('.top',0,10.5)+B('#rs .rb',0,7)+B('#op',0,14)+B('#grid button',0,10.5)+B('#grid button.done','hecho',10.5)+B('#grid button.lock','no',10.5)+B('#go,#eb,#pl','vio',14);document.head.appendChild(st);// estrella y candado salen de la hoja de sprites (1024 x 259)
 const icono=(sel,n,w)=>{const c=SPR.cosas[n],k=w/c[2];return sel+'{width:'+w+'px;height:'+c[3]*k+'px;background:url(sprites/cosas.png?v='+SPR.v+') '+(-c[0]*k)+'px '+(-c[1]*k)+'px/'+1024*k+'px '+259*k+'px no-repeat}'};
 st.textContent+=icono('#grid button .st.on','estrella',12)+icono('#grid button.lock::after','candado',18);
 }catch(e){}})();
@@ -739,11 +745,12 @@ const km={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowUp:'j',w:'j'
 addEventListener('keydown',e=>{const k=km[e.key];if(k&&(state=='play'||state=='win')){e.preventDefault();if(!K[k]&&k=='j')KP.j=1;K[k]=1}if((e.key=='r'||e.key=='R')&&state=='play')reiniciar(act);if(e.key>='1'&&e.key<='4'&&state=='play')setAct(+e.key);if(e.key=='Escape')showMenu()});
 addEventListener('keyup',e=>{const k=km[e.key];if(k)K[k]=0});
 const ov=document.getElementById('ov'),grid=document.getElementById('grid');
+ov.addEventListener('click',()=>ov.classList.remove('portada'));
 function ultimo(){let u=-1;LV.forEach((l,i)=>{if(ganado(i))u=i});return u}
 function nextLv(){const u=ultimo()+1;return u<LV.length?u:Math.max(0,LV.findIndex((l,i)=>!ganado(i)))}
-function showEnd(){document.body.classList.add('menu');document.getElementById('et').textContent=FIN?'Speedrun: '+reloj(FIN):'Tiempo: '+reloj(TT);FIN=0;document.getElementById('estr').innerHTML=LV.map(()=>ico('star',3)).join('');const ec=document.getElementById('ecv'),keep=cx;ec.width=300;ec.height=108;cx=ec.getContext('2d');cx.imageSmoothingEnabled=false;{const p=PX(300,108);isla(p,10,80,280,26,PIE,PAS.slice(1),5);cx.drawImage(p.cv(),0,0)}for(let i=0;i<4;i++)drawHero({x:27+i*30,y:31.5,vx:0,vy:0,gr:1,fc:1,fe:29,gi:3-i},1,'');cx=keep;document.getElementById('end').classList.remove('hid')}
+function showEnd(){creditos(true);document.body.classList.add('menu');document.getElementById('et').textContent=FIN?'Speedrun: '+reloj(FIN):'Tiempo: '+reloj(TT);FIN=0;document.getElementById('estr').innerHTML=LV.map(()=>ico('star',3)).join('');const ec=document.getElementById('ecv'),keep=cx;ec.width=300;ec.height=108;cx=ec.getContext('2d');cx.imageSmoothingEnabled=false;{const p=PX(300,108);isla(p,10,80,280,26,PIE,PAS.slice(1),5);cx.drawImage(p.cv(),0,0)}for(let i=0;i<4;i++)drawHero({x:27+i*30,y:31.5,vx:0,vy:0,gr:1,fc:1,fe:29,gi:3-i},1,'');cx=keep;document.getElementById('end').classList.remove('hid')}
 document.getElementById('eb').addEventListener('click',()=>{document.getElementById('end').classList.add('hid');showMenu()});
-let started=false;function showMenu(){soltar();opciones(false);document.getElementById('end').classList.add('hid');if(state=='win'||state=='end'){started=false;state='pause'}const nx=PROBAR?LV.length:ultimo()+3;// se ven los ganados, los 3 que siguen y un candado: nunca cuántos niveles hay
+let started=false;function showMenu(){soltar();creditos(false);opciones(false);document.getElementById('end').classList.add('hid');if(state=='win'||state=='end'){started=false;state='pause'}const nx=PROBAR?LV.length:ultimo()+3;// se ven los ganados, los 3 que siguen y un candado: nunca cuántos niveles hay
  grid.innerHTML=LV.slice(0,nx+2).map((l,i)=>{const lk=i>nx;return '<button class="'+(ganado(i)?'done':lk?'lock':'')+'" data-i="'+i+'" '+(lk?'disabled aria-label="Nivel bloqueado">':'aria-label="Nivel '+(i+1)+(ganado(i)?', con estrella':'')+'"><b>'+(i+1)+'</b><i class="st'+(ganado(i)?' on':'')+'"></i>')+'</button>'}).join('');ov.classList.remove('hid');document.body.classList.add('menu');document.getElementById('go').textContent=started?'Seguir':'Jugar';if(state=='play')state='pause'}
 grid.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SR=null;started=true;ov.classList.add('hid');document.body.classList.remove('menu');load(+b.dataset.i)});
 document.getElementById('go').addEventListener('click',()=>{ov.classList.add('hid');document.body.classList.remove('menu');if(started&&state=='pause')state='play';else{SR=null;started=true;load(nextLv())}});
@@ -770,7 +777,7 @@ load(0);state='pause';showMenu();
 const VER=Date.parse(document.lastModified);let NUEVA=0;
 function buscarVersion(){if(!VER||typeof fetch!='function')return;fetch(location.href.split('#')[0],{cache:'reload'}).then(r=>{const v=r.ok?Date.parse(r.headers.get('last-modified')):0;if(v>VER+1000){NUEVA=v;if(!started)actualizar(0)}}).catch(()=>{})}
 function actualizar(seguir){if(!NUEVA)return false;try{if(sessionStorage.getItem('generaciones-version')==NUEVA)return false;sessionStorage.setItem('generaciones-version',NUEVA);if(seguir)sessionStorage.setItem('generaciones-seguir',seguir)}catch(e){return false}location.reload();return true}
-try{const n=+sessionStorage.getItem('generaciones-seguir');sessionStorage.removeItem('generaciones-seguir');if(n){started=true;ov.classList.add('hid');document.body.classList.remove('menu');load(n)}}catch(e){}
+try{const n=+sessionStorage.getItem('generaciones-seguir');sessionStorage.removeItem('generaciones-seguir');if(n){started=true;ov.classList.remove('portada');ov.classList.add('hid');document.body.classList.remove('menu');load(n)}}catch(e){}
 buscarVersion();document.addEventListener('visibilitychange',()=>{if(!document.hidden)buscarVersion()});
 let last=performance.now(),acc=0;
 function loop(t){const dt=Math.min(100,t-last);if(SR&&!document.hidden){const s0=Math.floor(SR.t/1000);SR.t+=t-last;if(Math.floor(SR.t/1000)!=s0)titulo()}
