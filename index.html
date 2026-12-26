@@ -214,7 +214,8 @@ function interact(k){const p=PL[k],e=E[k],h=p.at;let ch=false,ajeno=0;g=grids[h]
  if(p.y+4>=TOP+BH&&p.at<N&&tile(cx0,17)=='L'){p.at++;p.y-=BH;p.vy=Math.min(p.vy,.7);p.cl=1;tone(523,.2,'triangle',392,.04);recompute();return}
  if(over(p.x+1.5,p.y+1.5,p.w-3,p.h-3,c=>c=='^')||p.y>176)die(k)}
 function update(){fr++;if(shake>0)shake--;parts=parts.filter(p=>(p.x+=p.vx,p.y+=p.vy,p.vy+=.05,--p.l>0));
- if(state=='win'){for(let q=1;q<=N;q++)if(!E[q].dead){g=grids[PL[q].at];step(PL[q],0,0,0)}g=grids[P.at];
+ if(state=='win'){if(!E[act].dead){g=grids[P.at];step(P,0,0,0)}// los demás siguen paralizados donde quedaron
+ 
   if(++timer<35)KP.j=0;if(timer>100||KP.j){KP.j=0;if(li<LV.length-1){if(SR||typeof actualizar!='function'||!actualizar(li+1))load(li+1)}else if(FIN||LV.every((l,i)=>ganado(i))){state='end';showEnd()}else showMenu()}return}
  if(state!='play')return;if(DESHACER&&(K.l||K.r||K.j||fr>=DESHACER.hasta))olvidar();if(mira){mira--;if(!hold&&(K.l||K.r||K.j))mira=0}
  if(hold&&!(K.l||K.r||K.j))hold=false;if(hold)KP.j=JB=0;const dir=hold?0:(K.r?1:0)-(K.l?1:0),jp=JB>0||KP.j;if(KP.j)JB=6;else if(JB)JB--;KP.j=0;
