@@ -52,8 +52,7 @@ body{background:none}
 #ov h1,#end h1{background:none;border:0;padding:0;box-shadow:none;outline:0;text-shadow:none;line-height:0}
 #ov{justify-content:safe center;overflow-y:auto}#ov>*{flex-shrink:0}#ov h1{margin:14px 0 10px}.cartel{display:block}
 #ayuda{margin:0;line-height:1.7;text-align:left}#ayuda.hid{display:none}
-@property --vuelta{syntax:'<angle>';inherits:false;initial-value:0deg}
-.manteniendo::after{content:'';position:absolute;inset:-14px;padding:6px;pointer-events:none;background:conic-gradient(#9b5cff var(--vuelta),transparent 0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:vuelta .65s .35s linear forwards}#rs .rb.manteniendo::after{inset:-7px;padding:4px}@keyframes vuelta{to{--vuelta:360deg}}
+.chispas{position:fixed;pointer-events:none;image-rendering:pixelated;z-index:6}
 .cartel{width:min(92vw,336px);image-rendering:pixelated}
 #go,#eb{font:700 22px 'Pixelify Sans',Silkscreen,monospace;color:#fff7e4;padding:6px 26px;letter-spacing:1px;text-shadow:0 2px #3b2475}
 #grid{background:none;border:0;box-shadow:none;clip-path:none;padding:22px 14px 26px;gap:5px}
@@ -183,9 +182,27 @@ function olvidar(){if(!DESHACER)return;DESHACER=null;iconos()}
 function iconos(){const k=DESHACER&&DESHACER.k,t=DESHACER&&DESHACER.todo;RB.forEach((b,i)=>{b.innerHTML=ico(t||k==i+1?'undo':'reset',1.5)});document.getElementById('ba').innerHTML=ico(t||k&&k==act?'undo':'reset',3)}
 // mantener apretado cualquier botón de reiniciar reinicia todo el nivel; se deshace igual, tocando uno
 function reiniciarNivel(){if(state!='play')return;const antes={todo:1,act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};DESHACER=null;BQ=[];for(let k=1;k<=N;k++){E[k]=newE();PL[k]=newP(k);FL[k]=10}recompute();act=1;P=PL[1];g=grids[P.at];camX=Math.max(0,Math.min(320-LW,P.x+3-LW/2));KP.j=JB=0;DESHACER=antes;rsb();iconos();tone(390,.3,'triangle',130,.06,3)}
-// toque corto: esa época. Sostenido 1 s (el borde se ilumina hasta dar la vuelta): todo el nivel. Soltar a mitad no hace nada
-function manten(el,k){let t=0,t0=0;const fin=()=>{clearTimeout(t);el.classList.remove('manteniendo');const d=t0?Date.now()-t0:0;t0=0;return d};
- el.addEventListener('pointerdown',e=>{e.preventDefault();fin();if(state!='play')return;t0=Date.now();el.classList.add('manteniendo');t=setTimeout(()=>{fin();reiniciarNivel()},1000)});
+// toque corto: esa época. Sostenido 1 s (una luz da la vuelta al botón y estalla): todo el nivel. Soltar a mitad no hace nada
+// mientras se mantiene apretado, una luz dorada en píxeles da la vuelta al botón soltando chispas; al cerrarla, estalla.
+// Empieza recién a los 0,35 s, para que un toque corto no la muestre
+function chispas(el){if(!document.body.appendChild||!window.requestAnimationFrame)return{soltar(){},estallar(){}};
+ const r=el.getBoundingClientRect(),P2=3,M=8,w=Math.round(r.width/P2),h=Math.round(r.height/P2),c=document.createElement('canvas');if(!c.getContext||!w)return{soltar(){},estallar(){}};
+ c.width=w+2*M;c.height=h+2*M;c.className='chispas';c.style.left=r.left-M*P2+'px';c.style.top=r.top-M*P2+'px';c.style.width=c.width*P2+'px';c.style.height=c.height*P2+'px';document.body.appendChild(c);
+ // el contorno, punto por punto, en el sentido del reloj desde arriba al medio
+ const borde=[];for(let x=w>>1;x<w;x++)borde.push([x,0]);for(let y=1;y<h;y++)borde.push([w-1,y]);for(let x=w-2;x>=0;x--)borde.push([x,h-1]);for(let y=h-2;y>=0;y--)borde.push([0,y]);for(let x=1;x<w>>1;x++)borde.push([x,0]);
+ const q=c.getContext('2d'),ini=Date.now(),ch=[],px=(x,y,col,n=1)=>{q.fillStyle=col;q.fillRect(Math.round(x),Math.round(y),n,n)};
+ const chispa=(x,y,v,vida)=>{const a=Math.random()*6.283;ch.push({x,y,vx:Math.cos(a)*v*Math.random(),vy:Math.sin(a)*v*Math.random()-.15,t:vida*(.5+Math.random()*.5),c:['#fff7d1','#ffd95a','#ffab2e','#c79bff'][Math.random()*4|0]})};
+ let fin=0,vivo=true,avance=0;const paso=()=>{if(!vivo)return;const ahora=Date.now();q.clearRect(0,0,c.width,c.height);
+  if(!fin)avance=Math.max(0,Math.min(1,(ahora-ini-350)/650));const n=Math.round(avance*borde.length);
+  if(n&&(!fin||ahora-fin<120)){for(let i=0;i<n;i++){const [x,y]=borde[i];px(x+M-1,y+M-1,'#7a3f12',3)}
+   for(let i=0;i<n;i++){const [x,y]=borde[i];px(x+M,y+M,fin?'#ffffff':(i+(ahora>>6))%7<2?'#fff3ae':'#ffc93c')}
+   if(!fin){const [x,y]=borde[n-1],X=x+M,Y=y+M;px(X-1,Y-1,'#fff7d1',3);px(X-3,Y,'#ffd95a');px(X+3,Y,'#ffd95a');px(X,Y-3,'#ffd95a');px(X,Y+3,'#ffd95a');px(X,Y,'#ffffff');chispa(X,Y,.9,22);chispa(X,Y,.5,16)}}
+  for(let i=ch.length-1;i>=0;i--){const s=ch[i];s.x+=s.vx;s.y+=s.vy;s.vy+=.05;if(--s.t<0){ch.splice(i,1);continue}px(s.x,s.y,s.c,s.t>12?2:1)}
+  if(fin&&!ch.length){quitar();return}requestAnimationFrame(paso)};
+ const quitar=()=>{vivo=false;if(c.remove)c.remove()};paso();
+ return{soltar(){if(!fin)quitar()},estallar(){fin=Date.now();avance=1;for(let i=0;i<borde.length;i+=2){const [x,y]=borde[i];chispa(x+M,y+M,1.3,30)}}}}
+function manten(el,k){let t=0,t0=0,luz=null;const fin=()=>{clearTimeout(t);el.classList.remove('manteniendo');if(luz){luz.soltar();luz=null}const d=t0?Date.now()-t0:0;t0=0;return d};
+ el.addEventListener('pointerdown',e=>{e.preventDefault();fin();if(state!='play')return;t0=Date.now();el.classList.add('manteniendo');luz=chispas(el);t=setTimeout(()=>{if(luz){luz.estallar();luz=null}fin();reiniciarNivel()},1000)});
  el.addEventListener('pointerup',()=>{if(t0&&fin()<350){el.blur();reiniciar(k())}});for(const n of ['pointercancel','pointerleave'])el.addEventListener(n,fin);
  el.addEventListener('click',e=>{if(!e.detail)reiniciar(k())});el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})}
 function reiniciar(k){if(state!='play')return;const d=DESHACER;DESHACER=null;
