@@ -113,8 +113,8 @@ let li=0,lv,N,g,P,state='pause',timer=0,fr=0,shake=0,parts=[];
 let SR=null,FIN=0,COMPLETO=false;// speedrun en curso, tiempo de la corrida terminada y si recién se completó el juego
 let TT=0;try{TT=+localStorage.getItem('generaciones-tiempo')||0}catch(e){}// tiempo jugado dentro de los niveles desde la primera vez o el último borrado
 const K={l:0,r:0,j:0},KP={j:0};let JB=0;// JB: cuadros que se recuerda un salto apretado antes de tocar el piso
-// con las dos barras en 7 la música queda en -25 LUFS y los efectos cerca de -24 (medidos)
-const EF=5;let AC=null,VM=7,VS=7;try{if(localStorage.getItem('generaciones-silencio')=='1')VM=VS=0;// la mezcla cambió: de lo guardado antes solo se respeta el silencio
+// con las dos barras en 7 la música queda en -25 LUFS y los efectos unos 3 dB por debajo
+const EF=3.5;let AC=null,VM=7,VS=7;try{if(localStorage.getItem('generaciones-silencio')=='1')VM=VS=0;// la mezcla cambió: de lo guardado antes solo se respeta el silencio
  for(const [n,poner] of [['musica',v=>VM=v],['sonidos',v=>VS=v]]){const a=localStorage.getItem('generaciones-vol-'+n);if(a!=null)poner(+a);else if(localStorage.getItem('generaciones-'+n)=='0')poner(0)}}catch(e){}
 // los efectos suenan de a uno, para que nunca se sumen: el nuevo corta al que suena, salvo que ese importe más
 let VOZ=null;
@@ -270,7 +270,8 @@ function update(){fr++;if(shake>0)shake--;parts=parts.filter(p=>(p.x+=p.vx,p.y+=
  if(state!='play')return;if(DESHACER&&(K.l||K.r||K.j||fr>=DESHACER.hasta))olvidar();if(mira){mira--;if(!hold&&(K.l||K.r||K.j))mira=0}
  if(hold&&!(K.l||K.r||K.j))hold=false;if(hold)KP.j=JB=0;const dir=hold?0:(K.r?1:0)-(K.l?1:0),jp=JB>0||KP.j;if(KP.j)JB=6;else if(JB)JB--;KP.j=0;
  if(BQ.length){let any=false,desde=N+1;BQ.forEach(b=>{// la mecha es del tiempo de quien la encendió: se frena con él (si murió, sigue)
-  if((b.by==act||E[b.by].dead)&&--b.t<0&&!b.done){b.done=true;any=true;desde=Math.min(desde,b.k);if(b.by==b.k){const e=E[b.k];e.blasts.push([b.x,b.y]);e.harm=true}else E[b.by].away.push({h:b.k,t:'blast',d:[b.x,b.y]});if(tone(70+Math.random()*30,.25,'sawtooth',40,.05,3))ruido(.35,1400,.09,3,1);if(b.k==PL[act].at){shake=6}for(let q=0;q<10;q++)parts.push({x:b.x*T+5,y:b.y*T+5,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:28,c:q%3?'#f2994a':'#f2c94c',s:b.k})}});BQ=BQ.filter(b=>!b.done);if(any){recompute();for(let q=desde;q<=N;q++)FL[q]=Math.max(FL[q]||0,12)}}
+  if((b.by==act||E[b.by].dead)&&--b.t<0&&!b.done){b.done=true;any=true;desde=Math.min(desde,b.k);if(b.by==b.k){const e=E[b.k];e.blasts.push([b.x,b.y]);e.harm=true}else E[b.by].away.push({h:b.k,t:'blast',d:[b.x,b.y]});if(b.y<TOP/T)return;// la pared sigue arriba de lo que se ve: eso se rompe sin ruido ni chispas, una explosión por caja a la vista
+ if(tone(70+Math.random()*30,.25,'sawtooth',40,.05,3))ruido(.35,1400,.09,3,1);if(b.k==PL[act].at){shake=6}for(let q=0;q<10;q++)parts.push({x:b.x*T+5,y:b.y*T+5,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:28,c:q%3?'#f2994a':'#f2c94c',s:b.k})}});BQ=BQ.filter(b=>!b.done);if(any){recompute();for(let q=desde;q<=N;q++)FL[q]=Math.max(FL[q]||0,12)}}
  for(let k=1;k<=N;k++){if(E[k].dead)continue;const me=k==act,p=PL[k];if(!me)continue;g=grids[p.at];
   step(p,me?dir:0,me?jp:0,me?K.j:0);interact(k);if(state!='play')break}
  P=PL[act];g=grids[P.at];
