@@ -709,9 +709,17 @@ function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-
  if(FL[k]>0){cx.fillStyle='rgba(255,246,210,'+(FL[k]/24*.55)+')';cx.fillRect(0,oy,w,h);FL[k]--}
  if(k!=cur){cx.globalCompositeOperation='color';cx.globalAlpha=.7;cx.fillStyle='#a57f4e';cx.fillRect(0,oy,w,h);cx.globalAlpha=1;cx.globalCompositeOperation='multiply';cx.fillStyle='#f6e6c4';cx.fillRect(0,oy,w,h);cx.globalCompositeOperation='source-over';cx.fillStyle='rgba(255,236,196,.08)';cx.fillRect(0,oy,w,h)}
  if(k!=act&&PL[act].at==k&&!E[act].dead){cx.save();cx.translate(-cam,oy-TOP*A);const kg=g;g=grids[k];drawChar(act,k);g=kg;cx.restore()}
- if(N>1&&k==cur){const c='#fff0cf',s='#b58f5c';D(0,oy,w,3,c);D(0,oy,3,h,c);D(w-3,oy,3,h,c);D(0,oy+h-4,w,4,c);D(3,oy+3,w-6,1,s);D(3,oy+3,1,h-7,s);D(w-4,oy+3,1,h-7,s);D(3,oy+h-5,w-6,1,s)}
- else{D(0,oy,w,1,PIE.o);D(0,oy+1,w,2,'rgba(66,54,110,.28)');D(0,oy,1,h,PIE.o);D(1,oy,2,h,'rgba(66,54,110,.28)');D(w-1,oy,1,h,PIE.o)}
+ if(N>1&&k!=cur)saliente(oy,w,h);else hundida(oy,w,h);
  cx.restore()}
+// Las épocas que no se manejan son botones sin apretar (mismo borde de pergamino que los de abajo, con canto); la que se maneja queda hundida
+function saliente(y,w,h){const o='#6a3f2c',b=h-5;// el borde de abajo es fino: los huecos del piso se siguen viendo
+ D(0,y+b,w,3,'#a06c48');D(0,y+b+3,w,1,'#7d5036');D(0,y+h-1,w,1,o);D(0,y+b-1,w,1,o);
+ D(0,y,w,1,o);D(0,y,1,h,o);D(w-1,y,1,h,o);D(1,y+1,w-2,3,'#fff7e4');D(1,y+1,3,b-2,'#fff7e4');D(1,y+b-3,w-2,2,'#eccb9d');D(w-4,y+4,3,b-5,'#eccb9d');
+ D(4,y+4,w-8,1,'#c98d5e');D(4,y+4,1,b-7,'#c98d5e');D(w-5,y+4,1,b-7,'#c98d5e');
+ for(const [x0,sx] of [[0,1],[w-1,-1]])for(const [y0,sy] of [[y,1],[y+h-1,-1]])for(const [i,j] of [[0,0],[1,0],[2,0],[0,1],[0,2],[1,1]])D(x0+sx*i,y0+sy*j,1,1,o)}
+function hundida(y,w,h){D(0,y,w,2,'#2b1f3f');D(0,y,2,h,'#2b1f3f');
+ [.68,.52,.38,.26,.16,.08].forEach((a,i)=>{const c='rgba(36,22,70,'+a+')';D(2,y+2+i*2,w-2,2,c);D(2+i*2,y+14,2,h-14,c)});
+ D(2,y+h-2,w-2,2,'#fff7e4');D(w-2,y+2,2,h-2,'#fff7e4')}
 function draw(){if(fr%2==0)drawSky();if(document.body.classList.contains&&document.body.classList.contains('menu')===true)return;const w=LW*A,h=LH*A,z=fino(),kz=z>1?z:KZ;if(ART.width!=w*z||ART.height!=h*z){ART.width=w*z;ART.height=h*z}if(cv.width!=w*kz||cv.height!=h*kz){cv.width=w*kz;cv.height=h*kz}
  {const ver=mira>25&&mira<90,tg=Math.max(0,Math.min(320-LW,(ver?miraX:P.x+3)-LW/2));camX+=(tg-camX)*.12;if(!mira&&tg>0&&tg<320-LW)camX=Math.round((camX-P.x)*A)/A+P.x;else camX=Math.round(camX*A)/A}
  avivar();const main=cx;cx=ax;cx.setTransform(z,0,0,z,0,0);cx.imageSmoothingEnabled=false;cx.clearRect(0,0,w,h);
