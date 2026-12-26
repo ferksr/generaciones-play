@@ -516,7 +516,9 @@ const coronilla=gi=>SPR.coronas[gi];
 function alzaDe(m,n){const p=PL[m];let t=0;for(let f=1;f<=N;f++){const q=PL[f];if(f==m||E[f].dead||q.at!=p.at)continue;const d=q.y-p.y-p.h,R=frozenC(f)?14:1,o=Math.min(p.x+p.w,q.x+q.w)-Math.max(p.x,q.x);if(d<-1||d>=R||o<=0)continue;t=Math.max(t,(coronilla(N-f)+(n<3?alzaDe(f,n+1):0))*Math.min(1,1-d/R)*Math.min(1,o/2))}
  for(let c=0;c<2;c++){const tx=Math.floor((p.x+(c?p.w-.01:0))/T),ty=Math.floor((p.y+p.h+1)/T);for(let y=ty;y<ty+2;y++)if(tile(tx,y)=='H'&&tile(tx,y-1)!='H'){const d=y*T-p.y-p.h,o=Math.min(p.x+p.w,tx*T+8)-Math.max(p.x,tx*T+2);if(d>=-1&&d<14&&o>0)t=Math.max(t,Math.max(0,coronilla(N-heroe(SG))-12)*Math.min(1,1-d/14)*Math.min(1,o/2))}}return t}
 // en la escalera el cuadro sale de la altura, no del tiempo: así manos y pies quedan quietos sobre los travesaños. Lo que lleva va a la espalda
-function trepando(p,p0,e,m){const h=(((1-Math.round((p0.y+8)*A)+1+TOP*A)%18)+18)%18,c=Math.floor((p0.x+3)/T)*T+2-p0.x;p0.des=(p0.des||0)+((Math.abs(p0.vx)<.35?c:0)-(p0.des||0))*.35;
+// la escalera de la que se agarra: puede tocarla solo con un borde, y entonces el dibujo se corre hasta ella
+function columnaL(p){const fila=[p.y+4,p.y+.5,p.y+p.h-.5].map(y=>Math.floor(y/T));for(const x of [p.x+3,p.x+1,p.x+5]){const c=Math.floor(x/T);if(fila.some(f=>tile(c,f)=='L'))return c}return Math.floor((p.x+3)/T)}
+function trepando(p,p0,e,m){const h=(((1-Math.round((p0.y+8)*A)+1+TOP*A)%18)+18)%18,c=columnaL(p0)*T+2-p0.x;p0.des=(p0.des||0)+((Math.abs(p0.vx)<.35?c:0)-(p0.des||0))*.35;
  const dib=SPR.trepa.includes(p.gi);// trepar dibujado: un cuadro cada 12 de altura (unos 180 ms subiendo)
  p.tr={n:dib?((Math.floor(-p0.y/12)%4)+4)%4:h>>1};p.y=p0.y+(dib?0:(h&1)/A);p.x=p0.x+p0.des;p.cg=0;const x=Math.round((p.x+3)*A),y=Math.round(p.y*A),d=p.fc>0,pon2=(n,dx,w,dy,f)=>pon(n,d?x+dx:x-dx-w,y+dy,f);
  if(e.planks)for(let i=Math.ceil(e.planks/4)-1;i>=0;i--)pon2('carga',-21+i*2,22,1-i*4,!d);if(e.bomb)pon2('bomba',-24,20,-4,d);if(hasKey(m))pon2('mano',-26,24,4,!d);drawHero(p,1,m!=act?'quieto':'')}
