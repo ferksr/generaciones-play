@@ -503,6 +503,13 @@ function sep(Y){cx.drawImage(barra(),0,Y*A)}
 // lo que lleva en brazos va contra el pecho, con una mano por delante
 function manoDe(p,dx,fila){const x=Math.round((p.x+3)*A)+(p.fc>0?dx:-dx-3),y=Math.round(p.y*A)-19+fila;D(x-1,y-1,5,4,PIEL.ox);D(x,y,3,2,PIEL.s);D(x+(p.fc>0?2:0),y+1,1,1,PIEL.S)}
 function heldDraw(p,e){if(!e.planks)return;const bx=Math.round((p.x+3)*A)+(p.fc>0?-6:-16),n=Math.ceil(e.planks/4);for(let s=n-1;s>=0;s--)pon('carga',bx+(p.fc>0?s:-s)*4,Math.round(p.y*A)+1-s*3);manoDe(p,-3,25)}
+// al festejar suelta lo que llevaba: salta de la mano, cae a sus pies y se desvanece. Solo se dibuja: no queda para nadie
+function suelta(p,e,m,t){const u=Math.max(0,Math.min(1,(t-6)/18)),a=1-Math.max(0,Math.min(1,(t-36)/24));if(!a)return;
+ const mx=Math.round((p.x+3)*A),my=Math.round(p.y*A),pie=Math.round((p.y+8)*A),d=p.fc>0?1:-1,cae=(n,x,y,alto)=>pon(n,x+d*9*u,y+(pie-alto-y)*u*u-Math.sin(u*Math.PI)*8,d<0);
+ cx.globalAlpha=a;
+ if(e.planks)for(let s=Math.ceil(e.planks/4)-1;s>=0;s--)cae('tablas',mx+(d>0?-6:-26)+d*s*3,my+1-s*3,20+s*5);
+ if(hasKey(m)){const n=Math.min(4,(e.nk||0)+(!e.used&&(e.key||e.vkey)?1:0));for(let q=0;q<Math.max(1,n);q++)cae('llave',(d>0?mx+9:mx-19)+d*q*4,my-q*6,17)}
+ if(e.bomb)cae('bomba',d>0?mx+1:mx-21,my-9,20);cx.globalAlpha=1}
 // quien muere: golpe, retroceso, pierde pie, cae en diagonal, toca el suelo, rebota y queda tendido. Después sube la lápida y el cuerpo se desvanece
 const CAIDO=[];
 // MUERE: hasta qué cuadro del juego (60 por segundo) se ve cada dibujo de la muerte; el último se queda. LAP0 y LAP1: cuando sube la lápida
@@ -540,7 +547,7 @@ function drawChar(m,k){sepia(m,(PL[m].x+3)*A,PL[m].y*A,()=>figura(m,k))}
 // festejo, una sola vez: se prepara, salta con el puño en alto (el salto viene en el dibujo), cae y queda quieto sonriendo
 function festejo(t){return t<7?25:t<19?26:t<27?27:28}
 function figura(m,k){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x+3)/T),Math.floor((p0.y+p0.h+1)/T))=='T'?2:0;if(p0.wa&&p0.gr)p0.lt=fr;p0.wa=!p0.gr&&(p0.wa||p0.vy<-.3||p0.vy>.8);const al=ALZA[m]=(ALZA[m]||0)+(alzaDe(m,0)-(ALZA[m]||0))*.4;const p={...p0,y:p0.y+sk-Math.round(al)/A,gi:N-m,cg:e.planks>0?1:e.bomb?3:hasKey(m)?2:0,fe:0};if(state=='win'&&m==act&&(p0.gr||p0.fs!=null)){p0.fs=p0.fs??timer;p.fe=festejo(timer-p0.fs)}// si agarró la estrella en el aire, festeja al tocar el piso
- if(p0.cl&&!p0.gr&&!p.fe){trepando(p,p0,e,m);return}p0.des=0;drawHero(p,1,m!=act?'quieto':'');heldDraw(p,e);
+ if(p0.cl&&!p0.gr&&!p.fe){trepando(p,p0,e,m);return}p0.des=0;drawHero(p,1,m!=act?'quieto':'');if(p.fe){suelta(p,e,m,timer-p0.fs);return}heldDraw(p,e);
  const mx=Math.round((p.x+3)*A),my=Math.round(p.y*A);
  if(hasKey(m)){const n=Math.min(4,(e.nk||0)+(!e.used&&(e.key||e.vkey)?1:0));for(let q=0;q<Math.max(1,n);q++)pon('mano',p.fc>0?mx+5:mx-24,my-q*6,p.fc<0)}
  if(e.bomb){const x=p.fc>0?mx+1:mx-21;pon('bomba',x,my-9,p.fc<0);manoDe(p,1,22);const hx=p.fc>0?x+15:x+4;D(hx,my-5-((fr>>2)&1),2,2,(fr>>2)&1?'#ffb52e':'#ff7a3a');D(hx+((fr>>3)%3)-1,my-8,1,1,'#fff3ae')}}
