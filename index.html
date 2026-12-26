@@ -64,10 +64,10 @@ body{background:none}
 @media (orientation:portrait) and (max-height:700px){#ov{gap:8px;padding:8px}.cartel{width:250px}#go{font-size:22px;padding:2px 22px}#grid{padding:16px 14px 20px;gap:4px}#grid button{height:35px}}
 .rb.pulse,#ba.pulse{filter:drop-shadow(0 0 4px #fff3ae) drop-shadow(0 0 2px #f5b52a)}
 #grid button{outline:0;height:42px;padding:0;border-radius:0;color:#573187;font:21px Fell,serif!important}#grid button b{position:relative}
-#grid button.lock::after{content:'';width:18px;height:24px;background:var(--candado) center/100% no-repeat;image-rendering:pixelated}
+#grid button.lock::after{content:'';image-rendering:pixelated}
 #grid button.lock{color:#5f5572}
 #grid button .st{display:none}
-#grid button .st.on{display:block;right:-6px;top:-8px;width:14px;height:14px;clip-path:none;background:var(--estrella) center/100% no-repeat;image-rendering:pixelated}
+#grid button .st.on{display:block;right:-6px;top:-8px;width:14px;height:14px;clip-path:none;image-rendering:pixelated}
 </style>
 </head>
 <body>
@@ -709,7 +709,9 @@ function perga(t){const n=26,p=PX(n,n),C=t=='on'?{f:'#f0d2a4',l:'#f7dfb6',s:'#d9
  // muescas del borde
  if(t!='vio')for(const [x,y] of [[11,0],[12,0],[16,n-1],[17,n-1]]){p.s(x,y,0);p.s(x,y?y-1:1,o)}return p.cv().toDataURL?p.cv().toDataURL():''}
 (function vestir(){try{const st=document.createElement('style');const B=(s,t,w)=>s+'{border-style:solid;border-width:'+w+'px;border-image:url('+perga(t)+') 7 fill / '+w+'px stretch;background:none;box-shadow:none;image-rendering:pixelated}';
- st.textContent=B('.btn',0,14)+B('.btn.on','on',14)+B('.top',0,10.5)+B('#rs .rb',0,7)+B('#op',0,14)+B('#grid button',0,10.5)+B('#grid button.done','hecho',10.5)+B('#grid button.lock','no',10.5)+B('#go,#eb','vio',14);document.head.appendChild(st);for(const n of ['estrella','candado'])document.documentElement.style.setProperty('--'+n,'url('+obj(n).im.toDataURL()+')');
+ st.textContent=B('.btn',0,14)+B('.btn.on','on',14)+B('.top',0,10.5)+B('#rs .rb',0,7)+B('#op',0,14)+B('#grid button',0,10.5)+B('#grid button.done','hecho',10.5)+B('#grid button.lock','no',10.5)+B('#go,#eb','vio',14);document.head.appendChild(st);// estrella y candado salen de la hoja de sprites (1024 x 259)
+const icono=(sel,n,w)=>{const c=SPR.cosas[n],k=w/c[2];return sel+'{width:'+w+'px;height:'+c[3]*k+'px;background:url(sprites/cosas.png?v='+SPR.v+') '+(-c[0]*k)+'px '+(-c[1]*k)+'px/'+1024*k+'px '+259*k+'px no-repeat}'};
+st.textContent+=icono('#grid button .st.on','estrella',14)+icono('#grid button.lock::after','candado',18);
 }catch(e){}})();
 // ===== FIN ARTE =====
 // ancho visible: de 16 a 32 casilleros. Se acerca todo lo que el alto permita; si sobra ancho, se ve más del nivel
