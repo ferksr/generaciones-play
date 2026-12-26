@@ -587,7 +587,31 @@ function heroFrame(b,tint){if(b.caida)return b.caida;if(b.fe)return b.fe;if(b.tr
  if(b.lt!=null&&fr-b.lt<6&&tint!='quieto')return 15;
  if(Math.abs(b.vx)>.2)return 4+Math.floor(t/75)%8;
  const m=t%1300;return m<480?0:m<800?1:m<920?2:3}
-function drawHero(b,a,tint){const im=hoja(Math.max(0,Math.min(3,b.gi||0)),tint=='piedra'?tint:'',b.cg),f=heroFrame(b,tint),x=Math.round((b.x+3)*A)-20,y=Math.round((b.y+8)*A)-PIE_Y-2+(tint=='piedra'?0:1);
+// --- Personajes desde hojas dibujadas (sprites sobre magenta) ---
+// Por personaje (0 a 3): {hojas:[{src:'sprites/x.png',cols:4,rows:2,cuadros:[4,5,6,7,8,9,10,11]}],carga:[...]}. La primera hoja fija la escala.
+// cuadros dice qué cuadro del juego es cada celda: 0-3 quieto, 4-11 caminar, 12-15 salto, 16-23 escalera, 25-29 festejo, 30-37 muerte.
+// Un personaje se usa solo cuando tiene todos: nunca se mezclan cuadros dibujados a mano y por código. carga = brazos adelante, para lo que lleva
+const GEM={},ALTO=96,HDX=3,NEC=[...Array(38).keys()].filter(f=>f!=24),DIB={};
+function celdas(img,cols,rows){const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const q=c.getContext('2d');q.drawImage(img,0,0);const D0=q.getImageData(0,0,c.width,c.height).data,W0=c.width,cw=W0/cols,ch=c.height/rows,out=[];
+ // magenta afuera; en el borde se le saca el tinte
+ for(let i=0;i<D0.length;i+=4){const m=Math.min(D0[i],D0[i+2])-D0[i+1];if(m>100)D0[i+3]=0;else if(m>40){D0[i]-=m-40;D0[i+2]-=m-40}}
+ for(let n=0;n<cols*rows;n++){const x0=Math.round(n%cols*cw),x1=Math.round((n%cols+1)*cw),y0=Math.round(Math.floor(n/cols)*ch),y1=Math.round((Math.floor(n/cols)+1)*ch);let l=x1,r=x0,t=y1,b=y0;
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(D0[(y*W0+x)*4+3]){if(x<l)l=x;if(x>r)r=x;if(y<t)t=y;if(y>b)b=y}
+  if(r<l){out.push(null);continue}let sx=0,k=0;for(let y=t;y<t+(b-t)*.3;y++)for(let x=l;x<=r;x++)if(D0[(y*W0+x)*4+3]){sx+=x;k++}
+  out.push({D0,W0,l,r,t,b,cx:k?sx/k:(l+r)/2})}
+ return out}
+// reduce promediando áreas, con los pies en la línea del piso y la cabeza al centro
+function reducir(o,e){const w=FW*HDX,h=FH*HDX,c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d'),im=q.createImageData(w,h),base=(PIE_Y+1)*HDX;
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const xa=o.cx+(i-w/2)*e,ya=o.b+1+(j-base)*e;let R=0,G=0,B=0,a=0,n=0;for(let y=Math.floor(ya);y<ya+e;y++)for(let x=Math.floor(xa);x<xa+e;x++){n++;if(x<o.l||x>o.r||y<o.t||y>o.b)continue;const p=(y*o.W0+x)*4;if(!o.D0[p+3])continue;R+=o.D0[p];G+=o.D0[p+1];B+=o.D0[p+2];a++}
+  if(a>n/2){const p=(j*w+i)*4;im.data[p]=R/a;im.data[p+1]=G/a;im.data[p+2]=B/a;im.data[p+3]=255}}
+ q.putImageData(im,0,0);return c}
+function registrar(gi,hojas,carga){let e=0;const D={base:[],carga:[]};for(const [lista,dest] of [[hojas,D.base],[carga||[],D.carga]])for(const H of lista){const cs=celdas(H.img,H.cols,H.rows);if(!e){const al=cs.filter(Boolean).map(o=>o.b-o.t+1).sort((a,b)=>a-b);e=al[al.length>>1]/ALTO}H.cuadros.forEach((f,i)=>{if(cs[i])dest[f]=reducir(cs[i],e)})}
+ D.listo=NEC.every(f=>D.base[f]);DIB[gi]=D;return D}
+const fino=()=>Object.values(DIB).some(d=>d.listo)?HDX:1;
+if(typeof Image=='function')for(const gi in GEM){const G0=GEM[gi],todas=[...G0.hojas,...(G0.carga||[])];Promise.all(todas.map(H=>new Promise((ok,no)=>{H.img=new Image();H.img.onload=ok;H.img.onerror=no;H.img.src=H.src}))).then(()=>registrar(gi,G0.hojas,G0.carga)).catch(()=>{})}
+function drawHero(b,a,tint){const gi=Math.max(0,Math.min(3,b.gi||0)),f=heroFrame(b,tint),x=Math.round((b.x+3)*A)-20,y=Math.round((b.y+8)*A)-PIE_Y-2+(tint=='piedra'?0:1),D=DIB[gi];
+ if(D&&D.listo&&tint!='piedra'){const c=b.cg&&D.carga[f]||D.base[f];cx.save();if((b.fc||1)<0){cx.translate(x+FW,y);cx.scale(-1,1)}else cx.translate(x,y);cx.drawImage(c,0,0,FW,FH);cx.restore();return}
+ const im=hoja(gi,tint=='piedra'?tint:'',b.cg);
  if((b.fc||1)<0){cx.save();cx.translate(x+FW,y);cx.scale(-1,1);cx.drawImage(im,f*FW,0,FW,FH,0,0,FW,FH);cx.restore()}else cx.drawImage(im,f*FW,0,FW,FH,x,y,FW,FH)}
 // objeto que ya tomó otra época: contorno de puntos, el mismo código que la estrella ajena
 const CONT={};function contorno(n,x,y){const o=obj(n);if(!CONT[n]){const w=o.im.width,h=o.im.height,d=o.im.getContext('2d').getImageData(0,0,w,h).data,c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d'),a=(i,j)=>i>=0&&j>=0&&i<w&&j<h&&d[(j*w+i)*4+3]>200;q.fillStyle='#4a3a35';for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(a(i,j)&&(!a(i-1,j)||!a(i+1,j)||!a(i,j-1)||!a(i,j+1))&&(i+j*2)%4<2)q.fillRect(i,j,1,1);CONT[n]=c}cx.drawImage(CONT[n],Math.round(x)+o.dx,Math.round(y)+o.dx)}
@@ -643,10 +667,10 @@ function trepando(p,p0,e,m){const h=(((1-Math.round((p0.y+8)*A)+1+TOP*A)%18)+18)
 // Solo el personaje que se maneja va a todo color. Los de otras generaciones, con lo que llevan, van en sepia en cualquier franja: conservan el contorno y un resto de su color
 const VIVO=[],SEP=[0,1].map(()=>{const c=document.createElement('canvas');c.width=c.height=150;return c.getContext('2d')});
 function avivar(){for(let m=1;m<=N;m++){const v=m==act||(state=='win'&&timer>=Math.abs(PL[m].at-act)*12)?1:0,d=v-(VIVO[m]??v);VIVO[m]=Math.abs(d)<.04?v:v-d*.86}}
-function sepia(m,X,Y,f){const t=VIVO[m]??1;if(t>=1){f();return}const main=cx,[a,b]=SEP,x=Math.round(X)-75,y=Math.round(Y)-95;for(const c of SEP){c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.imageSmoothingEnabled=false;c.clearRect(0,0,150,150)}
- a.setTransform(1,0,0,1,-x,-y);cx=a;f();cx=main;a.setTransform(1,0,0,1,0,0);b.drawImage(a.canvas,0,0);
- b.globalCompositeOperation='color';b.globalAlpha=.76*(1-t);b.fillStyle='#a98a62';b.fillRect(0,0,150,150);b.globalCompositeOperation='source-over';b.globalAlpha=.1*(1-t);b.fillStyle='#f3dfb8';b.fillRect(0,0,150,150);
- b.globalCompositeOperation='destination-in';b.globalAlpha=1;b.drawImage(a.canvas,0,0);main.drawImage(b.canvas,x,y)}
+function sepia(m,X,Y,f){const t=VIVO[m]??1;if(t>=1){f();return}const main=cx,[a,b]=SEP,x=Math.round(X)-75,y=Math.round(Y)-95,z=fino(),Z=150*z;for(const c of SEP){if(c.canvas.width!=Z){c.canvas.width=c.canvas.height=Z}c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.imageSmoothingEnabled=false;c.clearRect(0,0,Z,Z)}
+ a.setTransform(z,0,0,z,-x*z,-y*z);cx=a;f();cx=main;a.setTransform(1,0,0,1,0,0);b.drawImage(a.canvas,0,0);
+ b.globalCompositeOperation='color';b.globalAlpha=.76*(1-t);b.fillStyle='#a98a62';b.fillRect(0,0,Z,Z);b.globalCompositeOperation='source-over';b.globalAlpha=.1*(1-t);b.fillStyle='#f3dfb8';b.fillRect(0,0,Z,Z);
+ b.globalCompositeOperation='destination-in';b.globalAlpha=1;b.drawImage(a.canvas,0,0);main.drawImage(b.canvas,x,y,150,150)}
 function drawChar(m,k){sepia(m,(PL[m].x+3)*A,PL[m].y*A,()=>figura(m,k))}
 // festejo, una sola vez: se agacha, salta con el puño en alto, cae y queda quieto sonriendo
 function festejo(t){return t<6?25:t<10?26:t<25?27:t<31?28:29}
@@ -679,14 +703,14 @@ function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-
  if(N>1&&k==cur){const c='#fff0cf',s='#b58f5c';D(0,oy,w,3,c);D(0,oy,3,h,c);D(w-3,oy,3,h,c);D(0,oy+h-4,w,4,c);D(3,oy+3,w-6,1,s);D(3,oy+3,1,h-7,s);D(w-4,oy+3,1,h-7,s);D(3,oy+h-5,w-6,1,s)}
  else{D(0,oy,w,1,PIE.o);D(0,oy+1,w,2,'rgba(66,54,110,.28)');D(0,oy,1,h,PIE.o);D(1,oy,2,h,'rgba(66,54,110,.28)');D(w-1,oy,1,h,PIE.o)}
  cx.restore()}
-function draw(){if(fr%2==0)drawSky();if(document.body.classList.contains&&document.body.classList.contains('menu')===true)return;const w=LW*A,h=LH*A;if(ART.width!=w||ART.height!=h){ART.width=w;ART.height=h}if(cv.width!=w*KZ||cv.height!=h*KZ){cv.width=w*KZ;cv.height=h*KZ}
+function draw(){if(fr%2==0)drawSky();if(document.body.classList.contains&&document.body.classList.contains('menu')===true)return;const w=LW*A,h=LH*A,z=fino(),kz=z>1?z:KZ;if(ART.width!=w*z||ART.height!=h*z){ART.width=w*z;ART.height=h*z}if(cv.width!=w*kz||cv.height!=h*kz){cv.width=w*kz;cv.height=h*kz}
  {const ver=mira>25&&mira<90,tg=Math.max(0,Math.min(320-LW,(ver?miraX:P.x+3)-LW/2));camX+=(tg-camX)*.12;if(!mira&&tg>0&&tg<320-LW)camX=Math.round((camX-P.x)*A)/A+P.x;else camX=Math.round(camX*A)/A}
- avivar();const main=cx;cx=ax;cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;cx.clearRect(0,0,w,h);
+ avivar();const main=cx;cx=ax;cx.setTransform(z,0,0,z,0,0);cx.imageSmoothingEnabled=false;cx.clearRect(0,0,w,h);
  for(let k=1;k<=N;k++)strip(k);for(let k=1;k<N;k++)sep(SY(k)+BH-.5);
  {const b=LV[li].r,cam=Math.round(camX*A);for(let x=0;x<W;x++)if(b[8][x]=='L'&&b[17][x]=='L'){const X=x*AT-cam;if(X<-20||X>w)continue;for(let k=1;k<N;k++){const Y=(SY(k)+BH)*A-3,L=GAP*A+6;D(X,Y,AT,L,'#2f2a38');for(let y=Y;y<Y+L+5;y++)escalera((x,w,c)=>D(X+x,y,w,1,c),y)}}}
  // quien trepa va siempre delante de la escalera y del piso; los demás, solo donde los taparía el piso entre épocas
  for(let m=1;m<=N;m++){const p=PL[m],k=p.at;if(E[m].dead||!p.cl)continue;const kg=g;g=grids[k];cx.save();if(m!=act){cx.beginPath();for(let q=1;q<N;q++)cx.rect(0,(SY(q)+BH)*A-1,w,GAP*A+2);cx.clip()}cx.translate(-Math.round(camX*A),(SY(k)-TOP)*A);drawChar(m,k);cx.restore();g=kg}
- cx=main;cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;cx.drawImage(ART,0,0,w*KZ,h*KZ)}
+ cx=main;cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;cx.drawImage(ART,0,0,w*kz,h*kz)}
 // --- Escena de afuera (detrás del juego y del menú), marco de piedra y pergaminos ---
 const sky=document.getElementById('sky'),sx=sky.getContext('2d');
 const PCER={o:'#625d86',d:'#767197',m:'#8d88a9',b:'#a59fb9',l:'#beb6c7',h:'#e4d8d4'},HCER=['#b9d065','#86b552','#4f9358','#2f6c62'],HOSC=['#8fc95a','#4f9f58','#2c7560','#205a63'];
@@ -815,7 +839,7 @@ buscarVersion();document.addEventListener('visibilitychange',()=>{if(!document.h
 let last=performance.now(),acc=0;
 function loop(t){const dt=Math.min(100,t-last);if(SR&&(state=='play'||state=='win')&&!document.hidden){const s0=Math.floor(SR.t/1000);SR.t+=dt;if(Math.floor(SR.t/1000)!=s0)titulo()}acc+=dt;last=t;while(acc>=1000/60){update();acc-=1000/60}draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.__P={LV,load,resetEra,setAct,recompute,hasKey,update,K,KP,get E(){return E},get PL(){return PL},get act(){return act},get state(){return state},get P(){return P},get g(){return g}};
+window.__P={registrar,LV,load,resetEra,setAct,recompute,hasKey,update,K,KP,get E(){return E},get PL(){return PL},get act(){return act},get state(){return state},get P(){return P},get g(){return g}};
 }
 </script>
 </body>
