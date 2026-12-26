@@ -7,6 +7,8 @@
 <meta name="claude:search" content="Generaciones es un juego de plataformas en pixel art para celular sobre las épocas de una familia. Cada época es una franja y se puede jugar cualquiera en cualquier momento; lo que se hace en una época antigua cambia al instante las siguientes: árboles que crecen con los años, puentes, tumbas, llaves heredadas y estatuas que cuentan la historia a su manera. Se gana juntando todas las estrellas. Con botones táctiles o teclado.">
 <style>
 @font-face{font-family:Fell;src:url(fuente/IMFellEnglishSC.ttf) format('truetype');font-display:swap}
+/* los números usan cifras alineadas: las de IM Fell suben y bajan y quedaban descentradas */
+@font-face{font-family:Fell;src:url(fuente/LibreCaslonText.ttf);unicode-range:U+0030-0039;font-display:swap}
 :root{--bg:#eceef3;--ink:#3b3f4c}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;background:linear-gradient(#a9bdf2 0%,#cfc6f0 45%,#f6e6dc 100%) fixed;color:var(--ink);font-family:Fell,serif;overflow:hidden;touch-action:none}
@@ -61,7 +63,8 @@ body{background:none}
 @media (orientation:portrait) and (max-height:860px){#ov{gap:8px}#grid{gap:4px}#grid button{height:35px}}
 @media (orientation:portrait) and (max-height:700px){#ov{gap:8px;padding:8px}.cartel{width:250px}#go{font-size:22px;padding:2px 22px}#grid{padding:16px 14px 20px;gap:4px}#grid button{height:35px}}
 .rb.pulse,#ba.pulse{filter:drop-shadow(0 0 4px #fff3ae) drop-shadow(0 0 2px #f5b52a)}
-#grid button{outline:0;height:42px;padding:0;border-radius:0;color:#573187;font:21px Fell,serif!important}#grid button b{position:relative;top:2px}
+#grid button{outline:0;height:42px;padding:0;border-radius:0;color:#573187;font:21px Fell,serif!important}#grid button b{position:relative}
+#grid button.lock::after{content:'';width:18px;height:24px;background:var(--candado) center/100% no-repeat;image-rendering:pixelated}
 #grid button.lock{color:#5f5572}
 #grid button .st{display:none}
 #grid button .st.on{display:block;right:-6px;top:-8px;width:14px;height:14px;clip-path:none;background:var(--estrella) center/100% no-repeat;image-rendering:pixelated}
@@ -102,6 +105,7 @@ const cv=document.getElementById('c');let cx=cv.getContext('2d');
 let prog={};// progreso por id de nivel, para poder reordenarlos; 'herencia2' es el guardado viejo por posición
 try{const n=localStorage.getItem('generaciones'),v=localStorage.getItem('herencia2');if(n)prog=JSON.parse(n);else if(v){const o=JSON.parse(v);for(const i in o)prog[+i+1]=1}}catch(e){}
 const ganado=i=>!!prog[LV[i].id];
+const PROBAR=typeof location=='object'&&/[?&]probar\b/.test(location.search);// para probar cualquier nivel: abre todos y no guarda nada
 let li=0,lv,N,g,P,state='pause',timer=0,fr=0,shake=0,parts=[];
 let SR=null,FIN=0;// speedrun en curso y tiempo de la última corrida terminada
 const K={l:0,r:0,j:0},KP={j:0};let JB=0;// JB: cuadros que se recuerda un salto apretado antes de tocar el piso
@@ -262,7 +266,7 @@ function update(){fr++;if(shake>0)shake--;parts=parts.filter(p=>(p.x+=p.vx,p.y+=
  for(let k=1;k<=N;k++){if(E[k].dead)continue;const me=k==act,p=PL[k];if(!me)continue;g=grids[p.at];
   step(p,me?dir:0,me?jp:0,me?K.j:0);interact(k);if(state!='play')break}
  P=PL[act];g=grids[P.at];
- if(state=='play'&&starsAll()){state='win';timer=0;KP.j=0;prog[lv.id]=1;if(LV.some(l=>l.h==lv.id))try{localStorage.setItem('generaciones-historia-'+lv.id,JSON.stringify(historia()))}catch(e){}marcar();try{localStorage.setItem('generaciones',JSON.stringify(prog))}catch(e){}for(let q=1;q<=N;q++){PL[q].vx=0;PL[q].cl=0}[523,659,784,1046,1318].forEach((f,q)=>setTimeout(()=>tone(f,.3,'triangle',0,.05,4),q*110))}}
+ if(state=='play'&&starsAll()){state='win';timer=0;KP.j=0;prog[lv.id]=1;if(!PROBAR&&LV.some(l=>l.h==lv.id))try{localStorage.setItem('generaciones-historia-'+lv.id,JSON.stringify(historia()))}catch(e){}marcar();if(!PROBAR)try{localStorage.setItem('generaciones',JSON.stringify(prog))}catch(e){}for(let q=1;q<=N;q++){PL[q].vx=0;PL[q].cl=0}[523,659,784,1046,1318].forEach((f,q)=>setTimeout(()=>tone(f,.3,'triangle',0,.05,4),q*110))}}
 // ===== ARTE =====
 // Todo el pixel art se genera en código. 1 unidad del juego = 2 píxeles de arte (A). Las capas quietas se guardan en canvas y se redibujan solo si cambia la grilla.
 const A=2,AT=T*A;
@@ -705,7 +709,7 @@ function perga(t){const n=26,p=PX(n,n),C=t=='on'?{f:'#f0d2a4',l:'#f7dfb6',s:'#d9
  // muescas del borde
  if(t!='vio')for(const [x,y] of [[11,0],[12,0],[16,n-1],[17,n-1]]){p.s(x,y,0);p.s(x,y?y-1:1,o)}return p.cv().toDataURL?p.cv().toDataURL():''}
 (function vestir(){try{const st=document.createElement('style');const B=(s,t,w)=>s+'{border-style:solid;border-width:'+w+'px;border-image:url('+perga(t)+') 7 fill / '+w+'px stretch;background:none;box-shadow:none;image-rendering:pixelated}';
- st.textContent=B('.btn',0,14)+B('.btn.on','on',14)+B('.top',0,10.5)+B('#rs .rb',0,7)+B('#op',0,14)+B('#grid button',0,10.5)+B('#grid button.done','hecho',10.5)+B('#grid button.lock','no',10.5)+B('#go,#eb','vio',14);document.head.appendChild(st);document.documentElement.style.setProperty('--estrella','url('+obj('estrella').im.toDataURL()+')');
+ st.textContent=B('.btn',0,14)+B('.btn.on','on',14)+B('.top',0,10.5)+B('#rs .rb',0,7)+B('#op',0,14)+B('#grid button',0,10.5)+B('#grid button.done','hecho',10.5)+B('#grid button.lock','no',10.5)+B('#go,#eb','vio',14);document.head.appendChild(st);for(const n of ['estrella','candado'])document.documentElement.style.setProperty('--'+n,'url('+obj(n).im.toDataURL()+')');
 }catch(e){}})();
 // ===== FIN ARTE =====
 // ancho visible: de 16 a 32 casilleros. Se acerca todo lo que el alto permita; si sobra ancho, se ve más del nivel
@@ -735,7 +739,8 @@ function ultimo(){let u=-1;LV.forEach((l,i)=>{if(ganado(i))u=i});return u}
 function nextLv(){const u=ultimo()+1;return u<LV.length?u:Math.max(0,LV.findIndex((l,i)=>!ganado(i)))}
 function showEnd(){document.body.classList.add('menu');document.getElementById('et').textContent=FIN?reloj(FIN):'';FIN=0;document.getElementById('estr').innerHTML=LV.map(()=>ico('star',3)).join('');const ec=document.getElementById('ecv'),keep=cx;ec.width=300;ec.height=108;cx=ec.getContext('2d');cx.imageSmoothingEnabled=false;{const p=PX(300,108);isla(p,10,80,280,26,PIE,PAS.slice(1),5);cx.drawImage(p.cv(),0,0)}for(let i=0;i<4;i++)drawHero({x:27+i*30,y:31.5,vx:0,vy:0,gr:1,fc:1,fe:29,gi:3-i},1,'');cx=keep;document.getElementById('end').classList.remove('hid')}
 document.getElementById('eb').addEventListener('click',()=>{document.getElementById('end').classList.add('hid');showMenu()});
-let started=false;function showMenu(){soltar();if(SR)guardar('generaciones-speedrun',SR);opciones(false);document.getElementById('end').classList.add('hid');if(state=='win'||state=='end'){started=false;state='pause'}const nx=ultimo()+3;grid.innerHTML=LV.map((l,i)=>{const lk=i>nx;return '<button class="'+(ganado(i)?'done':lk?'lock':'')+'" data-i="'+i+'" '+(lk?'disabled ':'')+'aria-label="Nivel '+(i+1)+(ganado(i)?', con estrella':'')+'"><b>'+(i+1)+'</b><i class="st'+(ganado(i)?' on':'')+'"></i></button>'}).join('');ov.classList.remove('hid');document.body.classList.add('menu');document.getElementById('go').textContent=started?'Seguir':'Jugar';if(state=='play')state='pause'}
+let started=false;function showMenu(){soltar();if(SR)guardar('generaciones-speedrun',SR);opciones(false);document.getElementById('end').classList.add('hid');if(state=='win'||state=='end'){started=false;state='pause'}const nx=PROBAR?LV.length:ultimo()+3;// se ven los ganados, los 3 que siguen y un candado: nunca cuántos niveles hay
+ grid.innerHTML=LV.slice(0,nx+2).map((l,i)=>{const lk=i>nx;return '<button class="'+(ganado(i)?'done':lk?'lock':'')+'" data-i="'+i+'" '+(lk?'disabled aria-label="Nivel bloqueado">':'aria-label="Nivel '+(i+1)+(ganado(i)?', con estrella':'')+'"><b>'+(i+1)+'</b><i class="st'+(ganado(i)?' on':'')+'"></i>')+'</button>'}).join('');ov.classList.remove('hid');document.body.classList.add('menu');document.getElementById('go').textContent=started?'Seguir':'Jugar';if(state=='play')state='pause'}
 grid.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SR=null;started=true;ov.classList.add('hid');document.body.classList.remove('menu');load(+b.dataset.i)});
 document.getElementById('go').addEventListener('click',()=>{ov.classList.add('hid');document.body.classList.remove('menu');if(started&&state=='pause')state='play';else{SR=null;started=true;load(nextLv())}});
 {const bm=document.getElementById('bm');bm.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();showMenu()});bm.addEventListener('click',e=>{if(ov.classList.contains('hid'))showMenu()})}
