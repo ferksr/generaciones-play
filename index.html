@@ -371,11 +371,8 @@ const PIEZAS={
   if(e=='abierto'){for(const [r,c] of [[18,'#1a0a04'],[15,'#2a0c08'],[11,'#4a120c'],[6,'#741c12'],[3,'#9a2a18']])for(let y=-r;y<r;y++){const w=Math.sqrt(r*r-(y+.5)*(y+.5))|0;p.r(118-w,96+y,2*w,1,c)}}
   else{for(let x=104;x<134;x+=7){p.r(x,80,3,32,C.o);p.r(x+3,82,1,28,C.l)}chapa(p,[[114,76],[122,76],[122,116],[114,116]],C)}
   for(const [y,a] of [[172,52],[190,60],[207,66]]){chapa(p,[[a,y],[236-a,y],[232-a,y+17],[a+4,y+17]],C);for(let x=a+14;x<226-a;x+=26)remache(p,x,y+6,C)}}],
- hombrera:[96,88,48,52,(p,C)=>{chapa(p,[[48,0],[58,30],[38,30]],C);chapa(p,[[6,54],[12,34],[28,22],[48,18],[68,22],[84,34],[90,54],[82,72],[14,72]],C);chapa(p,[[2,62],[94,62],[88,82],[8,82]],C);for(let x=14;x<84;x+=17)remache(p,x,70,C);engranaje(p,48,46,13,C,8)}],
- punoIzq:[96,92,46,46,(p,C)=>{chapa(p,[[66,8],[88,6],[95,20],[95,72],[88,86],[66,84]],C);p.r(72,10,4,72,C.o);p.r(84,8,4,76,C.o);p.r(76,10,3,72,C.l);
-  chapa(p,[[30,10],[66,8],[72,16],[72,76],[66,84],[30,82]],C);
-  for(let i=0;i<4;i++){const y=6+i*20;chapa(p,[[6,y+3],[12,y],[34,y],[38,y+4],[38,y+17],[34,y+20],[12,y+20],[6,y+17]],C);chapa(p,[[2,y+5],[10,y+3],[14,y+6],[14,y+15],[10,y+18],[2,y+15]],C);remache(p,24,y+8,C)}
-  chapa(p,[[32,56],[58,52],[68,62],[66,80],[52,88],[34,80],[42,68]],C);remache(p,52,68,C);remache(p,56,20,C)}],
+ punoIzq:[92,92,46,46,(p,C)=>{manoBase(p,C);for(let i=0;i<4;i++){const x=14+i*16;chapa(p,[[x,56],[x+15,56],[x+15,80],[x+11,86],[x+4,86],[x,80]],C);remache(p,x+5,63,C)}chapa(p,[[18,80],[74,80],[66,91],[26,91]],C);for(let x=30;x<66;x+=16)p.r(x,81,3,9,C.o);
+  chapa(p,[[88,38],[90,56],[72,74],[38,78],[36,66],[66,62],[76,46]],C);remache(p,48,68,C);remache(p,76,60,C)}],
  cadera:[190,116,95,24,(p,C)=>{chapa(p,[[18,8],[172,8],[184,40],[168,58],[22,58],[6,40]],C);for(let x=24;x<172;x+=12){p.r(x,12,7,3,C.o);p.r(x,30,7,3,C.o)}p.r(10,20,170,6,C.d);p.r(10,20,170,2,C.h);
   chapa(p,elipse(34,54,24,24),C);chapa(p,elipse(156,54,24,24),C);engranaje(p,34,54,13,C,8);engranaje(p,156,54,13,C,8);
   chapa(p,[[66,30],[124,30],[128,62],[116,98],[95,114],[74,98],[62,62]],C);chapa(p,[[74,22],[116,22],[112,44],[78,44]],C);for(const [x,y] of [[82,32],[104,32],[72,66],[114,66],[93,98]])remache(p,x,y,C)}],
@@ -395,10 +392,9 @@ PIEZAS.pauldron=[164,120,82,74,(p,C)=>{for(const [x,y,a] of [[40,0,-1],[82,0,0],
 PIEZAS.antebrazo=[64,84,32,42,(p,C)=>{chapa(p,[[10,4],[54,4],[62,30],[54,80],[10,80],[2,30]],C);chapa(p,[[16,0],[48,0],[52,20],[32,34],[12,20]],C);
   for(const y of [40,62]){chapa(p,[[6,y],[58,y],[56,y+11],[8,y+11]],C);for(let x=14;x<52;x+=15)remache(p,x,y+3,C)}p.r(30,36,4,44,C.o);p.r(34,38,2,40,C.h);chapa(p,[[2,26],[12,20],[14,40]],C);chapa(p,[[62,26],[52,20],[50,40]],C)}];
 PIEZAS.codo=[52,52,26,26,(p,C)=>{chapa(p,elipse(26,26,25,25),C);engranaje(p,26,26,17,C,10)}];
-PIEZAS.mano=[92,108,46,8,(p,C)=>{chapa(p,[[22,0],[70,0],[74,16],[18,16]],C);for(let x=26;x<66;x+=12)remache(p,x,6,C);
-  chapa(p,[[16,16],[76,16],[82,44],[70,60],[20,60],[12,44]],C);engranaje(p,46,36,13,C,8);
-  for(let i=0;i<4;i++){const x=16+i*16,l=i==1||i==2?6:0;chapa(p,[[x,58],[x+14,58],[x+14,76],[x,76]],C);chapa(p,[[x+1,76],[x+13,76],[x+12,92+l],[x+2,92+l]],C);chapa(p,[[x+3,92+l],[x+11,92+l],[x+9,102+l],[x+5,102+l]],C);remache(p,x+5,64,C)}
-  chapa(p,[[74,26],[88,42],[90,66],[82,72],[74,52]],C);chapa(p,[[82,72],[90,68],[86,88],[80,86]],C)}];
+PIEZAS.mano=[92,108,46,8,(p,C)=>{manoBase(p,C);for(let i=0;i<4;i++){const x=14+i*16,l=i==1||i==2?6:0;chapa(p,[[x,56],[x+15,56],[x+15,77],[x,77]],C);chapa(p,[[x+1,77],[x+14,77],[x+12,93+l],[x+3,93+l]],C);chapa(p,[[x+4,93+l],[x+11,93+l],[x+9,102+l],[x+6,102+l]],C);remache(p,x+5,64,C)}
+  chapa(p,[[76,26],[88,40],[91,64],[84,72],[77,50]],C);chapa(p,[[84,72],[91,68],[88,88],[82,86]],C)}];
+function manoBase(p,C){chapa(p,[[22,0],[70,0],[74,16],[18,16]],C);for(let x=26;x<66;x+=12)remache(p,x,6,C);chapa(p,[[14,16],[78,16],[84,44],[74,58],[18,58],[8,44]],C);engranaje(p,46,36,13,C,8)}
 PIEZAS.nucleo=[36,36,18,18,(p,C,e)=>{chapa(p,elipse(18,18,17,17),C);for(const [x,y] of [[16,2],[16,30],[2,16],[30,16]])remache(p,x,y,C);
   for(const [r,c] of e=='rota'?[[11,'#140a04']]:e=='tenue'?[[11,'#2b0f08'],[9,'#b23a1c'],[6,'#e8642c'],[3,'#ffb056']]:[[11,'#2b0f08'],[10,'#e8642c'],[7,'#ffa53a'],[4,'#ffe27a'],[2,'#fffbe0']])for(let y=-r;y<r;y++){const w=Math.sqrt(r*r-(y+.5)*(y+.5))|0;p.r(18-w,18+y,2*w,1,c)}
   if(e=='rota')for(const [x,y,dx] of [[18,18,-1],[18,18,1],[18,18,0]])for(let i=0;i<12;i++)p.r(x+(dx*i)+(h2(i,dx,7)*3|0)-1,y+(dx?-i*.6:i*.9)|0,2,2,i%3?'#ff7a3a':'#e7ac4c')}];
@@ -438,26 +434,30 @@ function jefeDibuja(k){const q=jefePose(k,BT),roto=E[k].star,
  cx.save();cx.beginPath();cx.rect(0,TOP*A,330*A,90*A);cx.clip();cx.save();
  if(state=='win'){const d=timer-40-(k-1)*30;cx.translate((timer%4<2?1:-1)*A*2,d>0?Math.min(130,d*d*.03)*A:0)}
  const d=brazoDer(BT),der=state=='win'||!E[d]||E[d].star?3:d;// dónde está el puño derecho ahora (3: colgando)
- if(k==1){pieza('pecho',1,188,205);pieza('pauldron',1,120,171);
+ const br=roto||state=='win'?0:Math.sin(BT/34)*1.3;// respira: tronco, hombros y cabeza suben y bajan
+ if(k==1){pieza('pecho',1,188,205+br);pieza('pauldron',1,120,171+br);
   if(der==1){const f=q.puno;brazo(1,[244,168],[f.x+(f.activo?20:14),f.y+(f.activo?4:12)],f.activo?-22:-26);
    if(q.clavado){for(let i=0;i<9;i++){J(130+i*5,167+h2(i,3,1)*3,3,3,'#8d7b66');J(128+i*5.4,169,4,1,'#2a1608')}}}
-  pieza('pauldron',1,232,171);pieza('casco',1,176,166,{e:roto?'rota':q.carga>.5||q.fuego?'cargando':'normal'});if(der==1)pieza('punoIzq',1,q.puno.x,q.puno.y);
-  if(!roto){const ex=165,ey=132,c=q.carga;if(c||q.fuego){const r=q.fuego?4:1+c*3;for(const x of [165,187]){J(x-r,ey-r,2*r,2*r,c>.5&&(BT>>2)%2?'#fff3ae':'#ff8a4d');J(x-1,ey-1,2,2,'#fff7e0')}}
-   if(q.fuego){for(const [g,col] of [[5,'#ff6a4d'],[2,'#fff6c8']])for(let i=0;i<=44;i++)J(lerp(ex,q.tx,i/44)-g/2,lerp(ey,169,i/44)-g/2,g,g+1,col);for(let i=0;i<5;i++)J(q.tx-6+((BT*3+i*7)%12),166-((BT+i*5)%8),1,2,i%2?'#fff3ae':'#ff8a4d')}}}
+  pieza('pauldron',1,232,171+br);pieza('casco',1,176,166+br*1.6,{e:roto?'rota':q.carga>.5||q.fuego?'cargando':'normal'});if(der==1)pieza('punoIzq',1,q.puno.x,q.puno.y,{giro:1.5708});
+  if(!roto){const ey=132+br*1.6,c=q.carga,ojos=[165,187];
+   if(c||q.fuego){const r=q.fuego?4:1+c*3;for(const x of ojos){J(x-r,ey-r,2*r,2*r,c>.5&&(BT>>2)%2?'#fff3ae':'#ff8a4d');J(x-1,ey-1,2,2,'#fff7e0')}}
+   if(q.fuego){for(const [g,col] of [[4,'#ff6a4d'],[1.5,'#fff6c8']])for(const x of ojos)for(let i=0;i<=44;i++)J(lerp(x,q.tx,i/44)-g/2,lerp(ey,169,i/44)-g/2,g,g+1,col);for(let i=0;i<7;i++)J(q.tx-7+((BT*3+i*7)%14),166-((BT+i*5)%9),1,2,i%2?'#fff3ae':'#ff8a4d')}}
+  // vapor por los hombros, cada tanto
+  if(!roto&&BT%210<50)for(const x of [112,240])for(let i=0;i<6;i++){const u=(BT%210+i*8)%50;J(x+Math.sin(u/7+i)*3+(x<176?-u/6:u/6),146-u*.7,2+u/12,2+u/12,'rgba(246,240,232,'+Math.max(0,.7-u/70)+')')}}
  if(k==2){const f=q.puno;
-  brazo(2,[132,100],[100,192],14);pieza('casco',2,176,86,{e:roto?'rota':'normal'});pieza('pecho',2,188,128,{e:q.abre>.4&&!roto?'abierto':'normal'});pieza('pauldron',2,132,104);
+  brazo(2,[132,100+br],[100,192],14);pieza('casco',2,176,86+br*1.6,{e:roto?'rota':'normal'});pieza('pecho',2,188,128+br,{e:q.abre>.4&&!roto?'abierto':'normal'});pieza('pauldron',2,132,104+br);
   if(der==2)brazo(2,[240,96],[f.x+18,f.y],-24);else if(der==1)brazo(2,[240,96],[268,44],-10);else brazo(2,[240,96],[272,196],-12);
-  pieza('pauldron',2,244,104,{esp:1});if(der==2)pieza('punoIzq',2,f.x,f.y);
+  pieza('pauldron',2,244,104+br,{esp:1});if(der==2)pieza('punoIzq',2,f.x,f.y,{giro:1.5708});
   if(!roto&&q.bomba)mina(q.bomba)}
  if(k==3){const f=roto?{x:108,y:151}:q.puno;
   pieza('pecho',3,188,42);if(der==4)brazo(3,[238,62],[304,204],-12);
-  pieza('muslo',3,166,106);pieza('muslo',3,212,106,{esp:1});pieza('cadera',3,189,95);
-  const abierta=roto||Math.abs(f.y-122)<.5;brazo(3,[134,62],[f.x,f.y-(abierta?14:16)],12);if(abierta)pieza('mano',3,f.x,f.y-16);else pieza('punoIzq',3,f.x,f.y,{giro:-1.5708});
+  pieza('muslo',3,166,106);pieza('muslo',3,212,106,{esp:1});pieza('cadera',3,189,95+br*.6);
+  const abierta=roto||Math.abs(f.y-122)<.5;brazo(3,[134,62],[f.x,f.y-(abierta?14:16)],12);if(abierta)pieza('mano',3,f.x,f.y-16);else pieza('punoIzq',3,f.x,f.y);
   if(der==3){brazo(3,[244,62],[272,110],-12);pieza('mano',3,272,106,{esp:1})}}
  if(k==4){const dy=roto?0:q.dy;
   pieza('muslo',4,152,8);pieza('muslo',4,230,8,{esp:1});
   pieza('canilla',4,128,76+dy);pieza('bota',4,124,171+dy);pieza('canilla',4,255,76);pieza('bota',4,258,171,{esp:1});
-  const f=q.puno;if(der==4&&f.activo){brazo(4,[318,84],[f.x+18,f.y-2],30);pieza('punoIzq',4,f.x,f.y)}
+  const f=q.puno;if(der==4&&f.activo){brazo(4,[318,84],[f.x+18,f.y-2],30);pieza('punoIzq',4,f.x,f.y,{giro:1.5708})}
  }
  nucleo(k,roto);
  if(k==1&&q.clavado&&!roto){J(134,146,32,2,'#ffe9a8');J(134,148,32,1,'#5a3418')}
