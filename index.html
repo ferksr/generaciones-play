@@ -810,7 +810,7 @@ function volcar(){const f=ART.width/LW,s=cv.width/LW,pieza=(x,y,w,h,dy,dh)=>{con
 function sogas(){LV[li].r.forEach((f,y)=>{for(let x=1;x<W-1;x++){if(!'kbcs'.includes(f[x])||y>H-2||'.kbcs^'.indexOf(LV[li].r[y+1][x])<0)continue;let y0=y;while(y0>TY&&!solidC(LV[li].r[y0-1][x]))y0--;const X=x*AT+9,Y0=y0*AT,Y1=y*AT+3;D(X-1,Y0,4,Y1-Y0+1,MAD.o);for(let j=Y0;j<Y1;j++){const t=(j>>1)%3;D(X,j,2,1,t==0?MAD.m:t==1?MAD.l:MAD.h)}D(X-2,Y1-3,6,4,MAD.o);D(X-1,Y1-2,4,2,MAD.l)}})}
 // En el celular todo quedaba chico: cada franja recorta el aire que no se usa (la cámara sube si hace falta) y la que
 // ocupa el personaje que se maneja (también de visita) se ve 1,5 veces más grande. VIS[k]: escala, recorte y lugar en pantalla de cada franja, en unidades
-const VIS=[],ZOOM=1.5,zoom=()=>LV[li].jefe?1:ZOOM;let ACX=0;
+const VIS=[],ZOOM=1.5,zoom=()=>ZOOM;let ACX=0;
 // la fila más alta que hay que ver: cosas, repisas y la copa que puede llegar a tener una semilla
 function topeNivel(){const b=LV[li].r;let t=17;for(let y=8;y<17;y++)for(let x=1;x<W-1;x++){const c=b[y][x];if(c=='s')t=Math.min(t,Math.max(8,y-3));else if('kbc1234h=^z'.includes(c)||(c=='#'&&y>8&&b[y-1][x]!='#'))t=Math.min(t,y)}return t}
 const recorte=activa=>lv.jefe?0:Math.max(0,Math.min(activa?20:30,(topeNivel()-8)*10-10));
@@ -929,7 +929,7 @@ st.textContent+=icono('#grid button .st.on','estrella',12)+icono('#grid button.l
 function lugar(){const vw=innerWidth,vh=innerHeight,port=vh>vw,borde=(id,l,o)=>{const e=document.getElementById(id),r=e&&e.getBoundingClientRect();return r&&r.width>20?(l=='right'?r.right:vw-r.left):o};
  if(port){const t=(caja('tb')||{}).bottom||44,p=(caja('bj')||{}).top||vh-88;return{port,w:vw-14,h:p-t-4,x:0,y:t-15}}// entra 6 bajo la barra; abajo deja lugar al reinicio de la última época
  const iz=borde('br','right',176)+44,de=borde('bj','left',90)+16;return{port,w:vw-iz-de-6,h:vh-40,x:iz-de}}
-function ancho(){const l=lugar();LW=2*Math.round(Math.max(LV[li]&&LV[li].jefe?300:160,Math.min(320,l.w*altoVista()/l.h))/2);return l}
+function ancho(){const l=lugar();LW=2*Math.round(Math.max(160,Math.min(320,l.w*altoVista()/l.h))/2);return l}
 function fit(){const vh=innerHeight,{port,w,h,x,y}=ancho();const alto=altoVista();let sc=Math.min(w/LW,h/alto);if(sc>=2&&(window.devicePixelRatio||1)<2)sc=Math.floor(sc*2)/2;const dpr=window.devicePixelRatio||1;DW=Math.round(LW*sc*dpr);DH=Math.round(alto*sc*dpr);cv.style.width=DW/dpr+'px';cv.style.height=DH/dpr+'px';PXC=Math.max(.75,Math.min(3,(port?w/LW:sc)/A));cv.style.marginTop=(port?y+Math.max(0,h-alto*sc)/2:(vh-alto*sc-18)/2)+'px';cv.style.marginLeft=x+'px';if(P){acomodar(1);botones()}}
 // lugar del botón de cada época: abajo a la izquierda, sobre el marco y a la altura del piso, sin entrar en el escenario
 function botones(){RB.forEach((b,i)=>{if(!VIS[i+1])return;const q=pieEpoca(i+1),x=q.x+'px',y=q.y+'px';if(b.style.left!=x)b.style.left=x;if(b.style.top!=y)b.style.top=y})}
