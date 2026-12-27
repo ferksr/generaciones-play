@@ -162,6 +162,15 @@ function heredar(g,arb){const H=HIST;if(!H)return;for(const [x,y] of H.s)arb.pus
  for(const x of H.g)for(let y=0;y<18;y++)if(g[y][x]=='Z')g[y][x]='.';for(const [x,y] of H.b)g[y][x]=g[y][x]=='z'?'w':'.';
  if(H.u)for(const r of g)for(let x=0;x<32;x++)if(r[x]=='u')r[x]='=';const tc=LV[li].tc;for(let [x,y] of H.t){if(tc&&x>=tc[0]&&x<=tc[3])x=Math.max(tc[1],Math.min(tc[2],x));if(g[y][x]!='L')g[y][x]='X'}
  if(H.b.length)for(let y=1;y<17;y++)for(let x=0;x<32;x++)if(g[y][x]=='h'){g[y][x]=g[y-1][x]='H'}}
+// gravedad, una sola regla para todo objeto: lo que se queda sin apoyo cae hasta algo firme u otro objeto; si no hay nada, se pierde.
+// Solo quedan fijos la estrella, la escalera, las plataformas y lo que el nivel ya coloca en el aire. El árbol crece siempre apoyado.
+const firme=c=>solidC(c)&&c!='X'&&c!='H';
+function base(g){const q=new Set();for(let x=0;x<W;x++)for(let y=H-2;y>0;y--){if(g[y][x]!='X'&&g[y][x]!='H')continue;let ny=y;while(ny<H-1&&!firme(g[ny+1][x])&&!q.has(x+','+(ny+1)))ny++;if(ny<H-1||LV[li].r[H-1][x]=='^')q.add(x+','+ny)}return q}
+function caer(g){const r=LV[li].r,apoya=(c,o)=>solidC(c)||c=='L'||('kbc'.includes(o)&&'kbc'.includes(c));g.orig={};// un objeto solo sostiene a otro si es firme, o si son cosas apiladas
+ for(let x=0;x<W;x++)for(let y=H-2;y>0;y--){const c=g[y][x];if(!'XHkbcsp'.includes(c)||apoya(g[y+1][x],c))continue;if('kbcs'.includes(c)&&r[y][x]==c&&!solidC(r[y+1][x]))continue;
+  let ny=y;while(ny<H-1&&!apoya(g[ny+1][x],c))ny++;g[y][x]='.';if(ny==H-1&&r[ny][x]!='^')continue;g[ny][x]=c;g.orig[x+','+ny]=[x,y]}}
+// dónde estaba de verdad lo que hoy se ve caído: así sigue siendo el mismo objeto en todas las épocas
+const deDonde=(g,x,y)=>g.orig&&g.orig[x+','+y]||[x,y];
 function gridFor(k){const g=LV[li].r.map(r=>r.split(''));
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(c=='S'||(c>='5'&&c<='8'))g[y][x]='.';if(c>='1'&&c<='4'&&(+c!=k||E[k].star))g[y][x]='.'}
  const arb=[];heredar(g,arb);if(lv.jefe)jefeCuerpo(k,g);// lo propio de cada época del autómata; después pasa por lo que se abrió o se llevaron
@@ -178,11 +187,11 @@ function gridFor(k){const g=LV[li].r.map(r=>r.split(''));
   if(own?E.some((m,i)=>i&&i<k&&m.away.some(q=>q.t=='blast'&&q.h<=k)):e.harm)for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]=='h'){g[y][x]='H';if(y>0)g[y-1][x]='H'}
   e.tombs.forEach(([x,y])=>{if(g[y][x]!='L')g[y][x]='X'})}
  // el árbol crece al final: siempre apoyado en lo primero firme que ESA época tiene debajo de la semilla, nunca flota
- for(const [x,y,ht] of arb){if(g[y][x]=='T')continue;let gy=y;while(gy<H-1&&!solidC(g[gy+1][x]))gy++;for(let q=0;q<ht;q++)if(gy-q>0&&'.wp'.includes(g[gy-q][x]))g[gy-q][x]='T'}
+ const quietos=base(g);for(const [x,y,ht] of arb){if(g[y][x]=='T')continue;let gy=y;while(gy<H-1&&!firme(g[gy+1][x])&&!quietos.has(x+','+(gy+1)))gy++;for(let q=0;q<ht;q++)if(gy-q>0&&'.wp'.includes(g[gy-q][x])&&!quietos.has(x+','+(gy-q)))g[gy-q][x]='T'}
  // lo apilado sobre una tumba sigue ahí aunque el hueco que ocupa lo haya abierto una explosión
  for(const p of caidas(k))if(p.y>0&&(g[p.y][p.x]=='.'||g[p.y][p.x]=='w')){let ya=false;for(let j=1;j<=k;j++)if(fx(j).gone.some(q=>q[0]==p.x&&q[1]==p.y&&q[2]==p.c))ya=true;if(!ya)g[p.y][p.x]=p.c}
  if(GAPU)for(let x=GAPU[0];x<GAPU[0]+PART&&x<=GAPU[1];x++){let quemada=false;for(let j=1;j<=k;j++)if(fx(j).blasts.some(q=>q[0]==x&&q[1]==GAPU[2]))quemada=true;if(!quemada)g[GAPU[2]][x]='='}
- for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]=='h')g[y][x]='.';if(k==N)for(let x=0;x<W;x++)if(g[17][x]=='L')g[17][x]='#';if(k>1)for(let x=0;x<W;x++)if(g[8][x]=='L')g[6][x]=g[7][x]='L';return g}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]=='h')g[y][x]='.';if(k==N)for(let x=0;x<W;x++)if(g[17][x]=='L')g[17][x]='#';if(k>1)for(let x=0;x<W;x++)if(g[8][x]=='L')g[6][x]=g[7][x]='L';caer(g);return g}
 // cada época del autómata tiene un parche de madera sobre una parte rota: volarlo le saca esa vida
 const parcheRoto=k=>fx(k).blasts.some(([x,y])=>lv.jefe[k].W.some(([x0,y0,x1,y1])=>x>=x0&&x<=x1&&y>=y0&&y<=y1));
 function vidas(){for(let k=1;k<=N;k++){const roto=parcheRoto(k);if(roto&&!E[k].star){const [x0,y0]=lv.jefe[k].W[0],X=x0*T+10,Y=y0*T+10;shake=14;FL[k]=20;ruido(.5,500,.14,3,1);tone(220,.7,'sawtooth',40,.07,4);burst(X,Y,'#ff7a3a',30);burst(X,Y,'#e7ac4c',20)}E[k].star=roto}}
@@ -259,9 +268,9 @@ function lockd(h,d,c){const es=p=>p&&p[0]==d[0]&&p[1]==d[1];for(let m=1;m<=N;m++
 // la explosión avanza un casillero cada quinto de segundo desde donde prende
 function prender(st,h,k,jefe){const seen={},q=[st],order=[];seen[st]=1;while(q.length){const [x,y]=q.shift();order.push([x,y]);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=x+dx,ny=y+dy,c=tile(nx,ny);if((c=='z'||c=='W'||c=='=')&&!seen[[nx,ny]]){seen[[nx,ny]]=seen[[x,y]]+(ny<TOP/T?0:1);q.push([nx,ny])}})}order.forEach((t,i)=>BQ.push({k:h,by:k,jefe,x:t[0],y:t[1],t:12+(seen[t]-1)*12,fuse:i==0}));}
 function interact(k){const p=PL[k],e=E[k],h=p.at;let ch=false,ajeno=0;g=grids[h];
- over(p.x,p.y,p.w,p.h,(c,tx,ty)=>{
+ over(p.x,p.y,p.w,p.h,(c,cx0,cy0)=>{const [tx,ty]=deDonde(g,cx0,cy0);
   if('kbc'.includes(c)&&lockd(h,[tx,ty],c))ajeno=1;
-  if(c=='s'){wfx(k,h,'seed',[tx,ty]);ch=true;tone(300,.5,'triangle',900,.05);burst(tx*T+5,ty*T+5,'#5fb043',12)}
+  if(c=='s'){wfx(k,h,'seed',[tx,ty]);ch=true;tone(300,.5,'triangle',900,.05);burst(cx0*T+5,cy0*T+5,'#5fb043',12)}
   if(c=='k'&&!lockd(h,[tx,ty],c)){const o=origen(h,[tx,ty],'k');if(e.key||e.vkey){e.nk++;e.nkO.push(o);e.away.push({h,t:'gone',d:[tx,ty],o,c})}else{e.kO=o;if(h==k)e.key=[tx,ty];else{e.vkey=true;e.away.push({h,t:'gone',d:[tx,ty],o,c})}}ch=true;tone(880,.3,'sine',1320,.05)}
   if(c=='b'&&!e.bomb&&!lockd(h,[tx,ty],c)){e.bomb=true;e.bO=origen(h,[tx,ty],'b');if(h==k&&LV[li].r[ty][tx]=='b'&&!e.bombT)e.bombT=[tx,ty];else e.away.push({h,t:'gone',d:[tx,ty],o:e.bO,c});ch=true;tone(240,.15,'square',180,.05)}
   if(c=='c'&&!lockd(h,[tx,ty],c)){e.planks+=tablas(h,[tx,ty]);const os=pilas(h,[tx,ty]);e.cO=e.cO.concat(os);for(const o of os)e.away.push({h,t:'gone',d:[tx,ty],o,c});ch=true;tone(330,.15,'square',220,.05)}
@@ -782,7 +791,7 @@ function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-
  const keep=g;g=grids[k];SG=k;bg(k,k!=cur);statueFx(k);const mundo=()=>cx.translate(-cam,-TOP*A);if(k==PL[act].at&&shake)cx.translate(Math.round((Math.random()-.5)*shake*1.2),Math.round((Math.random()-.5)*shake*1.2));
  for(let x=1;x<W-1;x++)if(g[H-1][x]!='#'){const X=x*AT-cam;if(X>-AT&&X<w)for(let i=0;i<8;i++){cx.fillStyle='rgba(70,100,190,'+(.07+i*.06)+')';cx.fillRect(X,(H-1)*AT-TOP*A-14+i*4+(x%2),AT,4)}}
  if(k==cur)cx.drawImage(colgantes(),VIS[k].x*A,VIS[k].y*A);if(lv.jefe){cx.save();mundo();jefeDibuja(k);cx.restore()}{const im=capaFija(k);cx.drawImage(im,-cam,(TY*T-TOP)*A,im.width/3,im.height/3)}mundo();sogas();puertasDibuja(k);if(lv.eco)ecoDibuja(k);if(lv.jefe)jefeDelante(k)
- for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcspZHX1234'.includes(c)||(lv.jefe&&c>='1'&&c<='4')||('kbc'.includes(c)&&cayendo(k,x,y)))continue;if('kbc'.includes(c)&&lockd(k,[x,y],c)){cx.globalAlpha=.4;drawTile(c,x,y);cx.globalAlpha=1;if(c=='k')contorno('llave',x*AT+5,y*AT-2);if(c=='b')contorno('bomba',x*AT,y*AT-3);if(c=='c')contorno('tablas',x*AT-6,y*AT-1)}else drawTile(c,x,y)}
+ for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcspZHX1234'.includes(c)||(lv.jefe&&c>='1'&&c<='4')||('kbc'.includes(c)&&cayendo(k,...deDonde(g,x,y))))continue;if('kbc'.includes(c)&&lockd(k,deDonde(g,x,y),c)){cx.globalAlpha=.4;drawTile(c,x,y);cx.globalAlpha=1;if(c=='k')contorno('llave',x*AT+5,y*AT-2);if(c=='b')contorno('bomba',x*AT,y*AT-3);if(c=='c')contorno('tablas',x*AT-6,y*AT-1)}else drawTile(c,x,y)}
  caidos(k);for(const act1 of [0,1])for(let m=1;m<=N;m++){const e=E[m];if((m==act)!=act1||e.dead||PL[m].at!=k)continue;if(m==act&&k!=act)continue;drawChar(m,k)}
  BQ.forEach(b=>{if(b.k==k&&b.fuse&&!b.done){const X=b.x*AT,Y=b.y*AT;pon('bomba',X,Y-8);D(X+15,Y-5,2,2,(fr>>1)%2?'#fff3ae':'#ff7a3a')}});
  for(const q of parts)if((q.s||act)==k){const s=q.l<8?1:q.l<16?2:3;D(Math.round(q.x*A),Math.round(q.y*A),s,s,q.c)}
