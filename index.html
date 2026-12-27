@@ -270,7 +270,7 @@ function interact(k){const p=PL[k],e=E[k],h=p.at;let ch=false,ajeno=0;g=grids[h]
 function update(){fr++;if(shake>0)shake--;parts=parts.filter(p=>(p.x+=p.vx,p.y+=p.vy,p.vy+=.05,--p.l>0));
  if(state=='win'){if(!E[act].dead){g=grids[P.at];step(P,0,0,0)}// los demás siguen paralizados donde quedaron
  
-  if(++timer<35)KP.j=0;if(timer>100||KP.j){KP.j=0;if(LV[li].boss&&(PROBAR||LV.every((l,i)=>ganado(i)))){state='end';showEnd()}else if((FIN=0,li<LV.length-1&&!cerrado(li+1))){if(SR||typeof actualizar!='function'||!actualizar(li+1))load(li+1)}else showMenu()}return}
+  if(lv.jefe)derrumbe();if(++timer<(lv.jefe?220:35))KP.j=0;if(timer>(lv.jefe?270:100)||KP.j){KP.j=0;if(LV[li].boss&&(PROBAR||LV.every((l,i)=>ganado(i)))){state='end';showEnd()}else if((FIN=0,li<LV.length-1&&!cerrado(li+1))){if(SR||typeof actualizar!='function'||!actualizar(li+1))load(li+1)}else showMenu()}return}
  if(state!='play')return;if(DESHACER&&(K.l||K.r||K.j||fr>=DESHACER.hasta))olvidar();if(mira){mira--;if(!hold&&(K.l||K.r||K.j))mira=0}
  if(hold&&!(K.l||K.r||K.j))hold=false;if(hold)KP.j=JB=0;const dir=hold?0:(K.r?1:0)-(K.l?1:0),jp=JB>0||KP.j;if(KP.j)JB=6;else if(JB)JB--;KP.j=0;
  if(BQ.length){let any=false,desde=N+1;BQ.forEach(b=>{// la mecha es del tiempo de quien la encendió: se frena con él (si murió, sigue)
@@ -313,6 +313,11 @@ function jefePose(k,t){const q={mata:[]};
  let dy=0;if(u>=80&&u<140)dy=lerp(0,-36,(u-80)/60);else if(u>=140&&u<180)dy=-36+(u>150?(u>>1)%2:0);else if(u>=180&&u<192)dy=lerp(-36,0,Math.pow((u-180)/12,2));
  q.dy=dy;q.golpe=u==192;if(u>=189&&u<200)q.mata=[[97,142,56,28]];
  q.puno=golpe(u>=300?u-300:0,[350,156],[268,152],[72,160]);if(q.puno.pega)q.mata=[[q.puno.x-12,157,24,13]];q.va=q.puno.va;return q}
+// al destruirlo: explosiones por todo el cuerpo y el autómata se viene abajo, de la cabeza a los pies
+let BOOM=[];
+function derrumbe(){if(!timer)BOOM=[];BOOM.forEach(b=>b.t++);BOOM=BOOM.filter(b=>b.t<22);if(timer>210||timer%5)return;
+ const k=1+Math.floor(Math.random()*N),x=110+Math.random()*170,y=92+Math.random()*68;BOOM.push({k,x,y,t:0});FL[k]=5;shake=5;if(timer%10==0)ruido(.3,700+Math.random()*800,.1,3,1);
+ for(let i=0;i<10;i++)parts.push({x,y,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:22,c:i%3?'#f2994a':'#f2c94c',s:k})}
 function jefeGolpea(){for(let k=1;k<=N;k++){if(E[k].star)continue;// sin esa vida, esa parte no ataca más
   const q=jefePose(k,BT),veo=PL[act].at==k;
   if(veo){if(q.va){if(k==1&&q.fuego)tone(900,.7,'sawtooth',300,.03,2);else ruido(.5,700,.06,2)}}
@@ -417,7 +422,8 @@ function mina(B){const X=Math.round(B.x*A),Y=Math.round(B.y*A),R=(x,y,w,h,c)=>{c
 // --- armado: qué piezas van en cada época y dónde ---
 function jefeDibuja(k){const q=jefePose(k,BT),roto=E[k].star,
  J=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x*A),Math.round(y*A),Math.round(w*A),Math.round(h*A))};
- cx.save();cx.beginPath();cx.rect(0,TOP*A,330*A,90*A);cx.clip();
+ cx.save();cx.beginPath();cx.rect(0,TOP*A,330*A,90*A);cx.clip();cx.save();
+ if(state=='win'){const d=timer-40-(k-1)*30;cx.translate((timer%4<2?1:-1)*A*2,d>0?Math.min(130,d*d*.03)*A:0)}
  if(k==1){const f=roto?{x:252,y:104}:q.puno;
   pieza('pecho',1,188,205);pieza('hombrera',1,138,157);brazo(1,[236,156],[f.x+(f.activo?20:14),f.y+(f.activo?4:12)],f.activo?-22:-26);
   if(q.clavado&&!roto){for(let i=0;i<9;i++){J(130+i*5,167+h2(i,3,1)*3,3,3,'#8d7b66');J(128+i*5.4,169,4,1,'#2a1608')}}
@@ -438,6 +444,7 @@ function jefeDibuja(k){const q=jefePose(k,BT),roto=E[k].star,
  }
  nucleo(k,roto);
  if(k==1&&q.clavado&&!roto){J(134,146,32,2,'#ffe9a8');J(134,148,32,1,'#5a3418')}
+ cx.restore();if(state=='win')for(const b of BOOM)if(b.k==k){const r=3+b.t*.8;for(const [f,c] of b.t<8?[[1,'#f07a3a'],[.66,'#ffc25c'],[.33,'#fff3ae']]:b.t<15?[[1,'#a33a1e'],[.55,'#f07a3a']]:[[.8,'rgba(70,60,56,.7)']]){const q=r*f;for(let y=-q;y<q;y+=1){const w=Math.sqrt(Math.max(0,q*q-y*y));J(b.x-w,b.y+y,2*w,1,c)}}}
  cx.restore()}
 // ===== ARTE =====
 // Todo el pixel art se genera en código. 1 unidad del juego = 2 píxeles de arte (A). Las capas quietas se guardan en canvas y se redibujan solo si cambia la grilla.
