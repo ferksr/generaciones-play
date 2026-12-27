@@ -143,7 +143,7 @@ function over(x,y,w,h,f){const x0=Math.floor(x/T),x1=Math.floor((x+w-.01)/T),y0=
 // cualquier quieto, del pasado o del futuro, sirve de escalón: siempre igual
 const sosten=m=>frozenC(m);
 // las épocas son pisos de una misma pantalla: el borde de arriba es techo, salvo en el hueco de una escalera que sube a la época anterior
-function hit(x,y,b){if(over(x,y,b.w,b.h,c=>solidC(c)))return 1;if(y<TOP&&y<b.y&&!(b.at>1&&tile(Math.floor((x+3)/T),8)=='L'))return 1;if(E.length&&b===PL[act]&&y>b.y&&lv.jefe){const f=jefeSostiene(b.at);if(f&&b.y+b.h<=f[1]+.01&&y+b.h>f[1]&&x<f[0]+f[2]&&x+b.w>f[0])return 1}if(E.length&&b===PL[act]&&y>b.y)for(let m=1;m<=N;m++){if(!sosten(m))continue;const f=PL[m];if(b.y+b.h<=f.y+.01&&y+b.h>f.y&&x<f.x+f.w&&x+b.w>f.x)return 1}return 0}
+function hit(x,y,b){if(over(x,y,b.w,b.h,c=>solidC(c)))return 1;if(y<TOP&&y<b.y&&!(b.at>1&&tile(Math.floor((x+3)/T),8)=='L'))return 1;if(E.length&&b===PL[act]&&y>b.y&&lv.jefe){for(const f of jefePisos(b.at,BT))if(b.y+b.h<=f.y+.01&&y+b.h>f.y&&x<f.x+f.w&&x+b.w>f.x)return 1}if(E.length&&b===PL[act]&&y>b.y)for(let m=1;m<=N;m++){if(!sosten(m))continue;const f=PL[m];if(b.y+b.h<=f.y+.01&&y+b.h>f.y&&x<f.x+f.w&&x+b.w>f.x)return 1}return 0}
 function groundY(x){for(let y=H-2;y>0;y--){if(g[y][x]=='.'&&solidC(tile(x,y+1)))return y}return -1}
 let E=[],PL=[],act=1,grids=[],FL=[],BQ=[];
 function newE(){return{seeds:[],key:null,vkey:false,kO:null,nk:0,nkO:[],bO:null,used:false,gates:[],pile:false,planks:0,cO:[],bt:0,built:false,part:0,harm:false,bomb:false,bombT:false,blasts:[],tomb:null,dead:false,star:false,away:[]}}
@@ -323,52 +323,66 @@ const sano=n=>!(E[n]&&E[n].star);
 // el otro brazo: un puño a la derecha que baja derecho, en la época del pecho y después en la de abajo
 function puñoDerecho(u){if(u<220||u>=360)return null;const y=u<260?lerp(140,132,(u-220)/40):u<274?lerp(132,154,Math.pow((u-260)/14,2)):u<330?154:lerp(154,140,(u-330)/30);
  return{x:242,y,w:Math.min(1,(u-220)/16,(360-u)/16),clavado:y==154,pega:u>=260&&u<276,golpe:u==274}}
-// balas del cañón del brazo izquierdo: salen de a una, alternando hacia cada lado, y rebotan. A la época de abajo le llegan cayendo
-function balas(t,caen){const out=[],u=t%240,c=t/240|0;for(const [u0,dir,largo] of [[20,-1,25],[120,1,72]]){const d=(u-u0)*.9;if(d<0||d>largo)continue;const s=c%2&&dir>0?.8:1,q=d*s;
-  const y=caen?(q<14?lerp(92,166,q/14):166-Math.abs(Math.sin((q-14)*Math.PI/30))*24):166-Math.abs(Math.cos(q*Math.PI/32))*19;out.push({x:69+dir*d,y})}return out}
+// balas del cañón del brazo izquierdo: salen de a una, alternando hacia cada lado, viajan derecho, impactan contra el piso y explotan.
+// A la época de abajo le llegan desde arriba, también derecho
+function balas(t,caen){const out=[],u=t%240;for(const [u0,tx] of [[20,44],[120,caen?125:141]]){const x0=69,y0=caen?92:150,dx=tx-x0,dy=166-y0,L=Math.hypot(dx,dy),d=(u-u0)*.9;if(d<0||d>L+22)continue;
+  const q=Math.min(d,L)/L;out.push({x:x0+dx*q,y:y0+dy*q,ux:dx/L,uy:dy/L,d:Math.min(d,L),humo:d,boom:d<L?null:(d-L)/.9})}return out}
 // el brazo de pegar es uno y va por turnos: la época del pecho y la de abajo, nunca a la vez. Arriba no llega
 function brazo(t){const g=turno(t),era=g>=420&&g<560?2:g>=700&&g<840?3:0;if(!era||!sano(2))return null;
  const v=g-(era==2?420:700),q=puñoDerecho(220+v);if(!q)return null;q.w=Math.max(0,Math.min(1,v/24,(140-v)/24));
  // a la época de abajo el brazo, estirado, llega hasta media altura: no toca el piso
  if(era==3){q.x=246;q.y=lerp(81,90,(q.y-132)/22)}
  return{era,u:220+v,pega:q.pega,p:q}}
-const golpeAbajo=p=>p.pega?[[p.x-15,p.y+12,30,4]]:[],tocaBala=b=>[b.x-3,b.y-3,6,6];
+const golpeAbajo=p=>p.pega?[[p.x-15,p.y+12,30,4]]:[],tocaBalas=L=>L.filter(b=>b.boom==null||b.boom<8).map(b=>b.boom==null?[b.x-3,b.y-3,6,6]:[b.x-6,b.y-6,12,10]);
 function jefePose(k,t){const q={mata:[]};
  if(k==1){if(!sano(1))return q;const u=turno(t)+60;/* arriba solo la cabeza, los hombros y el lanzallamas de los ojos */
   const v=u-440;q.tx=lerp(272,116,(v-60)/150);q.carga=v>=0&&v<60?v/60:0;q.fuego=v>=60&&v<215;q.va=v==60;if(v>=66&&v<215)q.mata=q.mata.concat([[q.tx-5,156,10,13]]);return q}
- if(k==2){if(!sano(2))return q;const br=brazo(t);if(br&&br.era==2){const P2=br.p;q.puno=P2;q.clavado=P2.clavado;q.golpe=P2.golpe;q.gx=242;q.mata=golpeAbajo(P2)}
-  q.balas=balas(t+60);q.mata=q.mata.concat(q.balas.map(tocaBala));
+ if(k==2){if(!sano(2))return q;const br=brazo(t);if(br&&br.era==2){const P2=br.p;q.puno=P2;q.clavado=P2.clavado;q.golpe=P2.golpe;q.gx=242;q.aplasta=golpeAbajo(P2)}
+  q.balas=balas(t+60);q.mata=q.mata.concat(tocaBalas(q.balas));
   const u=(t+40)%640,c=(t+40)/640|0,v=u-280;q.abre=v>=0&&v<150?Math.min(1,v/50):v>=150&&v<190?1-(v-150)/40:0;
   largaBomba(q,'2:'+c,v,c%2?95:130);// del pecho salen minas (se pueden agarrar) y dinamita (explota al caer)
   const w=(t+250)%420,dx=[184,248,216][((t+250)/420|0)%3];if(w<70){const a=w/70;q.dina={x:lerp(209,dx,a),y:lerp(103,165,a*a)}}
   if(w==70)q.estalla=dx;if(w>=70&&w<82)q.mata=q.mata.concat([[dx-14,148,28,22]]);return q}
- if(k==3){if(sano(2)){const br=brazo(t);if(br&&br.era==3){const P3=br.p;q.puno=P3;if(br.u>=260&&br.u<276)q.mata=[[P3.x-15,P3.y+23,30,12]]}
-   q.balas=balas(t+180,1);q.mata=q.mata.concat(q.balas.map(tocaBala))}
+ if(k==3){if(sano(2)){const br=brazo(t);if(br&&br.era==3){const P3=br.p;q.puno=P3;if(br.u>=260&&br.u<276)q.aplasta=[[P3.x-15,P3.y+23,30,12]]}
+   q.balas=balas(t+180,1);q.mata=q.mata.concat(tocaBalas(q.balas))}
   if(sano(3))largaBomba(q,'3:'+((t+360)/640|0),(t+360)%640-280,130);return q}
  const u=(t+100)%600;// pisotones: cada pierna con su parche
  let dy=0;if(sano(3)){if(u>=80&&u<140)dy=lerp(0,-26,(u-80)/60);else if(u>=140&&u<180)dy=-26+(u>150?(u>>1)%2:0);else if(u>=180&&u<192)dy=lerp(-26,0,Math.pow((u-180)/12,2));
-  q.golpe=u==192;q.gx=119;if(u>=180&&u<194)q.mata=[[75,166+dy,88,4]]}q.dy=dy;
+  q.golpe=u==192;q.gx=119;if(u>=180&&u<194)q.aplasta=[[75,166+dy,88,4]]}q.dy=dy;
  const g=(t+400)%600;let dy2=0;if(sano(4)){if(g>=80&&g<140)dy2=lerp(0,-26,(g-80)/60);else if(g>=140&&g<180)dy2=-26+(g>150?(g>>1)%2:0);else if(g>=180&&g<192)dy2=lerp(-26,0,Math.pow((g-180)/12,2));
-  if(g==192)q.golpe=true,q.gx=240;if(g>=180&&g<194)q.mata=q.mata.concat([[204,166+dy2,70,4]])}q.dy2=dy2;return q}
+  if(g==192)q.golpe=true,q.gx=240;if(g>=180&&g<194)q.aplasta=(q.aplasta||[]).concat([[204,166+dy2,70,4]])}q.dy2=dy2;return q}
 // al destruirlo: explosiones por todo el cuerpo y el autómata se viene abajo, de la cabeza a los pies
 let BOOM=[];
 function derrumbe(){if(!timer)BOOM=[];BOOM.forEach(b=>b.t++);BOOM=BOOM.filter(b=>b.t<22);if(timer>210||timer%5)return;
  const k=1+Math.floor(Math.random()*N),x=110+Math.random()*170,y=92+Math.random()*68;BOOM.push({k,x,y,t:0});FL[k]=5;shake=5;if(timer%10==0)ruido(.3,700+Math.random()*800,.1,3,1);
  for(let i=0;i<10;i++)parts.push({x,y,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:22,c:i%3?'#f2994a':'#f2c94c',s:k})}
-function jefeGolpea(){for(let k=1;k<=N;k++){// una parte sin vida no ataca (lo decide jefePose)
+function jefeGolpea(){jefeLleva();for(let k=1;k<=N;k++){// una parte sin vida no ataca (lo decide jefePose)
   const q=jefePose(k,BT),veo=PL[act].at==k;
   if(q.bomba&&q.bomba.e=='negra'){const p=PL[act],e=E[act],B=q.bomba;if(p.at==k&&!e.dead&&!e.bomb&&p.x<B.x+6&&p.x+p.w>B.x-6&&p.y+p.h>B.y-6){e.bomb=true;e.bO=null;BOT[q.ciclo]=1;tone(240,.15,'square',180,.05)}}
-  if(veo){if(q.va){if(k==1&&q.fuego)tone(900,.7,'sawtooth',300,.03,2);else ruido(.5,700,.06,2)}}
+  if(veo&&q.balas&&q.balas.some(b=>b.boom!=null&&b.boom<1&&b.boom>=0))ruido(.2,900,.05,3,1);if(veo){if(q.va){if(k==1&&q.fuego)tone(900,.7,'sawtooth',300,.03,2);else ruido(.5,700,.06,2)}}
   if(q.golpe){const x=q.gx||200;if(veo){shake=6;ruido(.25,260,.12,3,1)}for(let i=0;i<10;i++)parts.push({x:x+(i-5)*6,y:168,vx:(Math.random()-.5)*2,vy:-Math.random()*1.5,l:18,c:'#cdbfa8',s:k})}
   if(q.explota!=null){const x=q.explota;if(veo){shake=6;FL[k]=12;if(tone(80,.25,'sawtooth',40,.05,3))ruido(.35,1400,.09,3,1)}for(let i=0;i<26;i++)parts.push({x,y:162,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:18,c:i%3?'#ff2e3e':'#ffd0d0',s:k});
    // si cae junto a madera, la prende como cualquier bomba
    g=grids[k];let st=null;over(x-10,152,20,28,(c,tx,ty)=>{if((c=='z'||c=='W')&&!st)st=[tx,ty];return 0});if(st)prender(st,k,k,1)}
   if(q.estalla!=null){const x=q.estalla;if(veo){shake=6;FL[k]=10;if(tone(80,.25,'sawtooth',40,.05,3))ruido(.35,1400,.09,3,1)}for(let i=0;i<22;i++)parts.push({x,y:162,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:18,c:i%3?'#f2994a':'#fff3ae',s:k})}
-  for(let m=1;m<=N;m++){const p=PL[m];if(E[m].dead||p.at!=k)continue;if(q.mata.some(([x,y,w,h])=>p.x<x+w&&p.x+p.w>x&&p.y<y+h&&p.y+p.h>y)){die(m);shake=10}}}}
-// el puño sostiene a quien cae sobre él, igual que un quieto, en las tres épocas donde pega
-// el puño se pisa solo cuando lleva las tablas puestas: lo dibujado y lo que sostiene son lo mismo
+  for(let m=1;m<=N;m++){const p=PL[m];if(E[m].dead||p.at!=k)continue;const toca=([x,y,w,h])=>p.x<x+w&&p.x+p.w>x&&p.y<y+h&&p.y+p.h>y;if(q.mata.some(toca)){die(m);shake=10}else{const a=q.aplasta&&q.aplasta.find(toca);if(a)jefeAplasta(m,a[1]+a[3])}}}}
+// el puño y el empeine de cada pie sostienen a quien cae sobre ellos, lo llevan cuando se mueven y solo matan si lo aplastan
+// lo que se pisa lleva tablas: lo dibujado y lo que sostiene son lo mismo
 const sePisa=p=>p.w>=1&&p.y-16>=TOP;
-function jefeSostiene(k){if(k>3)return null;const q=jefePose(k,BT);return q.puno&&sePisa(q.puno)?[q.puno.x-15,q.puno.y-16,30]:null}
+function jefePisos(k,t){const q=jefePose(k,t);if(k==4)return[{id:'d',x:100,y:144+(q.dy||0),w:28},{id:'a',x:230,y:144+(q.dy2||0),w:22}];
+ return q.puno&&sePisa(q.puno)?[{id:'p',x:q.puno.x-15,y:q.puno.y-16,w:30}]:[]}
+const encima=(p,f)=>p.x<f.x+f.w&&p.x+p.w>f.x;
+// mueve a quien está parado arriba junto con lo que pisa. El puño aplasta contra lo que haya arriba;
+// el pie no, porque la pierna sube con él: quien va montado se queda contra lo que lo frena y baja con el pie
+function jefeLleva(){for(let m=1;m<=N;m++){const p=PL[m],k=p.at;if(E[m].dead||p.vy<0){p.monta=0;continue}const antes=jefePisos(k,BT-1),ahora=jefePisos(k,BT);let visto=0;
+  for(const a of antes){const f=ahora.find(q=>q.id==a.id),montado=p.monta==a.id;if(!f||!encima(p,a)||!montado&&(!p.gr||a.y-p.y-p.h<-.1||a.y-p.y-p.h>1.1))continue;g=grids[k];
+   let ny=f.y-p.h;const libre=()=>!over(p.x,ny,p.w,p.h,c=>solidC(c));
+   if(!libre()){if(a.id=='p'){die(m);shake=10;break}while(!libre()&&ny<p.y)ny=Math.min(p.y,ny+.25)}
+   p.y=ny;p.vy=0;p.gr=1;p.co=6;visto=a.id;break}
+  p.monta=visto}}
+// un golpe que llega desde arriba empuja hacia abajo; mata solo si abajo no queda lugar
+function jefeAplasta(m,y){const p=PL[m];g=grids[p.at];const ny=y+.1,piso=jefePisos(p.at,BT).some(f=>encima(p,f)&&p.y+p.h<=f.y+.01&&ny+p.h>f.y);
+ if(piso||over(p.x,p.y+p.h,p.w,ny-p.y,c=>solidC(c))){die(m);shake=10}else{p.y=ny;p.vy=Math.max(p.vy,1);p.gr=0}}
 // cuerpo que solo existe en la época de esa parte: piedra maciza (M) y la tapa de tablones que se vuela con la bomba
 function jefeCuerpo(k,g){const J=lv.jefe[k];if(!J)return;const volado=fx(k).blasts;for(const c in J)for(const [x0,y0,x1,y1] of J[c])for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(!(c=='W'&&volado.some(b=>b[0]==x&&b[1]==y)))g[y][x]=c}
 // --- el autómata de bronce: capas sueltas en sprites/jefe/, todas en las mismas coordenadas ---
@@ -416,12 +430,15 @@ function jefeDelante(k){const q=jefePose(k,BT),roto=E[k].star,
  J=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x*A),Math.round(y*A),Math.round(w*A),Math.round(h*A))};
  cx.save();cx.beginPath();cx.rect(0,TOP*A,330*A,90*A);cx.clip();cx.save();jefeSacude(k);
  // lo que se puede pisar es de madera (los parches y las tablas sobre el puño); lo de bronce, no
- if(k<4&&q.puno&&sePisa(q.puno)){const x=q.puno.x-15,y=q.puno.y-16;J(x,y,30,4,MAD.o);J(x+.5,y,29,1,MAD.h);J(x+.5,y+1,29,2,MAD.b);for(const i of [10,20])J(x+i,y+1,1,3,MAD.o);for(const i of [2,27])J(x+i,y+1.5,1,1,MAD.o)}
+ for(const f of jefePisos(k,BT)){const {x,y,w}=f;J(x,y,w,4,MAD.o);J(x+.5,y,w-1,1,MAD.h);J(x+.5,y+1,w-1,2,MAD.b);for(let i=8;i<w-4;i+=9)J(x+i,y+1,1,3,MAD.o);for(const i of [2,w-3])J(x+i,y+1.5,1,1,MAD.o)}
  if(k>2&&state!='win'){const n=k==3?'d':'a',J=PIERNA[n],v=jefePose(4,BT),P=posePierna(n,k==3?v.dy:v.dy2);articula(k,J.K,P.m,P.g2)}
  {const [x0,y0,x1,y1]=lv.jefe[k].W[0],X=(x0+x1+1)*T/2,Y=(y0+y1+1)*T/2-(k==1?3:0),im=IMG['jefe/'+(roto?'nu':'m'+k)],m=roto?11:k==1?10:15;
   if(im){cx.imageSmoothingEnabled=true;cx.drawImage(im,(X-m)*A,(Y-m)*A,2*m*A,2*m*A);cx.imageSmoothingEnabled=false}}
  const bola=(x,y,r,c)=>{for(let i=-r;i<r;i++){const w=Math.sqrt(Math.max(0,r*r-(i+.5)*(i+.5)));J(x-w,y+i,2*w,1,c)}};
- if(q.balas)for(const b of q.balas){bola(b.x,b.y,5,'#20181c');bola(b.x,b.y,4,'#55505c');J(b.x-2,b.y-3,2,2,'#c9c6d2')}
+ if(q.balas)for(const b of q.balas){const vivo=b.boom==null,edad=vivo?0:b.boom;// estela de humo que se abre y se deshace
+  for(let i=7;i>=1;i--){const s0=b.humo-i*7;if(s0<0||s0>b.d)continue;const a=Math.max(0,.75-i*.09-edad/40);if(!a)continue;const X=b.x-b.ux*(b.d-s0),Y=b.y-b.uy*(b.d-s0)-i*.5,r=2+i*.5+edad/8;bola(X,Y,r,'rgba(92,84,96,'+a+')');bola(X-1,Y-1,r*.65,'rgba(214,208,214,'+a+')')}
+  if(vivo){const f=(BT>>1)%2;bola(b.x-b.ux*6,b.y-b.uy*6,f?3:2,'#ff8a4d');bola(b.x-b.ux*5,b.y-b.uy*5,1.5,'#fff3ae');bola(b.x,b.y,5,'#20181c');bola(b.x,b.y,4,'#55505c');J(b.x-2,b.y-3,2,2,'#c9c6d2')}
+  else if(edad<14){const r=edad<5?4+edad:9-(edad-5)*.7;for(const [f,c] of edad<8?[[1,'#f07a3a'],[.68,'#ffc25c'],[.36,'#fff3ae']]:[[1,'rgba(163,58,30,.8)'],[.55,'rgba(240,122,58,.8)']])bola(b.x,b.y-2,r*f,c)}}
  if(q.dina){const {x,y}=q.dina;J(x-5,y-3,10,9,'#3b1418');for(const i of [-4,-1,2])J(x+i,y-2,2,7,'#d9434f');J(x-4,y,8,2,'#f2c94c');J(x,y-6,1,3,'#5a3418');J(x-1,y-8,3,2,(BT>>2)%2?'#fff3ae':'#ff8a4d')}
  if(k==1&&!roto){
   const ey=57+TOP,c=q.carga,ojos=[195,206];
