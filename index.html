@@ -680,17 +680,19 @@ function sep(Y){cx.drawImage(barra(),0,Y*A)}
 // lo que lleva en brazos va contra el pecho, con una mano por delante
 function manoDe(p,dx,fila){const x=Math.round((p.x+3)*A)+(p.fc>0?dx:-dx-3),y=Math.round(p.y*A)-19+fila;D(x-1,y-1,5,4,PIEL.ox);D(x,y,3,2,PIEL.s);D(x+(p.fc>0?2:0),y+1,1,1,PIEL.S)}
 // si carga más de una cosa, cada una tiene su lugar y no se enciman: adelante la bomba (o las llaves, o los tablones), lo que sigue a la espalda y lo tercero sobre la cabeza
-function lugares(e,m){const llaves=hasKey(m)?Math.max(1,Math.min(4,(e.nk||0)+(!e.used&&(e.key||e.vkey)?1:0))):0;
- return{llaves,llave:e.bomb?'atras':'frente',tablas:e.bomb&&llaves?'arriba':e.bomb||llaves?'atras':'frente'}}
-function tablasDraw(p,e,donde){const mx=Math.round((p.x+3)*A),my=Math.round(p.y*A),d=p.fc>0?1:-1,n=Math.ceil(e.planks/4),x=donde=='atras'?(d>0?mx-26:mx+4):donde=='arriba'?mx-11:mx+(d>0?-6:-16),y=my+(donde=='arriba'?-30:1);
- for(let s=n-1;s>=0;s--)pon('carga',x+(donde=='arriba'?0:d*s*(donde=='atras'?-4:4)),y-s*3);if(donde=='frente')manoDe(p,-3,25)}
-function llavesDraw(p,n,donde){const mx=Math.round((p.x+3)*A),my=Math.round(p.y*A),der=(p.fc>0)==(donde=='frente');for(let q=0;q<n;q++)pon('mano',der?mx+5:mx-24,my-q*11,!der)}
+function lugares(e,m){const llaves=hasKey(m)?Math.max(1,Math.min(4,(e.nk||0)+(!e.used&&(e.key||e.vkey)?1:0))):0;return{llaves}}
+// lo que se lleva va apilado adelante, sobre las manos: abajo las tablas, encima la bomba y las llaves asomando por delante. Nada queda tapado por el cuerpo ni flota sobre la cabeza
+function cargaDraw(p,e,llaves){const mx=Math.round((p.x+3)*A),my=Math.round(p.y*A),d=p.fc>0?1:-1,n=e.planks?Math.ceil(e.planks/4):0,alto=n?n*5+1:0;
+ for(let s=0;s<n;s++)pon('carga',d>0?mx-4:mx-18,my+4-s*5);
+ if(e.bomb){const x=d>0?mx+1:mx-21,y=my-9-Math.min(alto,4);pon('bomba',x,y,p.fc<0);const hx=d>0?x+15:x+4;D(hx,y+4-((fr>>2)&1),2,2,(fr>>2)&1?'#ffb52e':'#ff7a3a');D(hx+((fr>>3)%3)-1,y+1,1,1,'#fff3ae')}
+ for(let q=0;q<llaves;q++){const de=e.bomb?9:n?6:0;pon('mano',d>0?mx+5+de:mx-24-de,my+(e.bomb?3:n?-6:0)-q*7,d<0)}
+ if(n||e.bomb)manoDe(p,1,22)}
 // al festejar suelta lo que llevaba: salta de la mano, cae a sus pies y se desvanece. Solo se dibuja: no queda para nadie
 function suelta(p,e,m,t){const u=Math.max(0,Math.min(1,(t-6)/18)),a=1-Math.max(0,Math.min(1,(t-36)/24));if(!a)return;
  const mx=Math.round((p.x+3)*A),my=Math.round(p.y*A),pie=Math.round((p.y+8)*A),d=p.fc>0?1:-1,cae=(n,x,y,alto)=>pon(n,x+d*9*u,y+(pie-alto-y)*u*u-Math.sin(u*Math.PI)*8,d<0);
  cx.globalAlpha=a;const L=lugares(e,m);
- if(e.planks){const x=L.tablas=='atras'?(d>0?mx-30:mx+4):mx+(d>0?-6:-26);for(let s=Math.ceil(e.planks/4)-1;s>=0;s--)cae('tablas',x+d*s*3,my+1-s*3-(L.tablas=='arriba'?30:0),20+s*5)}
- for(let q=0;q<L.llaves;q++)cae('llave',((d>0)==(L.llave=='frente')?mx+9:mx-19)+d*q*4,my-q*11,17)
+ if(e.planks)for(let k=Math.ceil(e.planks/4)-1;k>=0;k--)cae('tablas',(d>0?mx-4:mx-18)+d*k*3,my+4-k*5,20+k*5)
+ for(let q=0;q<L.llaves;q++)cae('llave',(d>0?mx+9:mx-19)+d*q*4,my-q*7,17)
  if(e.bomb)cae('bomba',d>0?mx+1:mx-21,my-9,20);cx.globalAlpha=1}
 // quien muere: golpe, retroceso, pierde pie, cae en diagonal, toca el suelo, rebota y queda tendido. Después sube la lápida y el cuerpo se desvanece
 const CAIDO=[];
@@ -723,7 +725,7 @@ function trepando(p,p0,e,m){const h=(((1-Math.round((p0.y+8)*A)+1+TOP*A)%18)+18)
   cuelga=(n,dx,dy,giro)=>{const o=obj(n);cx.save();cx.translate(x+d*dx,y+dy);cx.rotate(d*giro);pon(n,-o.w/2,-o.h/2);cx.restore()};
  for(let i=-7;i<=7;i++){D(x+d*i-1,y+i*.8-1,3,3,PIEL.ox);D(x+d*i,y+Math.round(i*.8),2,1,'#b9773f')}
  const otras=!!(e.bomb||hasKey(m));
- if(e.planks)for(let i=Math.ceil(e.planks/4)-1;i>=0;i--)cuelga('carga',0,(otras?-14:3)-i*4,-.25);
+ if(e.planks)for(let i=Math.ceil(e.planks/4)-1;i>=0;i--)cuelga('carga',0,(otras?-9:3)-i*4,-.25);
  if(e.bomb)cuelga('bomba',hasKey(m)?-10:0,2,0);
  if(hasKey(m)){const n=lugares(e,m).llaves;for(let q=n-1;q>=0;q--)cuelga('llave',(e.bomb?9:0)+q*8,1-q*2,.6)}}
 // Solo el personaje que se maneja va a todo color. Los de otras generaciones, con lo que llevan, van en sepia en cualquier franja: conservan el contorno y un resto de su color
@@ -744,11 +746,8 @@ function arrimo(m){const p=PL[m];if(!p.gr)return null;const pie=p.y+p.h,ty=Math.
  if(c==null)return null;const d=p.x+3-c;return{dx:(Math.max(-1.5,Math.min(1.5,d))-d)*A,piedra}}
 function figura(m,k){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x+3)/T),Math.floor((p0.y+p0.h+1)/T))=='T'?2:0;if(p0.wa&&p0.gr)p0.lt=fr;p0.wa=!p0.gr&&(p0.wa||p0.vy<-.3||p0.vy>.8);const ar=arrimo(m),al=ALZA[m]=(ALZA[m]||0)+(alzaDe(m,0)-(ar&&ar.piedra?2:0)-(ALZA[m]||0))*.4,ax=ARR[m]=(ARR[m]||0)+((ar?ar.dx:0)-(ARR[m]||0))*.4;const p={...p0,x:p0.x+Math.round(ax)/A,y:p0.y+sk-Math.round(al)/A,gi:N-m,cg:e.planks>0?1:e.bomb?3:hasKey(m)?2:0,fe:0};if(state=='win'&&m==act&&(p0.gr||p0.fs!=null)){p0.fs=p0.fs??timer;p.fe=festejo(timer-p0.fs)}// si agarró la estrella en el aire, festeja al tocar el piso
  if(p0.cl&&!p0.gr&&!p.fe){trepando(p,p0,e,m);return}p0.des=0;const L=lugares(e,m);
- if(!p.fe){if(e.planks&&L.tablas=='atras')tablasDraw(p,e,'atras');if(L.llaves&&L.llave=='atras')llavesDraw(p,L.llaves,'atras')}
  drawHero(p,1,m!=act?'quieto':'');if(p.fe){suelta(p,e,m,timer-p0.fs);return}
- if(e.planks&&L.tablas!='atras')tablasDraw(p,e,L.tablas);if(L.llaves&&L.llave=='frente')llavesDraw(p,L.llaves,'frente');
- const mx=Math.round((p.x+3)*A),my=Math.round(p.y*A);
- if(e.bomb){const x=p.fc>0?mx+1:mx-21;pon('bomba',x,my-9,p.fc<0);manoDe(p,1,22);const hx=p.fc>0?x+15:x+4;D(hx,my-5-((fr>>2)&1),2,2,(fr>>2)&1?'#ffb52e':'#ff7a3a');D(hx+((fr>>3)%3)-1,my-8,1,1,'#fff3ae')}}
+ cargaDraw(p,e,L.llaves)}
 let HSEEN={};function statueFx(k){const gk=grids[k];if(!gk)return;const key=li+':'+k;const now=[];for(let y=7;y<H-1;y++)for(let x=0;x<W;x++)if(gk[y][x]=='H'&&gk[y+1][x]=='H')now.push(x+','+y);const old=HSEEN[key];HSEEN[key]=now;if(!old)return;for(const p of now)if(!old.includes(p)){const [tx,ty]=p.split(',').map(Number);const cols=['#f6a6c1','#9fd3f0','#f2c94c','#b9a6f0','#a5e06a','#ffffff','#f08a8a'];for(let i=0;i<34;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,v=1+Math.random()*1.8;parts.push({x:tx*T+5,y:ty*T+2,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.6,l:50+Math.random()*40|0,c:cols[i%cols.length],s:k})}FL[k]=Math.max(FL[k]||0,10);[523,659,784].forEach((f,q)=>setTimeout(()=>tone(f,.2,'square',0,.025),q*80))}}
 const CAPA=[];function capaFija(k){let key=li+'|';const gk=grids[k];for(let y=TY-1;y<H;y++)for(let x=0;x<W;x++){const c=gk[y][x];key+='kbcsp1234'.includes(c)?'.':c}const c=CAPA[k];if(c&&c.key==key)return c.im;return(CAPA[k]={key,im:terreno(gk,li*13+5)}).im}
 const ART=document.createElement('canvas'),ax=ART.getContext('2d');let DW=0,DH=0;const MED=document.createElement('canvas');
