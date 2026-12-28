@@ -222,7 +222,7 @@ const lejos=()=>INTRO==null?0:INTRO<LLEGA?RECORRIDO*(1-suave(INTRO/LLEGA)):-(320
 function entrar(i){load(i);if(lv.jefe){INTRO=0;intro()}}
 function intro(){INTRO++;const d=lejos(),anda=INTRO<LLEGA;camX=-d;
  for(let k=1;k<=N;k++){const b=PL[k];b.x=startPos(k)[0]*T+2-Math.max(0,d)-60*(1-Math.min(1,INTRO/60));b.vx=anda?1.3:0;b.gr=1;b.fc=1}
- if(INTRO==LLEGA+40){temblar(1,16);FL[1]=24;ruido(.9,240,.16,2,1);tone(95,1.1,'sawtooth',38,.08,4)}
+ if(INTRO==LLEGA+40){ruido(.9,240,.16,2,1);tone(95,1.1,'sawtooth',38,.08,4)}
  if(INTRO>=DESPIERTA)finIntro()}
 function finIntro(){INTRO=null;camX=0;hold=true;for(let k=1;k<=N;k++)PL[k]=newP(k);P=PL[act]}// quedan igual que al cargar el nivel
 function pisoIntro(k){return PISOI||(PISOI=terreno(grids[k].map((r,y)=>[...r].map(()=>y==H-1?'#':'.')),5))}
@@ -412,7 +412,9 @@ function jefeGolpea(){jefeLleva();for(let k=1;k<=N;k++){// una parte sin vida no
 // el puño y el empeine de cada pie sostienen a quien cae sobre ellos, lo llevan cuando se mueven y solo matan si lo aplastan
 // lo que se pisa lleva tablas: lo dibujado y lo que sostiene son lo mismo
 const sePisa=p=>p.w>=1&&p.y-16>=TOP;
-function jefePisos(k,t){const q=jefePose(k,t);if(k==4)return[{id:'d',x:100,y:144+(q.dy||0),w:28},{id:'a',x:230,y:144+(q.dy2||0),w:22}];
+// las tablas de los pies: bien más altas que el salto desde el piso, para que se vea que no se llega, sin chocar la repisa de arriba
+const PIEY=139;
+function jefePisos(k,t){const q=jefePose(k,t);if(k==4)return[{id:'d',x:100,y:PIEY+(q.dy||0),w:28},{id:'a',x:230,y:PIEY+(q.dy2||0),w:22}];
  return q.puno&&sePisa(q.puno)?[{id:'p',x:q.puno.x-15,y:q.puno.y-16,w:30}]:[]}
 const encima=(p,f)=>p.x<f.x+f.w&&p.x+p.w>f.x;
 // mueve a quien está parado arriba junto con lo que pisa. El puño aplasta contra lo que haya arriba;
@@ -486,7 +488,7 @@ function luces(k){const J=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x*
  if((k==2||k==3)&&INTRO==null&&sano(2)&&state!='win'){const {a,b,carga:c}=cañon(BT);if(c){const [X,g]=boca(a,b),Y=g-(k-1)*100+80;halo(X,Y,8+c*20+((BT>>1)%2)*3,'255,30,60',.35+c*.65);bola(X,Y,2+c*6,'#ff3b4e');bola(X,Y,1+c*3.5,'#ffffff');for(let i=0;i<6;i++){const g=i*1.047+BT*.12,r=5+(1-c)*24+((BT+i*5)%6);J(X+Math.cos(g)*r-1,Y+Math.sin(g)*r-1,2,2,i%2?'#ffffff':'#ff3b4e')}}}
  if(k==1&&!roto){
   const ey=57+TOP,c=q.carga,ojos=[195,206];
-  if(!c&&!q.fuego&&INTRO==null&&state!='win'){const v=.55+.25*Math.sin(fr/22);for(const x of ojos){halo(x,ey,6.5,'255,40,60',v);J(x-1,ey-.8,2,1.6,'#ff6b78')}}
+  if(!c&&!q.fuego&&(INTRO==null||INTRO>=LLEGA+40)&&state!='win'){const v=.55+.25*Math.sin(fr/22);for(const x of ojos){halo(x,ey,6.5,'255,40,60',v);J(x-1,ey-.8,2,1.6,'#ff6b78')}}
   if(c||q.fuego){const r=q.fuego?4:1+c*3;for(const x of ojos){halo(x,ey,r*2.6,'255,30,60',.9);J(x-r*.6,ey-r*.6,1.2*r,1.2*r,c>.5&&(BT>>2)%2?'#ffffff':'#ff7a86')}}
   // rayo: grueso, de bordes irregulares que se mueven, con destello en el origen y donde pega
   if(q.fuego){const X1=q.tx,Y1=166,f=BT>>1,ruido2=(i,n)=>((i*37+f*23+n*11)%17)/17;
