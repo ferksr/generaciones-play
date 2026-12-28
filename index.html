@@ -45,6 +45,7 @@ html,body{margin:0;height:100%;background:linear-gradient(#a9bdf2 0%,#cfc6f0 45%
 <style id="arte">
 html{background:#a2cafb}
 body{background:none}
+#carga{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:linear-gradient(#a9bdf2 0%,#cfc6f0 45%,#f6e6dc 100%)}#carga.hid{display:none}#carga b{width:min(48vw,180px);height:8px;border-radius:8px;background:#ffffffb0;overflow:hidden}#carga i{display:block;width:0;height:100%;background:#8f7fd6;transition:width .2s}
 #c{background:none;border:9px solid transparent;outline:0;box-shadow:none;border-radius:0}
 #ov,#end{background:none}
 #ttl{font:25px Fell,serif;color:#fff7e4;text-shadow:0 2px 0 #3b2475,2px 0 0 #3b2475,-2px 0 0 #3b2475,0 -2px 0 #3b2475;opacity:1;height:36px;min-width:40px;padding:0 6px;display:flex;align-items:center;justify-content:center}
@@ -75,6 +76,7 @@ body{background:none}
 </style>
 </head>
 <body>
+<div id="carga"><b><i></i></b></div>
 <audio id="bgm" src="musica/generaciones-1.mp3" preload="auto"></audio>
 <canvas id="sky"></canvas>
 <div id="wrap"><canvas id="c" width="600" height="300"></canvas></div>
@@ -109,7 +111,7 @@ const cv=document.getElementById('c');let cx=cv.getContext('2d');
 let prog={};// progreso por id de nivel, para poder reordenarlos; 'herencia2' es el guardado viejo por posición
 try{const n=localStorage.getItem('generaciones'),v=localStorage.getItem('herencia2');if(n)prog=JSON.parse(n);else if(v){const o=JSON.parse(v);for(const i in o)prog[+i+1]=1}}catch(e){}
 const ganado=i=>!!prog[LV[i].id];
-const PROBAR=typeof location=='object'&&/[?&]probar\b/.test(location.search);// para probar cualquier nivel: abre todos y no guarda nada
+const PROBAR=typeof location=='object'&&/[?&](probar|nivel)\b/.test(location.search);// para probar cualquier nivel (?probar, o ?nivel=N para entrar directo): abre todos y no guarda nada
 let li=0,lv,N,g,P,state='pause',timer=0,fr=0,shake=0,parts=[];
 let SR=null,FIN=0;// speedrun en curso y tiempo de la corrida recién terminada
 let TT=0;try{TT=+localStorage.getItem('generaciones-tiempo')||0}catch(e){}// tiempo jugado dentro de los niveles desde la primera vez o el último borrado
@@ -207,7 +209,7 @@ function frozenC(m){return m!=act&&!E[m].dead&&!E[act].dead&&PL[m].at==PL[act].a
 function resetEra(k){GA=GA.filter(a=>a.h<k);BQ=BQ.filter(b=>b.by!=k);E[k]=newE();PL[k]=newP(k);recompute();if(k==act)camX=Math.max(0,Math.min(320-LW,PL[k].x+3-LW/2))}
 // a quien le sacaron el piso mientras estaba quieto no le queda margen para saltar
 // cambiar de época es una pausa: ni el personaje ni lo que dejó encendido avanzan hasta volver
-function setAct(k){if(k<1||k>N||k==act)return;olvidar();P.jb=JB;if(P.vy<-1.2&&!P.gr&&!P.cl)P.pleno=1;KP.j=0;act=k;P=PL[k];JB=P.jb||0;g=grids[P.at];if(K.j)P.pleno=0;if(P.gr&&!hit(P.x,P.y+1,P))P.gr=P.co=0;P.aire=!lv.jefe&&!E[k].dead&&!P.cl&&!hit(P.x,P.y+1,P);tone(660,.08,'triangle',880,.03);rsb()}
+function setAct(k){if(k<1||k>N||k==act||INTRO!=null)return;olvidar();P.jb=JB;if(P.vy<-1.2&&!P.gr&&!P.cl)P.pleno=1;KP.j=0;act=k;P=PL[k];JB=P.jb||0;g=grids[P.at];if(K.j)P.pleno=0;if(P.gr&&!hit(P.x,P.y+1,P))P.gr=P.co=0;P.aire=!lv.jefe&&!E[k].dead&&!P.cl&&!hit(P.x,P.y+1,P);tone(660,.08,'triangle',880,.03);rsb()}
 let hold=false;
 // intro del jefe: los cuatro entran caminando, la cámara avanza hasta encontrarlo y recién ahí despierta
 let INTRO=null,PISOI=null;const RECORRIDO=170,LLEGA=150,DESPIERTA=275;
@@ -220,7 +222,6 @@ function intro(){INTRO++;const d=lejos(),anda=INTRO<LLEGA;camX=-d;
  if(INTRO==LLEGA+40){shake=16;FL[1]=24;ruido(.9,240,.16,2,1);tone(95,1.1,'sawtooth',38,.08,4)}
  if(INTRO>=DESPIERTA)finIntro()}
 function finIntro(){INTRO=null;camX=0;hold=true;for(let k=1;k<=N;k++)PL[k]=newP(k);P=PL[act]}// quedan igual que al cargar el nivel
-for(const ev of ['pointerdown','keydown'])addEventListener(ev,()=>{if(INTRO!=null&&state=='play')finIntro()},true);
 function pisoIntro(k){return PISOI||(PISOI=terreno(grids[k].map((r,y)=>[...r].map(()=>y==H-1?'#':'.')),5))}
 function load(i){INTRO=null;guardarHistoria();CAE.clear();hold=true;olvidar();BT=0;BOT={};musicaJefe(!!LV[i].jefe);HIST=null;if(LV[i].h){HIST=leerHistoria(LV[i].h);const d=LV[i].d;HIST={...d,t:[...d.t,...(HIST&&HIST.t||[])]}}JB=0;HSEEN={};FL=[];BQ=[];li=i;lv=LV[i];N=lv.g;E=[null];PL=[null];for(let k=1;k<=N;k++){E[k]=newE();PL[k]=newP(k)}act=1;GAPU=null;{const b=LV[i].r;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(b[y][x]=='u'){if(!GAPU)GAPU=[x,x,y];GAPU[1]=x}}recompute();P=PL[1];state='play';timer=0;parts=[];LH=N*BH+(N-1)*GAP;cv.height=LH*3;ancho();camX=Math.max(0,Math.min(320-LW,P.x+3-LW/2));titulo();rsb();fit();mirar()}
 let mira=0,miraX=0;const quieto=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -235,7 +236,7 @@ let DESHACER=null;
 function olvidar(){if(!DESHACER)return;DESHACER=null;iconos()}
 function iconos(){const k=DESHACER&&DESHACER.k,t=DESHACER&&DESHACER.todo;RB.forEach((b,i)=>{b.innerHTML=ico(t||k==i+1?'undo':'reset',1.5)});document.getElementById('ba').innerHTML=ico(t||k&&k==act?'undo':'reset',3)}
 // mantener apretado cualquier botón de reiniciar reinicia todo el nivel; se deshace igual, tocando uno
-function reiniciarNivel(){if(state!='play')return;const antes={todo:1,act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};DESHACER=null;BQ=[];for(let k=1;k<=N;k++){E[k]=newE();PL[k]=newP(k);FL[k]=10}recompute();act=1;P=PL[1];g=grids[P.at];camX=Math.max(0,Math.min(320-LW,P.x+3-LW/2));KP.j=JB=0;DESHACER=antes;rsb();iconos();tone(390,.3,'triangle',130,.06,3)}
+function reiniciarNivel(){if(state!='play'||INTRO!=null)return;const antes={todo:1,act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};DESHACER=null;BQ=[];for(let k=1;k<=N;k++){E[k]=newE();PL[k]=newP(k);FL[k]=10}recompute();act=1;P=PL[1];g=grids[P.at];camX=Math.max(0,Math.min(320-LW,P.x+3-LW/2));KP.j=JB=0;DESHACER=antes;rsb();iconos();tone(390,.3,'triangle',130,.06,3)}
 // toque corto: esa época. Sostenido 1 s (una luz da la vuelta al botón y estalla): todo el nivel. Soltar a mitad no hace nada
 // mientras se mantiene apretado, una luz dorada en píxeles da la vuelta al botón soltando chispas; al cerrarla, estalla.
 // Empieza recién a los 0,35 s, para que un toque corto no la muestre
@@ -259,7 +260,7 @@ function manten(el,k){let t=0,t0=0,luz=null;const fin=()=>{clearTimeout(t);el.cl
  el.addEventListener('pointerdown',e=>{e.preventDefault();fin();if(state!='play')return;t0=Date.now();el.classList.add('manteniendo');luz=chispas(el);t=setTimeout(()=>{if(luz){luz.estallar();luz=null}fin();reiniciarNivel()},1000)});
  el.addEventListener('pointerup',()=>{if(t0&&fin()<350){el.blur();reiniciar(k())}});for(const n of ['pointercancel','pointerleave'])el.addEventListener(n,fin);
  el.addEventListener('click',e=>{if(!e.detail)reiniciar(k())});el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})}
-function reiniciar(k){if(state!='play')return;const d=DESHACER;DESHACER=null;
+function reiniciar(k){if(state!='play'||INTRO!=null)return;const d=DESHACER;DESHACER=null;
  if(d&&(d.k==k||d.todo)&&fr<d.hasta){E=d.E;PL=d.PL;BQ=d.BQ;act=d.act;P=PL[act];recompute();rsb();iconos();tone(260,.16,'triangle',520,.04);return}
  const antes={k,act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};resetEra(k);setAct(k);DESHACER=antes;rsb();iconos();FL[k]=Math.max(FL[k]||0,10);tone(520,.16,'triangle',260,.04)}
 // avanza de a un píxel; a quien está quieto se lo atraviesa de costado
@@ -737,7 +738,8 @@ function heroFrame(b,tint){if(b.caida)return b.caida;if(b.fe)return b.fe;if(b.tr
 // --- Dibujos de Fer: se arman desde arte/ con herramientas/arte.py (3 px por punto). Filas de cada personaje: cuadros y estatua. Lo que carga se dibuja encima, así mide siempre igual
 const SPR={"v":"5403b568","coronas":[11,11,12,11],"trepa":[0],"tendido":[11,12,11,9],"cosas":{"copa4":[0,0,192,144],"copa3":[194,0,180,126],"piedra":[376,0,240,120],"copa2":[618,0,156,93],"copa1":[776,0,150,84],"candado":[928,0,60,81],"brote":[0,146,60,72],"estrella":[62,146,69,69],"punteada":[133,146,69,69],"lapida":[204,146,72,69],"bomba":[278,146,60,66],"bomba_c":[340,146,60,66],"poste":[402,146,21,66],"tablas":[425,146,96,66],"tablas_c":[523,146,96,66],"semilla":[621,146,60,60],"cajon":[683,146,60,60],"tronco":[745,146,36,60],"llave":[783,146,30,57],"llave_c":[815,146,30,57],"liana":[847,146,26,52],"mataI":[875,146,48,42],"mataD":[925,146,48,40],"pedestal":[0,220,66,39],"tabla":[68,220,60,36],"mano":[130,220,57,30],"carga":[189,220,66,30],"pasto":[257,220,244,30],"bajo":[503,220,109,28],"raiz":[614,220,66,21]}};
 const IMG={},fino=()=>3;
-if(typeof Image=='function')for(const n of ['p0','p1','p2','p3','cosas',...CAPASJ.map(n=>'jefe/'+n)]){const im=new Image();im.onload=()=>{IMG[n]=im;for(const k in OB)delete OB[k];for(const k in BASE)delete BASE[k];CAPA.length=0};im.onerror=()=>setTimeout(()=>{im.src='sprites/'+n+'.png?v='+SPR.v+'&r='+Date.now()},2000);im.src='sprites/'+n+'.png?v='+SPR.v}
+const FALTAN=new Set(typeof Image=='function'?['logo','p0','p1','p2','p3','cosas',...CAPASJ.map(n=>'jefe/'+n)]:[]),TOTAL=FALTAN.size;
+for(const n of FALTAN){const im=new Image();im.onload=()=>{IMG[n]=im;for(const k in OB)delete OB[k];for(const k in BASE)delete BASE[k];CAPA.length=0;if(FALTAN.delete(n))cargado()};im.onerror=()=>setTimeout(()=>{im.src='sprites/'+n+'.png?v='+SPR.v+'&r='+Date.now()},2000);im.src='sprites/'+n+'.png?v='+SPR.v}
 function pega(q,n,x,y,w,h){const s=SPR.cosas[n];if(IMG.cosas)q.drawImage(IMG.cosas,s[0],s[1],s[2],s[3],x,y,w??s[2],h??s[3])}
 function drawHero(b,a,tint){const gi=Math.max(0,Math.min(3,b.gi||0)),piedra=tint=='piedra',f=piedra?0:heroFrame(b,tint),x=Math.round((b.x+3)*A)-20,y=Math.round((b.y+8)*A)-PIE_Y-2+(piedra?0:1),im=IMG['p'+gi];
  if(!im)return;const Y=y+(f>=35&&f<=37?SPR.tendido[gi]/3:0);cx.save();if((b.fc||1)<0){cx.translate(x+FW,Y);cx.scale(-1,1)}else cx.translate(x,Y);cx.drawImage(im,f*FW*3,piedra?FH*3:0,FW*3,FH*3,0,0,FW,FH);cx.restore()}
@@ -1069,6 +1071,10 @@ function titulo(){document.getElementById('ttl').textContent=numero(li);document
 document.addEventListener('visibilitychange',()=>{if(document.hidden){soltar();if(SR){SR=null;titulo()}if(BGM)BGM.pause();if(AC&&AC.suspend)AC.suspend()}else if(AC)au()});addEventListener('blur',soltar);
 load(0);state='pause';showMenu();
 if(PROBAR&&/[?&]creditos\b/.test(location.search)){ov.classList.remove('portada');ov.classList.add('hid');state='end';showEnd()}// para ver los créditos sin pasar el juego
+// con todos los sprites: se quita la carga y, si la dirección pide un nivel, se entra directo
+function cargado(){const c=document.getElementById('carga');if(c.firstElementChild)c.firstElementChild.firstElementChild.style.width=100*(TOTAL-FALTAN.size)/(TOTAL||1)+'%';if(FALTAN.size)return;c.classList.add('hid');
+ const m=typeof location=='object'&&/[?&]nivel=(\d+)/.exec(location.search),i=m?LV.findIndex((l,j)=>numero(j)==+m[1]):-1;if(i>=0){started=true;ov.classList.remove('portada');ov.classList.add('hid');document.body.classList.remove('menu');entrar(i)}}
+if(!TOTAL)cargado();
 // Siempre la última versión: Pages deja guardada la página 10 minutos y una pestaña abierta no se entera de lo nuevo.
 // Se busca al abrir y al volver a la pestaña; se recarga en el menú o al pasar de nivel, nunca en medio de uno
 const VER=Date.parse(document.lastModified);let NUEVA=0;
