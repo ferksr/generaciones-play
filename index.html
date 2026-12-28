@@ -175,18 +175,20 @@ function caer(g){caerTablas(g);const r=LV[li].r,apoya=(c,o)=>solidC(c)||c=='L'||
   let ny=y;while(ny<H-1&&!apoya(g[ny+1][x],c))ny++;g[y][x]='.';if(ny==H-1&&r[ny][x]!='^'){(g.perdidos=g.perdidos||[]).push([c,x,y]);continue}g[ny][x]=c;g.orig[x+','+ny]=[x,y]}}
 // dónde estaba de verdad lo que hoy se ve caído: así sigue siendo el mismo objeto en todas las épocas
 const deDonde=(g,x,y)=>g.orig&&g.orig[x+','+y]||[x,y];
+// toda explosión se lleva los pinchos que toca, encima o al costado; la última fila es el fondo de los pozos y queda
+function pinchos(g,x,y){for(const [a,b] of [[x,y-1],[x-1,y],[x+1,y]])if(b>0&&b<H-1&&g[b][a]=='^')g[b][a]='.'}
 function gridFor(k){const g=LV[li].r.map(r=>r.split(''));
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(c=='S'||(c>='5'&&c<='8'))g[y][x]='.';if(c>='1'&&c<='4'&&(+c!=k||E[k].star))g[y][x]='.'}
  const arb=[];heredar(g,arb);if(lv.jefe)jefeCuerpo(k,g);// lo propio de cada época del autómata; después pasa por lo que se abrió o se llevaron
  let PART=0;for(const p of caidas(k))if(p.y>0&&g[p.y][p.x]=='.')g[p.y][p.x]=p.c;
- for(let j=1;j<=k;j++){const e=fx(j),own=j==k;PART+=e.part||0;E[j].boom.forEach(([x,y])=>{if(g[y][x]=='b')g[y][x]='.'});
+ for(let j=1;j<=k;j++){const e=fx(j),own=j==k;PART+=e.part||0;E[j].boom.forEach(([x,y])=>{if(g[y][x]=='b')g[y][x]='.';pinchos(g,x,y)});
   e.seeds.forEach(([x,y])=>{if(g[y][x]=='T')return;g[y][x]='.';const ya=arb.some(a=>a[0]==x&&a[1]==y);if(own){if(!ya)g[y][x]='p';return}if(!ya)arb.push([x,y,Math.min(4,k-j+1)])});
   e.gone.forEach(([x,y,c])=>{if(g[y][x]==c)g[y][x]='.'});
   e.gates.forEach(x=>{for(let y=0;y<H;y++)if(g[y][x]=='Z')g[y][x]='.'});
   if(e.pile)for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]=='c')g[y][x]='.';
   if(e.built)for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]=='u')g[y][x]='=';
   if(e.bombT){const [x,y]=e.bombT;if(g[y][x]=='b'&&LV[li].r[y][x]=='b')g[y][x]='.'}
-  e.blasts.forEach(([x,y])=>{if(lv.jefe&&!own&&lv.jefe[j]&&lv.jefe[j].W.some(([x0,y0,x1,y1])=>x>=x0&&x<=x1&&y>=y0&&y<=y1))return;g[y][x]=g[y][x]=='z'?'w':'.';if(y>0&&g[y-1][x]=='^')g[y-1][x]='.'});// los pinchos se van con el piso que los sostiene
+  e.blasts.forEach(([x,y])=>{if(lv.jefe&&!own&&lv.jefe[j]&&lv.jefe[j].W.some(([x0,y0,x1,y1])=>x>=x0&&x<=x1&&y>=y0&&y<=y1))return;g[y][x]=g[y][x]=='z'?'w':'.';pinchos(g,x,y)});
   // la estatua recuerda lo que rompió un antepasado, en su época o de visita en otra
   if(own?E.some((m,i)=>i&&i<k&&m.away.some(q=>q.t=='blast'&&q.h<=k)):e.harm)for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]=='h'){g[y][x]='H';if(y>0)g[y-1][x]='H'}
   e.tombs.forEach(([x,y])=>{if(g[y][x]!='L')g[y][x]='X'})}
