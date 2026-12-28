@@ -353,10 +353,14 @@ const sano=n=>!(E[n]&&E[n].star);
 // el otro brazo: un puño a la derecha que baja derecho, en la época del pecho y después en la de abajo
 function puñoDerecho(u){if(u<220||u>=360)return null;const y=u<260?lerp(140,132,(u-220)/40):u<274?lerp(132,154,Math.pow((u-260)/14,2)):u<330?154:lerp(154,140,(u-330)/30);
  return{x:242,y,w:Math.min(1,(u-220)/16,(360-u)/16),clavado:y==154,pega:u>=260&&u<276,golpe:u==274}}
-// balas del cañón del brazo izquierdo: salen de a una, alternando hacia cada lado, viajan derecho, impactan contra el piso y explotan.
-// A la época de abajo le llegan desde arriba, también derecho
-function balas(t,caen){const out=[],u=t%240;for(const [u0,tx] of [[20,44],[120,caen?125:141]]){const x0=69,y0=caen?92:150,dx=tx-x0,dy=160-y0,L=Math.hypot(dx,dy),d=(u-u0)*.9;if(d<0||d>L+22||u-u0>BT)continue;// nada en vuelo que haya salido antes de despertar
-  const q=Math.min(d,L)/L;out.push({x:x0+dx*q,y:y0+dy*q,ux:dx/L,uy:dy/L,d:Math.min(d,L),humo:d,boom:d<L?null:(d-L)/.9})}return out}
+// el cañón del brazo izquierdo gira desde el codo y apunta antes de tirar: a veces a la época del pecho y a veces a la de abajo.
+// La bala sale por la boca, sigue derecho la dirección en la que apunta y explota en el piso
+const PCX=24+333*390/1106,PCG=(468-27)*390/1106,LARGO=211*390/1106,REPOSO=2.9244,TIROS=[[2,44],[3,110],[2,44],[3,54]];// [época, dónde cae]
+const rumbo=n=>{const [e,tx]=TIROS[n%4];return Math.atan2((e-1)*100+80-PCG,tx-PCX)},boca=a=>[PCX+Math.cos(a)*LARGO,PCG+Math.sin(a)*LARGO];
+function cañon(t){const c=t/120|0,u=t%120,a0=c?rumbo(c-1):REPOSO,q=Math.min(1,u/45);return{a:a0+(rumbo(c)-a0)*q*q*(3-2*q),carga:u>=40&&u<90?(u-40)/50:0}}
+function balas(t,k){const out=[],c=t/120|0;for(const n of [c-1,c]){if(n<0)continue;const [e,tx]=TIROS[n%4],d=(t-n*120-90)*.8;if(e!=k||d<0)continue;
+  const a=rumbo(n),[mx,mg]=boca(a),ty=(e-1)*100+80,L=Math.hypot(tx-mx,ty-mg);if(d>L+18)continue;const q=Math.min(d,L)/L;
+  out.push({x:mx+(tx-mx)*q,y:mg+(ty-mg)*q-(k-1)*100+80,ux:Math.cos(a),uy:Math.sin(a),d:Math.min(d,L),humo:d,boom:d<L?null:(d-L)/.8})}return out}
 // el brazo de pegar es uno y va por turnos: la época del pecho y la de abajo, nunca a la vez. Arriba no llega
 function brazo(t){const g=turno(t),era=g>=420&&g<560?2:g>=700&&g<840?3:0;if(!era||!sano(2))return null;
  const v=g-(era==2?420:700),q=puñoDerecho(220+v);if(!q)return null;q.w=Math.max(0,Math.min(1,v/24,(140-v)/24));
@@ -364,19 +368,17 @@ function brazo(t){const g=turno(t),era=g>=420&&g<560?2:g>=700&&g<840?3:0;if(!era
  if(era==3){q.x=246;q.y=lerp(86,154,(q.y-132)/22)}
  return{era,u:220+v,pega:q.pega,p:q}}
 const golpeAbajo=p=>p.pega?[[p.x-15,p.y+12,30,4]]:[],tocaBalas=L=>L.filter(b=>b.boom==null||b.boom<8).map(b=>b.boom==null?[b.x-7,b.y-7,14,14]:[b.x-13,b.y-8,26,18]);
-// cuánto se cargó el cañón antes del próximo disparo (0 a 1)
-const cargaCañón=t=>{const u=t%240,n=Math.min((20-u+240)%240,(120-u+240)%240);return n>0&&n<=50?1-n/50:0};
 function jefePose(k,t){const q={mata:[]};if(INTRO!=null)return q;// en la intro todavía no ataca
  if(k==1){if(!sano(1))return q;const u=turno(t)+60;/* arriba solo la cabeza, los hombros y el lanzallamas de los ojos */
   const v=u-440;q.tx=lerp(272,116,(v-60)/150);q.carga=v>=0&&v<60?v/60:0;q.fuego=v>=60&&v<215;q.va=v==60;if(v>=66&&v<215)q.mata=q.mata.concat([[q.tx-5,156,10,13]]);return q}
  if(k==2){if(!sano(2))return q;const br=brazo(t);if(br&&br.era==2){const P2=br.p;q.puno=P2;q.clavado=P2.clavado;q.golpe=P2.golpe;q.gx=242;q.aplasta=golpeAbajo(P2)}
-  q.balas=balas(t+60);q.mata=q.mata.concat(tocaBalas(q.balas));
+  q.balas=balas(t,2);q.mata=q.mata.concat(tocaBalas(q.balas));
   const u=(t+40)%640,c=(t+40)/640|0,v=u-280;q.abre=v>=0&&v<150?Math.min(1,v/50):v>=150&&v<190?1-(v-150)/40:0;
   largaBomba(q,'2:'+c,v,c%2?95:130);// del pecho salen minas (se pueden agarrar) y dinamita (explota al caer)
   const w=(t+250)%420,dx=[184,248,216][((t+250)/420|0)%3];if(w<70){const a=w/70;q.dina={x:lerp(209,dx,a),y:lerp(103,165,a*a)}}
   if(w==70)q.estalla=dx;if(w>=70&&w<82)q.mata=q.mata.concat([[dx-14,148,28,22]]);return q}
  if(k==3){if(sano(2)){const br=brazo(t);if(br&&br.era==3){const P3=br.p;q.puno=P3;q.clavado=P3.clavado;q.golpe=P3.golpe;q.gx=246;q.aplasta=golpeAbajo(P3)}
-   q.balas=balas(t+180,1);q.mata=q.mata.concat(tocaBalas(q.balas))}
+   q.balas=balas(t,3);q.mata=q.mata.concat(tocaBalas(q.balas))}
   if(sano(3))largaBomba(q,'3:'+((t+360)/640|0),(t+360)%640-280,130);return q}
  const u=(t+100)%600;// pisotones: cada pierna con su parche
  let dy=0;if(sano(3)){if(u>=80&&u<140)dy=lerp(0,-26,(u-80)/60);else if(u>=140&&u<180)dy=-26+(u>150?(u>>1)%2:0);else if(u>=180&&u<192)dy=lerp(-26,0,Math.pow((u-180)/12,2));
@@ -420,7 +422,7 @@ function jefeCuerpo(k,g){const J=lv.jefe[k];if(!J)return;const volado=fx(k).blas
 // --- el autómata de bronce: capas sueltas en sprites/jefe/, todas en las mismas coordenadas ---
 // Un punto (px,py) de la capa (609x812, o 864x1152 en el original) va a x=24+px*S y a la altura del cuerpo g=(py-27)*S;
 // la época k ve de g=(k-1)*100 a 90 más abajo. Se dibuja directo, sin pasar por las 2 unidades por píxel del resto.
-const CAPASJ=['tr','ta','ca','cg','bu','bf','pf','hd','bc','hi','dm','dc','dp','am','ac','ap','m1','m2','m3','m4','rb','rv'],SJ=390/1106;
+const CAPASJ=['tr','ta','ca','cg','bu','bf','pf','hd','bb','cn','hi','dm','dc','dp','am','ac','ap','m1','m2','m3','m4','rb','rv'],SJ=390/1106;
 // articulaciones, en puntos del arte original (864x1152). Los largos entre ellas no cambian nunca: todo movimiento es flexión
 const HOMBRO=[630,318],CODO=[664,420],PUNO=[758,622],PIERNA={d:{H:[400,591],K:[355,720],A:[290,985],s:1},a:{H:[532,590],K:[560,745],A:[582,1042],s:-1}};
 const dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),ang=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]),polo=(o,a,r)=>[o[0]+Math.cos(a)*r,o[1]+Math.sin(a)*r];
@@ -464,7 +466,7 @@ function jefeDibuja(k){const q=[0,1,2,3,4].map(n=>n&&jefePose(n,BT)),alto=TOP-(k
  if(k>1){const B=poseBrazo(BT);pieza('bu',HOMBRO,HOMBRO,B.g1);bola(B.m,9);let codo=B.m;
   if(B.ext){codo=[B.m[0]+B.ext[0],B.m[1]+B.ext[1]];const med=[B.m[0]+B.ext[0]*.55,B.m[1]+B.ext[1]*.55];tubo(B.m,med,13);tubo(med,codo,8);bola(med,8);bola(codo,9)}
   pieza(B.cerrado?'pf':'bf',CODO,codo,B.g2)}
- capa('hd');capa('bc');capa('hi');cx.restore()}
+ capa('hd');capa('bb');{const a=INTRO==null&&sano(2)&&state!='win'?cañon(BT).a:REPOSO;pieza('cn',[333,468],[333,468],a-REPOSO)}capa('hi');cx.restore()}
 // lo que se toca: el puño que sirve de escalón, los ojos con su rayo, la bomba y el núcleo
 function jefeDelante(k){const q=jefePose(k,BT),roto=E[k].star,
  J=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x*A),Math.round(y*A),Math.round(w*A),Math.round(h*A))};
@@ -490,8 +492,8 @@ function jefeDelante(k){const q=jefePose(k,BT),roto=E[k].star,
   else if(b.boom<16){const e=b.boom,r=e<6?10+e*2.2:23-(e-6)*1.6,a=e<9?1:(16-e)/7;cx.globalAlpha=a;halo(b.x,b.y-3,r*1.6,'255,30,60',.8);
    for(const [m,c] of [[1,'#c8102e'],[.74,'#ff3b4e'],[.5,'#ff9aa0'],[.28,'#ffffff']])bola(b.x,b.y-3,r*m,c);
    for(let i=0;i<9;i++){const g=i*.698+.3,d=r+e*.9;J(b.x+Math.cos(g)*d-1,b.y-3+Math.sin(g)*d-1,2.5,2.5,i%2?'#ffffff':'#ff3b4e')}cx.globalAlpha=1}}
- // antes de cada disparo la boca del cañón brilla (abajo, donde va a entrar la bala)
- if((k==2||k==3)&&INTRO==null&&sano(2)&&state!='win'){const c=cargaCañón(BT+(k==2?60:180));if(c){const X=69,Y=k==2?150:94;halo(X,Y,8+c*20+((BT>>1)%2)*3,'255,30,60',.35+c*.65);bola(X,Y,2+c*6,'#ff3b4e');bola(X,Y,1+c*3.5,'#ffffff');for(let i=0;i<6;i++){const g=i*1.047+BT*.12,r=5+(1-c)*24+((BT+i*5)%6);J(X+Math.cos(g)*r-1,Y+Math.sin(g)*r-1,2,2,i%2?'#ffffff':'#ff3b4e')}}}
+ // antes de cada disparo la boca del cañón brilla, apuntando a donde va a caer
+ if((k==2||k==3)&&INTRO==null&&sano(2)&&state!='win'){const {a,carga:c}=cañon(BT);if(c){const [X,g]=boca(a),Y=g-(k-1)*100+80;halo(X,Y,8+c*20+((BT>>1)%2)*3,'255,30,60',.35+c*.65);bola(X,Y,2+c*6,'#ff3b4e');bola(X,Y,1+c*3.5,'#ffffff');for(let i=0;i<6;i++){const g=i*1.047+BT*.12,r=5+(1-c)*24+((BT+i*5)%6);J(X+Math.cos(g)*r-1,Y+Math.sin(g)*r-1,2,2,i%2?'#ffffff':'#ff3b4e')}}}
  if(q.dina){const {x,y}=q.dina;J(x-5,y-3,10,9,'#3b1418');for(const i of [-4,-1,2])J(x+i,y-2,2,7,'#d9434f');J(x-4,y,8,2,'#f2c94c');J(x,y-6,1,3,'#5a3418');J(x-1,y-8,3,2,(BT>>2)%2?'#fff3ae':'#ff8a4d')}
  if(k==1&&!roto){
   const ey=57+TOP,c=q.carga,ojos=[195,206];
