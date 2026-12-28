@@ -77,7 +77,7 @@ body{background:none}
 </head>
 <body>
 <div id="carga"><b><i></i></b></div>
-<audio id="bgm" src="musica/generaciones-1.mp3" preload="auto"></audio>
+<audio id="bgm" src="musica/generaciones-1.mp3" preload="auto"></audio><audio id="bgm2" preload="none"></audio>
 <canvas id="sky"></canvas>
 <div id="wrap"><canvas id="c" width="600" height="300"></canvas></div>
 <div id="tb"><button class="top" id="bm" aria-label="Volver">◀</button><div id="ttl"></div><div id="crono"></div></div>
@@ -130,15 +130,28 @@ function canal(o,gn,d,p,junto){const t=AC.currentTime;if(junto&&VOZ){VOZ.n.push(
 // p: 1 detalles (pasos en la escalera, caer), 2 acciones, 3 muerte, bomba y estrella, 4 ganar el nivel
 function tone(f,d,t,sl,v,p){if(!AC||!VS)return 0;const o=AC.createOscillator(),gn=AC.createGain();if(!canal(o,gn,d,p||2))return 0;o.type=t||'square';o.frequency.setValueAtTime(f,AC.currentTime);if(sl)o.frequency.exponentialRampToValueAtTime(sl,AC.currentTime+d);gn.gain.setValueAtTime((v||.05)*EF*VS/7,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(gn);gn.connect(AC.destination);o.start();o.stop(AC.currentTime+d);return 1}
 let RUI=null;function ruido(d,f,v,p,junto){if(!AC||!VS)return;if(!RUI){RUI=AC.createBuffer(1,AC.sampleRate/2,AC.sampleRate);const q=RUI.getChannelData(0);for(let i=0;i<q.length;i++)q[i]=Math.random()*2-1}const o=AC.createBufferSource(),fl=AC.createBiquadFilter(),gn=AC.createGain(),t=AC.currentTime;if(!canal(o,gn,d,p||2,junto))return;o.buffer=RUI;fl.type='lowpass';fl.frequency.setValueAtTime(f,t);fl.frequency.exponentialRampToValueAtTime(60,t+d);gn.gain.setValueAtTime(v*EF*VS/7,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(fl);fl.connect(gn);gn.connect(AC.destination);o.start(t);o.stop(t+d)}
-// música: tres temas seguidos y vuelta al primero; en los créditos, el suyo en bucle. En iPhone el volumen del audio no se puede tocar y pasa por WebAudio
-const BGM=document.getElementById('bgm'),TEMAS=[1,2,3].map(i=>'musica/generaciones-'+i+'.mp3');let tema=0,CRED=false,GAIN=null,VFIJO=false;try{BGM.volume=.5;VFIJO=BGM.volume!==.5}catch(e){}
-function volumen(){const v=VM/10*.45;BGM.muted=!VM;try{BGM.volume=v}catch(e){}if(GAIN)GAIN.gain.value=v}
-function sonar(){if(!BGM.paused||!VM)return;const pr=BGM.play();if(pr&&pr.catch)pr.catch(()=>{})}
-function pista(){BGM.pause();BGM.src=CRED?'musica/creditos.mp3':MJEFE?'musica/boss.mp3':TEMAS[tema];sonar()}
-let MJEFE=false;function musicaJefe(si){if(MJEFE==si)return;MJEFE=si;pista()}
+// música: tres temas seguidos y vuelta al primero; en los créditos y contra el jefe, el suyo en bucle. Los cambios se funden despacio
+// entre dos reproductores. En iPhone el volumen del audio no se puede tocar y pasa por WebAudio
+const BGM=document.getElementById('bgm'),MAZOS=[BGM,document.getElementById('bgm2')].map((el,i)=>({el,f:i?0:1,g:null})),TEMAS=[1,2,3].map(i=>'musica/generaciones-'+i+'.mp3'),FUNDIDO=3.5;let tema=0,CRED=false,MJEFE=false,VFIJO=false,cual=0,CRUCE=null,SUELTO=false;try{BGM.volume=.5;VFIJO=BGM.volume!==.5}catch(e){}
+function nivel(m){const v=VM/10*.45*m.f;m.el.muted=!VM;try{m.el.volume=v}catch(e){}if(m.g)m.g.gain.value=v}
+function volumen(){MAZOS.forEach(nivel)}
+function tocar(el){const pr=el.play();if(pr&&pr.catch)pr.catch(()=>{});return pr}
+function sonar(){const m=MAZOS[cual];if(m.el.paused&&VM)tocar(m.el)}
+const pedida=()=>CRED?'musica/creditos.mp3':MJEFE?'musica/boss.mp3':TEMAS[tema];
+function directo(m){const o=MAZOS[1-MAZOS.indexOf(m)];CRUCE=null;o.el.pause();o.f=0;nivel(o);m.el.pause();m.el.src=pedida();m.f=1;nivel(m);cual=MAZOS.indexOf(m);sonar()}
+function pista(){const sale=MAZOS[cual],entra=MAZOS[1-cual];if(!VM||sale.el.paused){directo(sale);return}// no se oye nada: no hay qué fundir
+ entra.el.pause();entra.el.src=pedida();entra.f=0;nivel(entra);cual=1-cual;const c=CRUCE={t:Date.now(),sale,entra,desde:sale.f};
+ const pr=entra.el.play();if(pr&&pr.catch)pr.catch(()=>{if(CRUCE==c)directo(sale)});// si el navegador no deja sumar el segundo, se corta como antes
+ fundir(c)}
+function fundir(c){if(CRUCE!=c)return;const p=Math.min(1,(Date.now()-c.t)/(FUNDIDO*1000));c.entra.f=Math.sin(p*Math.PI/2);c.sale.f=c.desde*Math.cos(p*Math.PI/2);nivel(c.entra);nivel(c.sale);
+ if(p<1)setTimeout(()=>fundir(c),50);else{c.sale.el.pause();CRUCE=null}}
+function musicaJefe(si){if(MJEFE==si)return;MJEFE=si;pista()}
 function creditos(si){if(CRED==si)return;CRED=si;pista()}
-BGM.addEventListener('ended',()=>{if(!CRED&&!MJEFE)tema=(tema+1)%TEMAS.length;pista()});
-function au(){if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}if(AC){if(AC.state!='running'&&AC.resume){const q=AC.resume();if(q&&q.catch)q.catch(()=>{})}if(VFIJO&&!GAIN&&AC.createMediaElementSource)try{GAIN=AC.createGain();AC.createMediaElementSource(BGM).connect(GAIN);GAIN.connect(AC.destination)}catch(e){}}volumen();sonar()}
+function sigue(){if(!CRED&&!MJEFE)tema=(tema+1)%TEMAS.length;pista()}
+for(const m of MAZOS){m.el.addEventListener('timeupdate',()=>{const e=m.el;if(m==MAZOS[cual]&&!CRUCE&&e.duration>FUNDIDO*2&&e.duration-e.currentTime<=FUNDIDO)sigue()});m.el.addEventListener('ended',()=>{if(m==MAZOS[cual])sigue()})}
+function au(){if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}if(AC){if(AC.state!='running'&&AC.resume){const q=AC.resume();if(q&&q.catch)q.catch(()=>{})}if(VFIJO&&AC.createMediaElementSource)for(const m of MAZOS)if(!m.g)try{m.g=AC.createGain();AC.createMediaElementSource(m.el).connect(m.g);m.g.connect(AC.destination)}catch(e){}}volumen();sonar();
+ // con el primer toque se habilita también el segundo reproductor
+ const o=MAZOS[1-cual];if(!SUELTO&&!CRUCE&&o.el.paused){SUELTO=true;o.el.muted=true;if(!o.el.src)o.el.src=TEMAS[0];const pr=o.el.play();if(pr&&pr.then)pr.then(()=>{if(o!=MAZOS[cual]&&!CRUCE)o.el.pause()},()=>{SUELTO=false})}}
 try{volumen();sonar()}catch(e){}
 function R(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)}
 const BH=100,GAP=8,TOP=80;let LW=200,camX=0,GAPU=null,LH=100;const SY=k=>(k-1)*(BH+GAP);let SG=1;
@@ -1083,7 +1096,7 @@ bx.addEventListener('click',()=>{if(bx.textContent!='¿Seguro?'){bx.textContent=
 // al ganar un nivel en una corrida: se guarda por dónde va; en el último queda en el ranking
 function marcar(){if(!SR||li<LV.length-1)return;const d=new Date(),R=leer('generaciones-ranking',[]);R.push({t:Math.round(SR.t),f:d.getDate()+'/'+(d.getMonth()+1)});R.sort((a,b)=>a.t-b.t);guardar('generaciones-ranking',R.slice(0,10));FIN=SR.t;SR=null;titulo()}
 function titulo(){document.getElementById('ttl').textContent=numero(li);document.getElementById('crono').textContent=SR?reloj(SR.t):''}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){soltar();if(SR){SR=null;titulo()}if(BGM)BGM.pause();if(AC&&AC.suspend)AC.suspend()}else if(AC)au()});addEventListener('blur',soltar);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){soltar();if(SR){SR=null;titulo()}CRUCE=null;MAZOS.forEach((m,i)=>{m.el.pause();m.f=i==cual?1:0});if(AC&&AC.suspend)AC.suspend()}else if(AC)au()});addEventListener('blur',soltar);
 load(0);state='pause';showMenu();
 if(PROBAR&&/[?&]creditos\b/.test(location.search))ALTOCAR=()=>{state='end';showEnd()};// para ver los créditos sin pasar el juego
 // con todos los sprites: se quita la carga y, si la dirección pide un nivel, el play de la portada lleva a él
