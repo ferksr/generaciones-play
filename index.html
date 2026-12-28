@@ -357,10 +357,11 @@ function puñoDerecho(u){if(u<220||u>=360)return null;const y=u<260?lerp(140,132
 // La bala sale por la boca, sigue derecho la dirección en la que apunta y explota en el piso
 const PCX=24+333*390/1106,PCG=(468-27)*390/1106,LARGO=211*390/1106,REPOSO=2.9244,TIROS=[[2,44],[3,110],[2,44],[3,54]];// [época, dónde cae]
 const rumbo=n=>{const [e,tx]=TIROS[n%4];return Math.atan2((e-1)*100+80-PCG,tx-PCX)},boca=a=>[PCX+Math.cos(a)*LARGO,PCG+Math.sin(a)*LARGO];
-function cañon(t){const c=t/120|0,u=t%120,a0=c?rumbo(c-1):REPOSO,q=Math.min(1,u/45);return{a:a0+(rumbo(c)-a0)*q*q*(3-2*q),carga:u>=40&&u<90?(u-40)/50:0}}
-function balas(t,k){const out=[],c=t/120|0;for(const n of [c-1,c]){if(n<0)continue;const [e,tx]=TIROS[n%4],d=(t-n*120-90)*.8;if(e!=k||d<0)continue;
-  const a=rumbo(n),[mx,mg]=boca(a),ty=(e-1)*100+80,L=Math.hypot(tx-mx,ty-mg);if(d>L+18)continue;const q=Math.min(d,L)/L;
-  out.push({x:mx+(tx-mx)*q,y:mg+(ty-mg)*q-(k-1)*100+80,ux:Math.cos(a),uy:Math.sin(a),d:Math.min(d,L),humo:d,boom:d<L?null:(d-L)/.8})}return out}
+// se queda apuntando mientras la bala vuela, recién después gira al próximo blanco, carga y dispara
+function cañon(t){const c=t/150|0,u=t%150,a0=c?rumbo(c-1):REPOSO,q=Math.max(0,Math.min(1,(u-40)/40));return{a:a0+(rumbo(c)-a0)*q*q*(3-2*q),carga:u>=50&&u<100?(u-50)/50:0}}
+function balas(t,k){const out=[],c=t/150|0;for(const n of [c-1,c]){if(n<0)continue;const [e,tx]=TIROS[n%4],d=t-n*150-100;if(e!=k||d<0)continue;
+  const a=rumbo(n),[mx,mg]=boca(a),ty=(e-1)*100+80,L=Math.hypot(tx-mx,ty-mg);if(d>L+22)continue;const q=Math.min(d,L)/L;
+  out.push({x:mx+(tx-mx)*q,y:mg+(ty-mg)*q-(k-1)*100+80,ux:Math.cos(a),uy:Math.sin(a),d:Math.min(d,L),humo:d,boom:d<L?null:d-L})}return out}
 // el brazo de pegar es uno y va por turnos: la época del pecho y la de abajo, nunca a la vez. Arriba no llega
 function brazo(t){const g=turno(t),era=g>=420&&g<560?2:g>=700&&g<840?3:0;if(!era||!sano(2))return null;
  const v=g-(era==2?420:700),q=puñoDerecho(220+v);if(!q)return null;q.w=Math.max(0,Math.min(1,v/24,(140-v)/24));
