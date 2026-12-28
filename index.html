@@ -1004,7 +1004,9 @@ const km={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowUp:'j',w:'j'
 addEventListener('keydown',e=>{const k=km[e.key];if(k&&(state=='play'||state=='win')){e.preventDefault();if(!K[k]&&k=='j')KP.j=1;K[k]=1}if((e.key=='r'||e.key=='R')&&state=='play')reiniciar(act);if(e.key>='1'&&e.key<='4'&&state=='play')setAct(+e.key);if(e.key=='Escape')showMenu()});
 addEventListener('keyup',e=>{const k=km[e.key];if(k)K[k]=0});
 const ov=document.getElementById('ov'),grid=document.getElementById('grid');
-ov.addEventListener('click',()=>ov.classList.remove('portada'));
+// la portada con su play se ve en toda entrada: ese toque es el que deja sonar la música. ALTOCAR: a dónde lleva, si la entrada pedía algo más que el menú
+let ALTOCAR=null;
+ov.addEventListener('click',()=>{ov.classList.remove('portada');const ir=ALTOCAR;if(!ir)return;ALTOCAR=null;ov.classList.add('hid');document.body.classList.remove('menu');ir()});
 // el jefe (boss) se abre recién con todos los demás niveles ganados
 // el jefe pide ganar antes todos los niveles que lo preceden (63)
 function numero(i){return LV[i].n||i+1}
@@ -1069,17 +1071,17 @@ function marcar(){if(!SR||li<LV.length-1)return;const d=new Date(),R=leer('gener
 function titulo(){document.getElementById('ttl').textContent=numero(li);document.getElementById('crono').textContent=SR?reloj(SR.t):''}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){soltar();if(SR){SR=null;titulo()}if(BGM)BGM.pause();if(AC&&AC.suspend)AC.suspend()}else if(AC)au()});addEventListener('blur',soltar);
 load(0);state='pause';showMenu();
-if(PROBAR&&/[?&]creditos\b/.test(location.search)){ov.classList.remove('portada');ov.classList.add('hid');state='end';showEnd()}// para ver los créditos sin pasar el juego
-// con todos los sprites: se quita la carga y, si la dirección pide un nivel, se entra directo
+if(PROBAR&&/[?&]creditos\b/.test(location.search))ALTOCAR=()=>{state='end';showEnd()};// para ver los créditos sin pasar el juego
+// con todos los sprites: se quita la carga y, si la dirección pide un nivel, el play de la portada lleva a él
 function cargado(){const c=document.getElementById('carga');if(c.firstElementChild)c.firstElementChild.firstElementChild.style.width=100*(TOTAL-FALTAN.size)/(TOTAL||1)+'%';if(FALTAN.size)return;c.classList.add('hid');
- const m=typeof location=='object'&&/[?&]nivel=(\d+)/.exec(location.search),i=m?LV.findIndex((l,j)=>numero(j)==+m[1]):-1;if(i>=0){started=true;ov.classList.remove('portada');ov.classList.add('hid');document.body.classList.remove('menu');entrar(i)}}
+ const m=typeof location=='object'&&/[?&]nivel=(\d+)/.exec(location.search),i=m?LV.findIndex((l,j)=>numero(j)==+m[1]):-1;if(i>=0&&!ALTOCAR)ALTOCAR=()=>{started=true;entrar(i)}}
 if(!TOTAL)cargado();
 // Siempre la última versión: Pages deja guardada la página 10 minutos y una pestaña abierta no se entera de lo nuevo.
 // Se busca al abrir y al volver a la pestaña; se recarga en el menú o al pasar de nivel, nunca en medio de uno
 const VER=Date.parse(document.lastModified);let NUEVA=0;
 function buscarVersion(){if(!VER||typeof fetch!='function')return;fetch(location.href.split('#')[0],{cache:'reload'}).then(r=>{const v=r.ok?Date.parse(r.headers.get('last-modified')):0;if(v>VER+1000){NUEVA=v;if(!started)actualizar(0)}}).catch(()=>{})}
 function actualizar(seguir){if(!NUEVA)return false;try{if(sessionStorage.getItem('generaciones-version')==NUEVA)return false;sessionStorage.setItem('generaciones-version',NUEVA);if(seguir)sessionStorage.setItem('generaciones-seguir',seguir)}catch(e){return false}location.reload();return true}
-try{const n=+sessionStorage.getItem('generaciones-seguir');sessionStorage.removeItem('generaciones-seguir');if(n){started=true;ov.classList.remove('portada');ov.classList.add('hid');document.body.classList.remove('menu');entrar(n)}}catch(e){}
+try{const n=+sessionStorage.getItem('generaciones-seguir');sessionStorage.removeItem('generaciones-seguir');if(n)ALTOCAR=()=>{started=true;entrar(n)}}catch(e){}
 buscarVersion();document.addEventListener('visibilitychange',()=>{if(!document.hidden)buscarVersion()});
 let last=performance.now(),acc=0;
 function loop(t){const dt=Math.min(100,t-last);if(SR&&!document.hidden){const s0=Math.floor(SR.t/1000);SR.t+=t-last;if(Math.floor(SR.t/1000)!=s0)titulo()}
