@@ -455,7 +455,8 @@ function bombaJefe(B,k){const o=obj('bomba');let x=B.x,y=B.y;if(B.e=='cae'){cons
 function ecoDibuja(k){const [x,y]=lv.eco;if(grids[k][y][x]=='X')return;const u=A,X=x*T,Y=y*T,a=.55+.35*Math.sin(fr/24);
  cx.save();if(IMG.cosas){const r=SPR.cosas.lapida;cx.globalAlpha=a*.55;cx.drawImage(IMG.cosas,r[0],r[1],72,69,x*AT-2,y*AT-2,24,23)}cx.globalAlpha=Math.min(1,a+.2);cx.fillStyle='#fff7d1';const punto=(px,py)=>{cx.fillStyle='#5a3418';cx.fillRect((X+px)*u,(Y+py)*u+1,u*1.2,u*1.2);cx.fillStyle='#fff7d1';cx.fillRect((X+px)*u,(Y+py)*u,u,u)};
  for(let i=3;i<10;i+=2){punto(1,i);punto(8,i)}for(const [px,py] of [[2,1.5],[3.5,.5],[5.5,.5],[7,1.5]])punto(px,py);cx.restore()}
-function jefeSacude(k){if(state=='win'){const d=timer-40-(k-1)*30;cx.translate((timer%4<2?1:-1)*A*2,d>0?Math.min(130,d*d*.03)*A:0)}}
+// al destruirlo el cuerpo entero (uno solo para las cuatro franjas) cae hasta irse de la pantalla
+function jefeSacude(k){if(state=='win'){const d=timer-40;cx.translate((timer%4<2?1:-1)*A*2,d>0?Math.min(480,d*d*.019)*A:0)}}
 // el cuerpo, atrás de todo: cada capa se mueve según el ataque que se está viendo en esa franja
 function jefeDibuja(k){const q=[0,1,2,3,4].map(n=>n&&jefePose(n,BT)),alto=TOP-(k-1)*100,win=state=='win',
  capa=n=>{const im=IMG['jefe/'+n];if(im)cx.drawImage(im,24*A,(alto-27*SJ)*A,864*SJ*A,1152*SJ*A)},
