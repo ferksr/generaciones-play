@@ -154,7 +154,8 @@ let E=[],PL=[],act=1,grids=[],FL=[],BQ=[];
 function newE(){return{seeds:[],key:null,vkey:false,kO:null,nk:0,nkO:[],bO:null,used:false,gates:[],pile:false,planks:0,cO:[],bt:0,built:false,part:0,harm:false,bomb:false,bombT:false,blasts:[],tomb:null,dead:false,star:false,away:[],mt:{},boom:[],mv:false}}
 function startPos(k){const b=LV[li].r;let s=[2,16],d=null;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=b[y][x];if(c=='S')s=[x,y];if(c==String(4+k))d=[x,y]}return d||s}
 function hasKey(k){if(k<1)return false;const e=E[k];return (!e.used&&(!!e.key||e.vkey))||e.nk>0}
-function starsAll(){const b=LV[li].r.join('');for(let d=1;d<=4;d++)if(b.indexOf(String(d))>=0&&!E[d].star)return false;return true}
+function starsAll(){const b=LV[li].r.join('');if(lv.jefe)return E.slice(1).every(e=>e.star);// al autómata hay que volarle todos los parches, tengan o no marca en el mapa
+ for(let d=1;d<=4;d++)if(b.indexOf(String(d))>=0&&!E[d].star)return false;return true}
 function fx(j){const e=E[j],f={seeds:e.seeds.slice(),gone:[],gates:e.gates.slice(),built:e.built,blasts:e.blasts.slice(),harm:e.harm,tombs:e.tomb?[e.tomb]:[],pile:e.pile,bombT:e.bombT,part:e.part,drops:[]};if(e.key){f.gone.push([...e.key,'k']);if(e.kO)f.gone.push([...e.kO,'k'])}
  for(let m=1;m<=N;m++)E[m].away.forEach(a=>{if(a.h!=j)return;if(a.t=='seed')f.seeds.push(a.d);if(a.t=='gone'){f.gone.push([...a.d,a.c]);if(a.o)f.gone.push([...a.o,a.c])}if(a.t=='gate')f.gates.push(a.d);if(a.t=='built')f.built=true;if(a.t=='part')f.part+=a.d;if(a.t=='blast'){f.blasts.push(a.d);f.harm=true}if(a.t=='tomb')f.tombs.push(a.d);if(a.t=='drop')f.drops.push(a.d)});return f}
 // niveles encadenados (h): lo que quedó al ganar el anterior es el pasado de este
