@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Generaciones</title>
-<meta name="claude:search" content="Generaciones es un juego de plataformas en pixel art para celular sobre las épocas de una familia. Cada época es una franja y se puede jugar cualquiera en cualquier momento; lo que se hace en una época antigua cambia al instante las siguientes: árboles que crecen con los años, puentes, tumbas, llaves heredadas y estatuas que cuentan la historia a su manera. Se gana juntando todas las estrellas. Con botones táctiles o teclado.">
+<title>Prosapia</title>
+<link rel="icon" type="image/png" sizes="16x16" href="sprites/favicon-16.png"><link rel="icon" type="image/png" sizes="32x32" href="sprites/favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="sprites/favicon-48.png"><link rel="apple-touch-icon" href="sprites/icono-180.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="claude:search" content="Prosapia es un juego de plataformas en pixel art para celular sobre las épocas de una familia. Cada época es una franja y se puede jugar cualquiera en cualquier momento; lo que se hace en una época antigua cambia al instante las siguientes: árboles que crecen con los años, puentes, tumbas, llaves heredadas y estatuas que cuentan la historia a su manera. Se gana juntando todas las estrellas. Con botones táctiles o teclado.">
 <style>
 @font-face{font-family:Fell;src:url(fuente/IMFellEnglishSC.ttf) format('truetype');font-display:swap}
 /* los números usan cifras alineadas: las de IM Fell suben y bajan y quedaban descentradas */
@@ -59,16 +60,16 @@ body{background:none}
 #ov{justify-content:safe center;overflow-y:auto}#ov>*{flex-shrink:0}#ov h1{margin:14px 0 10px}.cartel{display:block}
 #ayuda{margin:0;line-height:1.7;text-align:left}#ayuda.hid{display:none}
 .chispas{position:fixed;pointer-events:none;image-rendering:pixelated;z-index:6}
-.cartel{width:min(96vw,360px);height:auto}
+.cartel{width:176px;height:auto}#ov.portada .cartel{width:min(92vw,420px)}
 /* portada: solo el título y un botón. El primer toque habilita el sonido (el navegador no lo deja arrancar solo) */
 #ov.portada{cursor:pointer;gap:34px}#ov.portada>:not(h1,#pl),#ov:not(.portada)>#pl{display:none}
 #pl{width:92px;height:84px;padding:0;color:#fff7e4;display:flex;align-items:center;justify-content:center}#pl::before{content:'';width:30px;height:36px;margin-left:8px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
 #go,#eb{font:28px Fell,serif;color:#fff7e4;padding:6px 26px;letter-spacing:1px;text-shadow:0 2px #3b2475}
 #grid{background:none;border:0;box-shadow:none;clip-path:none;padding:22px 14px 26px;gap:5px}
-@media (orientation:landscape) and (max-height:620px){#ov{flex-direction:row;flex-wrap:wrap;align-content:center;gap:6px 14px;padding:8px}#grid{grid-template-columns:repeat(11,40px);padding:16px 14px 20px;margin:0 60px}.cartel{width:270px}}
+@media (orientation:landscape) and (max-height:620px){#ov{flex-direction:row;flex-wrap:wrap;align-content:safe center;gap:6px 14px;padding:8px}#grid{grid-template-columns:repeat(11,40px);padding:16px 14px 20px;margin:0 60px}.cartel{width:120px}#ov.portada{flex-direction:column;flex-wrap:nowrap;gap:18px}#ov.portada .cartel{width:min(46vw,104vh)}#end{gap:8px;padding:6px}#end .cartel{width:100px}#end #estr{max-width:92vw}#end #ecv{width:auto!important;max-height:36vh}#end #et{margin:0}#end #eb{font-size:22px;padding:2px 22px}}
 @media (orientation:landscape) and (max-height:440px){.btn{width:66px;height:66px}#br{left:84px}}
 @media (orientation:portrait) and (max-height:860px){#ov{gap:8px}#grid{gap:4px}#grid button{height:35px}}
-@media (orientation:portrait) and (max-height:700px){#ov{gap:8px;padding:8px}.cartel{width:250px}#go{font-size:22px;padding:2px 22px}#grid{padding:16px 14px 20px;gap:4px}#grid button{height:35px}}
+@media (orientation:portrait) and (max-height:700px){#ov{gap:8px;padding:8px}.cartel{width:130px}#go{font-size:22px;padding:2px 22px}#grid{padding:16px 14px 20px;gap:4px}#grid button{height:35px}}
 .rb.pulse,#ba.pulse{filter:drop-shadow(0 0 4px #fff3ae) drop-shadow(0 0 2px #f5b52a)}
 #grid button{outline:0;height:42px;padding:0;border-radius:0;color:#6b4f9c;font:15px Fell,serif!important;letter-spacing:.04em}#grid button b{position:relative}#grid button.jefe svg{position:relative}#grid button.jefe.lock::after{display:none}
 #grid button.lock::after{content:'';image-rendering:pixelated}
@@ -88,9 +89,9 @@ body{background:none}
 <div class="btn bottom" id="bl" aria-label="Izquierda">◀</div>
 <div class="btn bottom" id="br" aria-label="Derecha">▶</div>
 <div class="btn bottom" id="bj" aria-label="Saltar">▲</div>
-<div id="end" class="hid"><h1><img class="cartel" src="sprites/logo.png" alt="Generaciones" width="1040" height="243"></h1><div id="estr"></div><p id="et"></p><canvas id="ecv" width="150" height="54"></canvas><button id="eb">Niveles</button></div>
+<div id="end" class="hid"><h1><img class="cartel" src="sprites/logo.png" alt="Prosapia" width="1040" height="557"></h1><div id="estr"></div><p id="et"></p><canvas id="ecv" width="150" height="54"></canvas><button id="eb">Niveles</button></div>
 <div id="ov" class="portada">
-  <h1><img class="cartel" src="sprites/logo.png" alt="Generaciones" width="1040" height="243"></h1>
+  <h1><img class="cartel" src="sprites/logo.png" alt="Prosapia" width="1040" height="557"></h1>
   <button id="pl" aria-label="Entrar"></button>
   <button id="go">Jugar</button>
   <button class="top" id="bo">Opciones</button>

@@ -1,0 +1,25 @@
+{
+ "name": "Prosapia",
+ "short_name": "Prosapia",
+ "start_url": ".",
+ "background_color": "#342054",
+ "theme_color": "#342054",
+ "icons": [
+  {
+   "src": "sprites/icono-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "sprites/icono.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "sprites/icono-mascara.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
