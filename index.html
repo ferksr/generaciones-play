@@ -258,9 +258,9 @@ function frozenC(m){return m!=act&&!E[m].dead&&!E[act].dead&&PL[m].at==PL[act].a
 function cierra(antes){rehace();rejas().forEach((q,k)=>{for(const x in q)if(!antes[k][x])GC.push({k,x:+x,y0:q[x][0],n:q[x].length,t:fr,li})});
  for(let m=1;m<=N;m++){const p=PL[m];if(E[m].dead)continue;g=grids[p.at];if(over(p.x+2,p.y,p.w-4,p.h,(c,x)=>c=='Z'&&!antes[p.at][x])){E[m]=JSON.parse(JSON.stringify(E[m]));die(m)}}}
 function resetEra(k){const antes=rejas();GA=GA.filter(a=>a.h<k);BQ=BQ.filter(b=>b.by!=k);E[k]=newE();PL[k]=newP(k);cierra(antes);recompute();if(k==act)camX=Math.max(0,Math.min(320-LW,PL[k].x+3-LW/2))}
-// a quien le sacaron el piso mientras estaba quieto no le queda margen para saltar
+// quien quedó en el aire sigue el salto como si no se hubiera soltado nada (sigue, pleno: lo último que hacía) hasta que el jugador lo dirija; a quien le sacaron el piso mientras estaba quieto no le queda margen para saltar
 // cambiar de época es una pausa: ni el personaje ni lo que dejó encendido avanzan hasta volver
-function setAct(k){if(k<1||k>N||k==act||INTRO!=null)return;olvidar();P.jb=JB;if(P.vy<-1.2&&!P.gr&&!P.cl)P.pleno=1;KP.j=0;act=k;P=PL[k];JB=P.jb||0;g=grids[P.at];if(K.j)P.pleno=0;if(P.gr&&!hit(P.x,P.y+1,P))P.gr=P.co=0;P.aire=!E[k].dead&&!P.cl&&!hit(P.x,P.y+1,P);suena('epoca',1);rsb()}
+function setAct(k){if(k<1||k>N||k==act||INTRO!=null)return;olvidar();P.jb=JB;KP.j=0;act=k;P=PL[k];JB=P.jb||0;g=grids[P.at];{const v=!P.gr&&!P.cl&&!E[k].dead;P.sigue=v?P.ud:0;P.pleno=v&&P.uj&&!K.j?1:0}if(P.gr&&!hit(P.x,P.y+1,P))P.gr=P.co=0;suena('epoca',1);rsb()}
 let hold=false;
 // intro del jefe: los cuatro entran caminando, la cámara avanza hasta encontrarlo y recién ahí despierta
 let INTRO=null,PISOI=null;const RECORRIDO=170,LLEGA=150,DESPIERTA=275;
@@ -365,11 +365,11 @@ function update(){fr++;for(let k=1;k<TB.length;k++)if(TB[k]>0)TB[k]--;for(let k=
  
   if(lv.jefe)derrumbe();if(++timer<(lv.jefe?220:35))KP.j=0;if(timer>(lv.jefe?270:100)||KP.j){KP.j=0;if(LV[li].boss&&(PROBAR||LV.every((l,i)=>ganado(i)))){state='end';showEnd()}else if((FIN=0,li<LV.length-1&&!cerrado(li+1))){if(SR||typeof actualizar!='function'||!actualizar(li+1))entrar(li+1)}else showMenu()}return}
  if(state!='play')return;if(INTRO!=null){intro();return}if(DESHACER&&(K.l||K.r||K.j||fr>=DESHACER.hasta))olvidar();if(mira){mira--;if(!hold&&(K.l||K.r||K.j))mira=0}
- if(hold&&!(K.l||K.r||K.j))hold=false;if(hold)KP.j=JB=0;const dir=hold?0:(K.r?1:0)-(K.l?1:0);if(P.aire&&(E[act].dead||dir||KP.j||!hold&&K.j))P.aire=0;const jp=JB>0||KP.j;if(KP.j)JB=6;else if(JB&&!P.aire)JB--;KP.j=0;
- if(BQ.length&&!P.aire){let any=false,desde=N+1;BQ.forEach(b=>{// la mecha es del tiempo de quien la encendió: se frena con él (si murió, sigue)
+ if(hold&&!(K.l||K.r||K.j))hold=false;if(hold)KP.j=JB=0;let dir=hold?0:(K.r?1:0)-(K.l?1:0);if(dir||P.gr||P.cl)P.sigue=0;else if(P.sigue)dir=P.sigue;P.ud=dir;P.uj=K.j||P.pleno;const jp=JB>0||KP.j;if(KP.j)JB=6;else if(JB)JB--;KP.j=0;
+ if(BQ.length){let any=false,desde=N+1;BQ.forEach(b=>{// la mecha es del tiempo de quien la encendió: se frena con él (si murió, sigue)
   if((b.jefe||b.by==act||E[b.by].dead)&&--b.t<0&&!b.done){b.done=true;any=true;if(b.by==b.k){const e=E[b.k];e.blasts.push([b.x,b.y]);e.harm=true}else E[b.by].away.push({h:b.k,t:'blast',d:[b.x,b.y]});if(b.y<TOP/T)return;// la pared sigue arriba de lo que se ve: eso se rompe junto con la última caja visible, sin ruido, chispas ni destello
  desde=Math.min(desde,b.k); explota(b.k);temblar(b.k,8);estallido(b.k,b.x*T+5,b.y*T+5);for(let q=0;q<10;q++)parts.push({x:b.x*T+5,y:b.y*T+5,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:16,c:q%3?'#f2994a':'#f2c94c',s:b.k})}});BQ=BQ.filter(b=>!b.done);if(any){recompute();for(let q=desde;q<=N;q++)if(!OS[q])FL[q]=Math.max(FL[q]||0,12)}}
- for(let k=1;k<=N;k++){if(E[k].dead)continue;const me=k==act,p=PL[k];if(!me||p.aire)continue;g=grids[p.at];
+ for(let k=1;k<=N;k++){if(E[k].dead)continue;const me=k==act,p=PL[k];if(!me)continue;g=grids[p.at];
   step(p,me?dir:0,me?jp:0,me?K.j:0);interact(k);if(state!='play')break}
  if(state=='play'&&lv.jefe&&!starsAll()){BT++;jefeGolpea()}
  if(state=='play'&&lv.mina){if(dir||jp)E[PL[act].at].mv=true;minas()}
@@ -379,7 +379,7 @@ function update(){fr++;for(let k=1;k<TB.length;k++)if(TB[k]>0)TB[k]--;for(let k=
 // una bomba que, si no se la agarra a tiempo, se pone roja y explota. Cuenta solo mientras se juega en esa época, desde el primer movimiento
 const MT=480,MROJA=320;
 const esMina=(gg,x,y)=>{const [mx,my]=deDonde(gg,x,y);return lv.mina.some(m=>m[0]==mx&&m[1]==my)&&[mx,my]};
-function minas(){const h=PL[act].at,e=E[h];if(E[act].dead||PL[act].aire||!e.mv)return;const gg=grids[h];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const m=gg[y][x]=='b'&&esMina(gg,x,y);if(!m)continue;
+function minas(){const h=PL[act].at,e=E[h];if(E[act].dead||!e.mv)return;const gg=grids[h];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const m=gg[y][x]=='b'&&esMina(gg,x,y);if(!m)continue;
   const t=e.mt[m]=(e.mt[m]||0)+1;if(t==MROJA)suena('mecha');if(t<MT)continue;
   const cx0=x*T+5,cy0=y*T+5;e.boom.push(m);temblar(h,12);estallido(h,cx0,cy0);explota(h);for(let i=0;i<26;i++)parts.push({x:cx0,y:cy0,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:18,c:i%3?'#ff2e3e':'#ffd0d0',s:h});
   for(let n=1;n<=N;n++){const p=PL[n];if(!E[n].dead&&p.at==h&&p.x<cx0+20&&p.x+p.w>cx0-20&&p.y<cy0+18&&p.y+p.h>cy0-18)die(n)}
