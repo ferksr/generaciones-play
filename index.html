@@ -354,7 +354,7 @@ function interact(k){const p=PL[k],e=E[k],h=p.at;let ch=false,ajeno=0;g=grids[h]
  if(ajeno&&!p.to)suena('ajeno',1);p.to=ajeno;// ya es de otra época
  const cerr=!hasKey(k)&&over(p.x-1,p.y,p.w+2,p.h,c=>c=='Z');if(cerr&&!p.ce){suena('cerrada');burst(p.x+3+p.fc*4,p.y+4,'#ddcbd3',4)}p.ce=cerr;// puerta sin llave
  if(hasKey(k)&&p.gr&&over(p.x-1,p.y,p.w+2,p.h,c=>c=='Z')){const ty=Math.floor((p.y+4)/T);let gx=-1;for(let x=Math.floor((p.x-1)/T);x<=Math.floor((p.x+p.w+1)/T);x++)if(g[ty][x]=='Z')gx=x;if(gx>=0){abrePuerta(h,gx);wfx(k,h,'gate',gx);if(e.nk>0){e.nk--;e.nkO.pop()}else e.used=true;ch=true;suena('reja');burst(gx*T+5,p.y,'#c98f5a',14)}}
- let bi=-1,front=0;if(e.planks>0&&p.gr)GAPS.forEach(([a,b,y],i)=>{if(Math.abs(p.y+p.h-y*T)>=2)return;let placed=0;for(let x=a;x<=b;x++)if(g[y][x]=='=')placed++;const dd=(a+placed)*T-(p.x+p.w);if(placed<b-a+1&&dd>=-4&&dd<=10){bi=i;front=a+placed}});if(bi>=0){e.bt++;if(e.bt%7==1){e.bt=1;temblar(h,2);suena('tabla');burst(front*T+5,GAPS[bi][2]*T,'#e6b87a',8);e.planks--;if(h==k){e.part++;if(bi)e.p2=(e.p2||0)+1}else e.away.push({h,t:'part',d:1,z:bi});ch=true}}else e.bt=0;
+ let bi=-1,front=0;if(e.planks>0&&p.gr)GAPS.forEach(([a,b,y],i)=>{if(Math.abs(p.y+p.h-y*T)>=2)return;let placed=0;for(let x=a;x<=b;x++)if(g[y][x]=='=')placed++;const dd=(a+placed)*T-(p.x+p.w);if(placed<b-a+1&&dd>=-4&&dd<=10){bi=i;front=a+placed}});if(bi>=0){e.bt++;if(e.bt%7==1){e.bt=1;suena('tabla');burst(front*T+5,GAPS[bi][2]*T,'#e6b87a',8);e.planks--;if(h==k){e.part++;if(bi)e.p2=(e.p2||0)+1}else e.away.push({h,t:'part',d:1,z:bi});ch=true}}else e.bt=0;
  if(ch){recompute();for(let q=h+1;q<=N;q++)FL[q]=24}
  g=grids[p.at];const cx0=Math.floor((p.x+3)/T);
  if(p.at>1&&p.y+4<TOP&&tile(cx0,8)=='L'){p.at--;p.y+=BH;suena('epoca');recompute();return}
