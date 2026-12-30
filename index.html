@@ -143,18 +143,19 @@ const SONIDOS={salto:[1,.32,.1,4],tabla:[3,.48,.08,2],llave:[1,.23,.2,11],explos
 const trae=(u,n)=>fetch(u).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).catch(()=>n?new Promise(r=>setTimeout(r,3000)).then(()=>trae(u,n-1)):null),BAJADOS=[];
 if(typeof fetch=='function')for(const n in SONIDOS)for(let i=1;i<=SONIDOS[n][0];i++)BAJADOS.push([n,trae('sonidos/'+n+(SONIDOS[n][0]>1?i:'')+'.wav',2)]);
 function cargarSonidos(){if(CARGADOS||!AC)return;CARGADOS=true;for(const [n,p] of BAJADOS)p.then(b=>b&&AC.decodeAudioData(b,q=>{(BUF[n]=BUF[n]||[]).push(q)},()=>{}))}
-// el control de efectos baja 3 dB por paso: en 10 suena a pleno y en la mitad, 15 dB menos
-const fuerza=()=>10/7*10**((VS-10)*.15);
+// el control de efectos baja 2,1 dB por paso: en 10 suena a pleno y en la mitad, 10,5 dB menos
+const fuerza=()=>10/7*10**((VS-10)*.105);
 function suena(n,p,k,lejos){if(FILMA||!AC||!VS||!BUF[n])return 0;const [,v,cuerpo,db]=SONIDOS[n],o=AC.createBufferSource(),gn=AC.createGain();if(!canal(o,gn,cuerpo,p||2))return 0;o.buffer=BUF[n][TURNO++%BUF[n].length];gn.gain.value=v*fuerza()*(lejos?.4:1)*10**(db*atras(k)/60);o.connect(gn);gn.connect(salida(k));o.start();return 1}
 // lo que un acto cambia en otra época se oye bajito desde ahí, cuando termina lo que está sonando. Reiniciar y deshacer no hacen eco
-function explota(k){bajar(.6);suena('explosion',3,k)}
+function explota(k){bajar(.35,.2);suena('explosion',3,k)}
 let ECOS=[],EPREV=[];
 function ecosDe(antes){if(FILMA)return;const mismas=E.length==EPREV.length&&E.every((e,i)=>e===EPREV[i]);EPREV=E.slice();if(!mismas||state!='play'||INTRO!=null){ECOS=[];return}
  const h=PL[act].at,hay={};for(let q=h;q<=N;q++){const a=antes[q],b=grids[q];if(!a||a==b)continue;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const u=a[y][x],v=b[y][x];if(u==v)continue;const n=v=='H'?'estatua':q==h?0:v=='='?'tabla':v=='X'?'tumba':v=='T'?'plantar':0;if(n&&!hay[n])hay[n]=q}}
  for(const n of ['estatua','plantar','tumba','tabla'])if(hay[n]&&!ECOS.some(e=>e.n==n))ECOS.push({n,k:hay[n],hasta:fr+150})}
-// la música baja un poco mientras duran una explosión o una muerte
-let BAJA=0,MB=1;const bajar=s=>{if(!FILMA)BAJA=Math.max(BAJA,s*60)};
-function sonidoPaso(){if(BAJA>0)BAJA--;const m=MB+((BAJA>0?.45:1)-MB)*(BAJA>0?.25:.04);if(Math.abs(m-MB)>.002){MB=m;volumen()}else if(MB!=1&&BAJA<=0){MB=1;volumen()}
+// la música le hace lugar a una explosión o una muerte: cae de golpe y vuelve en cerca de un segundo, como el oscurecido de la pantalla.
+// En una cadena se queda abajo hasta la última. HONDO: hasta dónde baja
+let BAJA=0,HONDO=1,MB=1;const bajar=(s,h=.45)=>{if(FILMA)return;HONDO=BAJA>0?Math.min(HONDO,h):h;BAJA=Math.max(BAJA,s*60)};
+function sonidoPaso(){if(BAJA>0)BAJA--;const m=MB+((BAJA>0?HONDO:1)-MB)*(BAJA>0?.45:.045);if(Math.abs(m-MB)>.002){MB=m;volumen()}else if(MB!=1&&BAJA<=0){MB=1;volumen()}
  if(!ECOS.length)return;if(state!='play'){ECOS=[];return}ECOS=ECOS.filter(e=>fr<e.hasta);const e=ECOS[0];if(e&&(!VOZ||AC&&AC.currentTime>=VOZ.fin)){ECOS.shift();suena(e.n,1,e.k,e.k!=PL[act].at)}}
 // música: al abrir, la del título; jugando, tres temas seguidos y vuelta al primero, sin cortarse entre pantallas ni al volver al menú;
 // contra el jefe y en los créditos, la suya. Con un minuto seguido en el menú vuelve la del título. Los cambios se funden
@@ -249,7 +250,7 @@ function gridFor(k){const g=LV[li].r.map(r=>r.split(''));
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]=='h')g[y][x]='.';if(k==N)for(let x=0;x<W;x++)if(g[17][x]=='L')g[17][x]='#';if(k>1)for(let x=0;x<W;x++)if(g[8][x]=='L')g[6][x]=g[7][x]='L';caer(g);return g}
 // cada época del autómata tiene un parche de madera sobre una parte rota: volarlo le saca esa vida
 const parcheRoto=k=>fx(k).blasts.some(([x,y])=>lv.jefe[k].Q.some(([x0,y0,x1,y1])=>x>=x0&&x<=x1&&y>=y0&&y<=y1));
-function vidas(){for(let k=1;k<=N;k++){const roto=parcheRoto(k);if(roto&&!E[k].star){const [x0,y0]=lv.jefe[k].Q[0],X=x0*T+10,Y=y0*T+10;temblar(k,14);estallido(k,X,Y);bajar(.9);suena('parche',4,k);burst(X,Y,'#ff7a3a',30);burst(X,Y,'#e7ac4c',20)}E[k].star=roto}}
+function vidas(){for(let k=1;k<=N;k++){const roto=parcheRoto(k);if(roto&&!E[k].star){const [x0,y0]=lv.jefe[k].Q[0],X=x0*T+10,Y=y0*T+10;temblar(k,14);estallido(k,X,Y);bajar(.9,.2);suena('parche',4,k);burst(X,Y,'#ff7a3a',30);burst(X,Y,'#e7ac4c',20)}E[k].star=roto}}
 // el árbol que se queda sin piso ya está abajo para el mundo; la bajada es solo dibujo, así nada depende de lo que dure
 let CA=[];const cuadrosCaida=c=>Math.min(24,10+3*(c.y1-c.y0)),arbolCae=(k,x,y)=>CA.find(c=>c.k==k&&c.x==x&&c.y==y&&c.li==li&&fr>=c.t&&fr-c.t<cuadrosCaida(c));
 function rehace(){for(let k=1;k<=N;k++){const v=grids[k];grids[k]=gridFor(k);if(v&&v.li==li)for(const q of grids[k].arb){const a=v.arb.find(b=>b.x==q.x&&b.y==q.y);if(a&&q.gy>a.gy)CA.push({k,li,x:q.x,y:q.y,y0:a.gy,y1:q.gy,t:fr})}grids[k].li=li}}
@@ -453,7 +454,7 @@ function jefePose(k,t){const q={mata:[]};if(INTRO!=null)return q;// en la intro 
   if(g==192)q.golpe=true,q.gx=240;if(g>=180&&g<194)q.aplasta=(q.aplasta||[]).concat([[204,166+dy2,70,4]])}q.dy2=dy2;return q}
 // al destruirlo: explosiones por todo el cuerpo y el autómata se viene abajo, de la cabeza a los pies
 function derrumbe(){if(timer>210||timer%5)return;
- const k=1+Math.floor(Math.random()*N),x=110+Math.random()*170,y=92+Math.random()*68;estallido(k,x,y);temblar(k,5);if(timer%10==0)suena('explosion',3,k);
+ const k=1+Math.floor(Math.random()*N),x=110+Math.random()*170,y=92+Math.random()*68;estallido(k,x,y);temblar(k,5);if(timer%10==0)explota(k);
  for(let i=0;i<10;i++)parts.push({x,y,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:22,c:i%3?'#f2994a':'#f2c94c',s:k})}
 // cada ataque se anuncia con su sonido cuando empieza a armarse, antes de pegar; se oye en la época donde se lo ve venir
 function jefeAvisa(t){const k=PL[act].at,g=turno(t);let n=0;if(k==1)n=sano(1)&&g==380&&'carga';else if(k==4)n=(sano(3)&&(t+100)%600==80||sano(4)&&(t+400)%600==80)&&'pierna';
