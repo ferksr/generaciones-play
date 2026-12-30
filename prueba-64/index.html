@@ -52,6 +52,8 @@ body{background:none}
 #br{left:98px}
 .btn{width:78px;height:74px;border-radius:0;color:#573187;backdrop-filter:none}
 .btn.on{transform:translateY(2px)}
+/* izquierda, derecha y saltar se tocan también 14 px alrededor, hacia arriba y los lados libres; reiniciar no, porque borra lo hecho */
+#bl::after,#br::after,#bj::after{content:'';position:absolute;inset:-14px 0 0}#bl::after{left:-12px;right:-4px}#br::after{left:-4px;right:-14px}#bj::after{right:-12px}@media (orientation:landscape){#bj::after{top:0;left:-14px}}
 .top{height:36px;min-width:36px;border-radius:0;color:#573187}
 #ov h1,#end h1{background:none;border:0;padding:0;box-shadow:none;outline:0;text-shadow:none;line-height:0}
 #ov{justify-content:safe center;overflow-y:auto}#ov>*{flex-shrink:0}#ov h1{margin:14px 0 10px}.cartel{display:block}
@@ -1025,15 +1027,18 @@ st.textContent+=icono('#grid button .st.on','estrella',12)+icono('#grid button.l
 // ===== FIN ARTE =====
 // ancho visible: de 16 a 32 casilleros. Se acerca todo lo que el alto permita; si sobra ancho, se ve más del nivel
 // lugar del escenario. En vertical va de la barra de arriba a los controles, y los botones pueden tapar apenas el marco y el borde; en apaisado, entre los botones de los costados
+const AIRE=30,MUERTA=24;
 function lugar(){const vw=innerWidth,vh=innerHeight,port=vh>vw,borde=(id,l,o)=>{const e=document.getElementById(id),r=e&&e.getBoundingClientRect();return r&&r.width>20?(l=='right'?r.right:vw-r.left):o};
- if(port){const t=(caja('tb')||{}).bottom||44,p=(caja('bj')||{}).top||vh-88;return{port,w:vw-14,h:p-t-4,x:0,y:t-15}}// entra 6 bajo la barra; abajo deja lugar al reinicio de la última época
+ if(port){const t=(caja('tb')||{}).bottom||44,p=(caja('bj')||{}).top||vh-88;return{port,w:vw-14,h:p-t-AIRE,x:0,y:t-15}}// entra 6 bajo la barra; abajo separa la última época de los controles, para no tocarla sin querer
  const iz=borde('br','right',176)+44,de=borde('bj','left',90)+16;return{port,w:vw-iz-de-6,h:vh-40,x:iz-de}}
 function ancho(){const l=lugar();LW=2*Math.round(Math.max(160,Math.min(320,l.w*altoVista()/l.h))/2);return l}
 function fit(){const vh=innerHeight,{port,w,h,x,y}=ancho();const alto=altoVista();let sc=Math.min(w/LW,h/alto);if(sc>=2&&(window.devicePixelRatio||1)<2)sc=Math.floor(sc*2)/2;const dpr=window.devicePixelRatio||1;DW=Math.round(LW*sc*dpr);DH=Math.round(alto*sc*dpr);cv.style.width=DW/dpr+'px';cv.style.height=DH/dpr+'px';PXC=Math.max(.75,Math.min(3,(port?w/LW:sc)/A));cv.style.marginTop=(port?y+Math.max(0,h-alto*sc)/2:(vh-alto*sc-18)/2)+'px';cv.style.marginLeft=x+'px';if(P){acomodar(1);botones()}}
 // lugar del botón de cada época: abajo a la izquierda, sobre el marco y a la altura del piso, sin entrar en el escenario
 function botones(){RB.forEach((b,i)=>{if(!VIS[i+1])return;const q=pieEpoca(i+1),x=q.x+'px',y=q.y+'px';if(b.style.left!=x)b.style.left=x;if(b.style.top!=y)b.style.top=y})}
 function pieEpoca(k){const w=parseFloat(cv.style.width),sc=w/LW,x=(innerWidth-w+parseFloat(cv.style.marginLeft))/2;return{x:x+2,y:parseFloat(cv.style.marginTop)+9+(VIS[k].dy+VIS[k].dh-5)*sc-14}}
-addEventListener('resize',fit);cv.addEventListener('pointerdown',e=>{if(state!='play')return;const r=cv.getBoundingClientRect(),y=(e.clientY-r.top-cv.clientTop)/cv.clientHeight*altoVista();let k=1;while(k<N&&y>VIS[k].dy+VIS[k].dh+GAP/2)k++;setAct(k)});
+// un toque pegado a los controles, o debajo del piso de la última época, no cambia de época
+function cercaControles(X,Y){const port=innerHeight>innerWidth;return['bl','br','ba','bj'].some(id=>{const r=caja(id);return r&&Y>r.top-MUERTA&&(port||X>r.left-MUERTA&&X<r.right+MUERTA&&Y<r.bottom+MUERTA)})}
+addEventListener('resize',fit);cv.addEventListener('pointerdown',e=>{if(state!='play'||cercaControles(e.clientX,e.clientY))return;const r=cv.getBoundingClientRect(),y=(e.clientY-r.top-cv.clientTop)/cv.clientHeight*altoVista();if(y>VIS[N].dy+VIS[N].dh)return;let k=1;while(k<N&&y>VIS[k].dy+VIS[k].dh+GAP/2)k++;setAct(k)});
 addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});{const r=document.getElementById('ba');r.innerHTML=ico('reset',3);manten(r,()=>act)}document.getElementById('bl').innerHTML=ico('left',2);document.getElementById('br').innerHTML=ico('right',2);document.getElementById('bj').innerHTML=ico('up',2);document.getElementById('bm').innerHTML=ico('back',2);const map={bl:'l',br:'r',bj:'j'};
 // cada dedo recuerda su botón; deslizando pasa de izquierda a derecha sin levantarlo
 const DED=new Map(),btn=id=>document.getElementById(id);
