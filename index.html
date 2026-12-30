@@ -142,8 +142,8 @@ const SONIDOS={salto:[1,.32,.1,4],tabla:[3,.48,.08,2],llave:[1,.23,.2,11],explos
 const trae=(u,n)=>fetch(u).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).catch(()=>n?new Promise(r=>setTimeout(r,3000)).then(()=>trae(u,n-1)):null),BAJADOS=[];
 if(typeof fetch=='function')for(const n in SONIDOS)for(let i=1;i<=SONIDOS[n][0];i++)BAJADOS.push([n,trae('sonidos/'+n+(SONIDOS[n][0]>1?i:'')+'.wav',2)]);
 function cargarSonidos(){if(CARGADOS||!AC)return;CARGADOS=true;for(const [n,p] of BAJADOS)p.then(b=>b&&AC.decodeAudioData(b,q=>{(BUF[n]=BUF[n]||[]).push(q)},()=>{}))}
-// el control de efectos baja 3 dB por paso: en 10 suena a pleno y en la mitad, 15 dB menos
-const fuerza=()=>10/7*10**((VS-10)*.15);
+// el control de efectos baja 2,1 dB por paso: en 10 suena a pleno y en la mitad, 10,5 dB menos
+const fuerza=()=>10/7*10**((VS-10)*.105);
 function suena(n,p,k,lejos){if(!AC||!VS||!BUF[n])return 0;const [,v,cuerpo,db]=SONIDOS[n],o=AC.createBufferSource(),gn=AC.createGain();if(!canal(o,gn,cuerpo,p||2))return 0;o.buffer=BUF[n][TURNO++%BUF[n].length];gn.gain.value=v*fuerza()*(lejos?.4:1)*10**(db*atras(k)/60);o.connect(gn);gn.connect(salida(k));o.start();return 1}
 // lo que un acto cambia en otra época se oye bajito desde ahí, cuando termina lo que está sonando. Reiniciar y deshacer no hacen eco
 function explota(k){bajar(.6);suena('explosion',3,k)}
