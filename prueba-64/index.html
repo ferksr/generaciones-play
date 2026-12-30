@@ -165,7 +165,7 @@ function over(x,y,w,h,f){const x0=Math.floor(x/T),x1=Math.floor((x+w-.01)/T),y0=
 const sosten=m=>frozenC(m);
 // las épocas son pisos de una misma pantalla: el borde de arriba es techo, salvo en el hueco de una escalera que sube a la época anterior
 function hit(x,y,b){if(over(x,y,b.w,b.h,c=>solidC(c)))return 1;if(y<TOP&&y<b.y&&!(b.at>1&&tile(Math.floor((x+3)/T),8)=='L'))return 1;if(E.length&&b===PL[act]&&y>b.y&&lv.jefe){for(const f of jefePisos(b.at,BT))if(b.y+b.h<=f.y+.01&&y+b.h>f.y&&x<f.x+f.w&&x+b.w>f.x)return 1}if(E.length&&b===PL[act]&&y>b.y)for(let m=1;m<=N;m++){if(!sosten(m))continue;const f=PL[m];if(b.y+b.h<=f.y+.01&&y+b.h>f.y&&x<f.x+f.w&&x+b.w>f.x)return 1}return 0}
-function groundY(x){for(let y=H-2;y>0;y--){if(g[y][x]=='.'&&solidC(tile(x,y+1)))return y}return -1}
+function groundY(x,d){let y=Math.max(1,d);while(y<H-1&&!solidC(tile(x,y+1)))y++;if(y>=H-1)return null;if(g[y][x]=='.'||g[y][x]=='^')return[x,y];for(const X of[x-1,x+1])if(g[y][X]=='.'&&solidC(tile(X,y+1)))return[X,y];while(y>1&&g[y][x]!='.')y--;return[x,y]}
 let E=[],PL=[],act=1,grids=[],FL=[],BQ=[];
 function newE(){return{seeds:[],key:null,vkey:false,kO:null,nk:0,nkO:[],bO:null,used:false,gates:[],pile:false,planks:0,cO:[],bt:0,built:false,part:0,harm:false,bomb:false,bombT:false,blasts:[],tomb:null,dead:false,star:false,away:[],mt:{},boom:[],mv:false}}
 function startPos(k){const b=LV[li].r;let s=[2,16],d=null;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=b[y][x];if(c=='S')s=[x,y];if(c==String(4+k))d=[x,y]}return d||s}
@@ -294,7 +294,7 @@ function step(b,dir,jp,jh){const onL=over(b.x+1,b.y,b.w-2,b.h,c=>c=='L');if(onL&
 function burst(x,y,c,n){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,l:30,c,s:PL[act].at})}
 function wfx(k,host,t,d){if(k==host){const e=E[k];if(t=='seed')e.seeds.push(d);if(t=='gate')e.gates.push(d);if(t=='built')e.built=true;if(t=='tomb')e.tomb=d;if(t=='gone')e.key=e.key||null}else E[k].away.push({h:host,t,d})}
 // la tumba y lo que se hereda quedan en la época de quien murió y en las siguientes, aunque haya muerto de visita en otra
-function die(k){const p=PL[k],e=E[k],h=p.at;g=grids[h];e.dead=true;e.bombH=e.bomb;e.plH=e.planks;e.planks=0;e.bomb=false;const tx=Math.max(1,Math.min(W-2,Math.floor((p.x+3)/T))),ty=Math.floor((p.y+4)/T);let tb=null;over(p.x+1.5,p.y+1.5,p.w-3,p.h-3,(c,x,y)=>{if(c=='^'&&(!tb||x==tx))tb=[x,y];return 0});if(!tb&&p.y<172){const gy=groundY(tx);if(gy>0)tb=[tx,gy]}if(tb){wfx(k,k,'tomb',tb);const it=[],o=[];if(!e.used&&(e.key||e.vkey)){it.push('k');o.push(e.kO)}for(const q of e.nkO){it.push('k');o.push(q)}e.nk=0;e.nkO=[];if(e.bombH){it.push('b');o.push(e.bO)}if(e.plH>0){it.push('c');o.push(e.cO[0])}if(it.length)e.away.push({h:k,t:'drop',d:{at:tb,it,o,n:e.plH,co:e.cO}})}temblar(h,10);tone(220,.4,'sawtooth',55,.06,3);burst(p.x+3,p.y+4,'#efe3c8',9);recompute();for(let q=k+1;q<=N;q++)FL[q]=24;rsb()}
+function die(k){const p=PL[k],e=E[k],h=p.at;g=grids[h];e.dead=true;e.bombH=e.bomb;e.plH=e.planks;e.planks=0;e.bomb=false;const tx=Math.max(1,Math.min(W-2,Math.floor((p.x+3)/T))),ty=Math.floor((p.y+4)/T);let tb=null;over(p.x+1.5,p.y+1.5,p.w-3,p.h-3,(c,x,y)=>{if(c=='^'&&(!tb||x==tx))tb=[x,y];return 0});if(!tb&&p.y<172){tb=groundY(tx,ty)}if(tb){wfx(k,k,'tomb',tb);const it=[],o=[];if(!e.used&&(e.key||e.vkey)){it.push('k');o.push(e.kO)}for(const q of e.nkO){it.push('k');o.push(q)}e.nk=0;e.nkO=[];if(e.bombH){it.push('b');o.push(e.bO)}if(e.plH>0){it.push('c');o.push(e.cO[0])}if(it.length)e.away.push({h:k,t:'drop',d:{at:tb,it,o,n:e.plH,co:e.cO}})}temblar(h,10);tone(220,.4,'sawtooth',55,.06,3);burst(p.x+3,p.y+4,'#efe3c8',9);recompute();for(let q=k+1;q<=N;q++)FL[q]=24;rsb()}
 // lo que hay sobre las tumbas en la época k: las cosas de dos muertes en el mismo lugar se apilan
 function caidas(k){const n={},out=[];for(let j=1;j<k;j++)for(const q of fx(j).drops){const key=q.at.join();q.it.forEach((c,i)=>{const h=n[key]||0;out.push({x:q.at[0],y:q.at[1]-1-h,c,o:q.o[i],q});n[key]=h+1})}return out}
 const caida=(h,d,c)=>caidas(h).find(p=>p.x==d[0]&&p.y==d[1]&&p.c==c);
@@ -383,7 +383,7 @@ function puñoDerecho(u){if(u<220||u>=360)return null;const y=u<260?lerp(140,132
 // Para llegar a la de abajo levanta el codo y gira el antebrazo hacia abajo: la bala cruza una época y explota en la otra
 const SCA=390/1106,HOMBRO_C=[326,294],CODO_C=[333,468],LARGO=211,REPOSO=2.9244,LEVANTA=1.83,TIROS=[[2,130],[3,110],[2,130],[3,110]];// [época, dónde cae]
 const codoCañon=b=>{const x=CODO_C[0]-HOMBRO_C[0],y=CODO_C[1]-HOMBRO_C[1];return[HOMBRO_C[0]+x*Math.cos(b)-y*Math.sin(b),HOMBRO_C[1]+x*Math.sin(b)+y*Math.cos(b)]};
-const pose=n=>{const [e,tx]=TIROS[n%4],b=e==3?LEVANTA:0,E=codoCañon(b);return{b,a:Math.atan2(((e-1)*100+80)/SCA+27-E[1],(tx-24)/SCA-E[0])}};
+const pose=n=>{const [e,tx]=TIROS[n%4],b=LEVANTA/* siempre en alto: con el codo bajo el blanco quedaba más cerca que el largo del cañón y la bala salía para atrás */,E=codoCañon(b);return{b,a:Math.atan2(((e-1)*100+80)/SCA+27-E[1],(tx-24)/SCA-E[0])}};
 // boca del cañón, en unidades del juego (altura medida sobre el cuerpo entero)
 const boca=(a,b)=>{const E=codoCañon(b);return[24+(E[0]+Math.cos(a)*LARGO)*SCA,(E[1]+Math.sin(a)*LARGO-27)*SCA]};
 function cañon(t){const c=t/150|0,u=t%150,p0=c?pose(c-1):{a:REPOSO,b:0},p1=pose(c),q=Math.max(0,Math.min(1,(u-40)/40)),f=q*q*(3-2*q);
@@ -441,7 +441,7 @@ const encima=(p,f)=>p.x<f.x+f.w&&p.x+p.w>f.x;
 function jefeLleva(){for(let m=1;m<=N;m++){const p=PL[m],k=p.at;if(E[m].dead||p.vy<0){p.monta=0;continue}const antes=jefePisos(k,BT-1),ahora=jefePisos(k,BT);let visto=0;
   for(const a of antes){const f=ahora.find(q=>q.id==a.id),montado=p.monta==a.id;if(!f||!encima(p,a)||!montado&&(!p.gr||a.y-p.y-p.h<-.1||a.y-p.y-p.h>1.1))continue;g=grids[k];
    let ny=f.y-p.h;const libre=()=>!over(p.x,ny,p.w,p.h,c=>solidC(c));
-   if(!libre()){if(a.id=='p'){die(m);temblar(k,10);break}while(!libre()&&ny<p.y)ny=Math.min(p.y,ny+.25)}
+   if(!libre()){if(ny>p.y){/* baja y hay un piso en el medio: se queda ahí, no lo atraviesa */const meta=ny;ny=p.y;while(ny+.25<=meta&&!over(p.x,ny+.25,p.w,p.h,c=>solidC(c)))ny+=.25;p.y=ny;p.vy=0;break}if(a.id=='p'){die(m);temblar(k,10);break}while(!libre()&&ny<p.y)ny=Math.min(p.y,ny+.25)}
    p.y=ny;p.vy=0;p.gr=1;p.co=6;visto=a.id;break}
   p.monta=visto}}
 // un golpe que llega desde arriba empuja hacia abajo; mata solo si abajo no queda lugar
