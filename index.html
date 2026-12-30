@@ -122,21 +122,40 @@ const temblar=(k,n)=>{TB[k]=Math.max(TB[k]||0,Math.round(n*2.6))},oscurecer=(k,n
 let SR=null,FIN=0;// speedrun en curso y tiempo de la corrida recién terminada
 let TT=0;try{TT=+localStorage.getItem('generaciones-tiempo')||0}catch(e){}// tiempo jugado dentro de los niveles desde la primera vez o el último borrado
 const K={l:0,r:0,j:0},KP={j:0};let JB=0;// JB: cuadros que se recuerda un salto apretado antes de tocar el piso
-// con las dos barras en 7 la música queda en -25 LUFS y los efectos unos 3 dB por debajo
-const EF=3.5;let AC=null,VM=7,VS=7;try{if(localStorage.getItem('generaciones-silencio')=='1')VM=VS=0;// la mezcla cambió: de lo guardado antes solo se respeta el silencio
+// con las dos barras en 7 la música queda en -25 LUFS; el volumen de cada efecto está en SONIDOS
+let AC=null,VM=7,VS=7;try{if(localStorage.getItem('generaciones-silencio')=='1')VM=VS=0;// la mezcla cambió: de lo guardado antes solo se respeta el silencio
  for(const [n,poner] of [['musica',v=>VM=v],['sonidos',v=>VS=v]]){const a=localStorage.getItem('generaciones-vol-'+n);if(a!=null)poner(+a);else if(localStorage.getItem('generaciones-'+n)=='0')poner(0)}}catch(e){}
 // los efectos suenan de a uno, para que nunca se sumen: el nuevo corta al que suena, salvo que ese importe más
 let VOZ=null;
-function canal(o,gn,d,p,junto){const t=AC.currentTime;if(junto&&VOZ){VOZ.n.push([o,gn]);VOZ.fin=Math.max(VOZ.fin,t+d);return 1}
- if(VOZ&&t<VOZ.fin){if(p<VOZ.p)return 0;for(const [q,g] of VOZ.n){const v=g.gain;if(v.cancelAndHoldAtTime)v.cancelAndHoldAtTime(t);else v.cancelScheduledValues(t);v.setTargetAtTime(0,t,.004);try{q.stop(t+.02)}catch(e){}}}
+function canal(o,gn,d,p){const t=AC.currentTime;
+ if(VOZ&&t<VOZ.fin){if(p<VOZ.p)return 0;for(const [q,g] of VOZ.n){const v=g.gain;if(v.cancelAndHoldAtTime)v.cancelAndHoldAtTime(t);else v.cancelScheduledValues(t);v.setTargetAtTime(0,t,.004);try{q.stop(t+.03)}catch(e){}}}
  VOZ={p,fin:t+d,n:[[o,gn]]};return 1}
 // p: 1 detalles (pasos en la escalera, caer), 2 acciones, 3 muerte, bomba y estrella, 4 ganar el nivel
-function tone(f,d,t,sl,v,p){if(!AC||!VS)return 0;const o=AC.createOscillator(),gn=AC.createGain();if(!canal(o,gn,d,p||2))return 0;o.type=t||'square';o.frequency.setValueAtTime(f,AC.currentTime);if(sl)o.frequency.exponentialRampToValueAtTime(sl,AC.currentTime+d);gn.gain.setValueAtTime((v||.05)*EF*VS/7,AC.currentTime);gn.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(gn);gn.connect(AC.destination);o.start();o.stop(AC.currentTime+d);return 1}
-let RUI=null;function ruido(d,f,v,p,junto){if(!AC||!VS)return;if(!RUI){RUI=AC.createBuffer(1,AC.sampleRate/2,AC.sampleRate);const q=RUI.getChannelData(0);for(let i=0;i<q.length;i++)q[i]=Math.random()*2-1}const o=AC.createBufferSource(),fl=AC.createBiquadFilter(),gn=AC.createGain(),t=AC.currentTime;if(!canal(o,gn,d,p||2,junto))return;o.buffer=RUI;fl.type='lowpass';fl.frequency.setValueAtTime(f,t);fl.frequency.exponentialRampToValueAtTime(60,t+d);gn.gain.setValueAtTime(v*EF*VS/7,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(fl);fl.connect(gn);gn.connect(AC.destination);o.start(t);o.stop(t+d)}
+// cada época tiene su color: la más nueva suena abierta y cada una hacia atrás, más apagada. Sin época (menús), abierto
+const APAGA=[0,-5,-10,-15],SAL=[],atras=k=>state=='play'&&N>1?Math.max(0,Math.min(3,N-(k||PL[act].at))):0;
+function salida(k){const n=atras(k);if(!n)return AC.destination;if(!SAL[n]){const f=SAL[n]=AC.createBiquadFilter();f.type='highshelf';f.frequency.value=900;f.gain.value=APAGA[n];f.connect(AC.destination)}return SAL[n]}
+// efectos grabados: un material por objeto (sonidos/, ver docs/sonidos.md). [archivos, volumen, segundos que nadie de igual importancia espera, dB que recupera en la época más vieja]. Devuelve 0 si no sonó
+const SONIDOS={salto:[1,.32,.1,4],tabla:[3,.48,.08,2],llave:[1,.23,.2,11],explosion:[1,.54,.45,3],estatua:[1,.42,.75,2],carga:[1,.42,.6,5],canon:[1,.35,.35,5],brazo:[1,.26,.4,1],compuerta:[1,.35,.35,5],suelta:[1,.24,.35,4],pierna:[1,.3,.6,1],
+ caer:[2,.21,.04,1],escalon:[3,.19,.04,3],muerte:[1,.39,.6,1],tumba:[1,.47,.4,2],plantar:[1,.19,.4,8],bomba:[1,.38,.2,1],tablas:[1,.39,.25,1],estrella:[1,.26,.7,5],prender:[1,.20,.15,11],mecha:[1,.21,.4,11],ajeno:[1,.28,.1,3],cerrada:[1,.36,.2,3],reja:[1,.43,.6,3],epoca:[1,.33,.08,11],reinicio:[1,.40,.3,3],todo:[1,.57,.7,9],deshacer:[1,.52,.25,6],ganar:[1,.36,1.6,5],golpe:[1,.76,.4,1],rayo:[1,.13,.4,5],bala:[1,.43,.15,4],parche:[1,.66,1,1],llega:[1,.8,1.1,1]},BUF={};let CARGADOS=false,TURNO=0;
+// se bajan al abrir la página y se preparan con el primer toque, cuando el navegador ya deja usar el audio
+const trae=(u,n)=>fetch(u).then(x=>{if(!x.ok)throw 0;return x.arrayBuffer()}).catch(()=>n?new Promise(r=>setTimeout(r,3000)).then(()=>trae(u,n-1)):null),BAJADOS=[];
+if(typeof fetch=='function')for(const n in SONIDOS)for(let i=1;i<=SONIDOS[n][0];i++)BAJADOS.push([n,trae('sonidos/'+n+(SONIDOS[n][0]>1?i:'')+'.wav',2)]);
+function cargarSonidos(){if(CARGADOS||!AC)return;CARGADOS=true;for(const [n,p] of BAJADOS)p.then(b=>b&&AC.decodeAudioData(b,q=>{(BUF[n]=BUF[n]||[]).push(q)},()=>{}))}
+function suena(n,p,k,lejos){if(!AC||!VS||!BUF[n])return 0;const [,v,cuerpo,db]=SONIDOS[n],o=AC.createBufferSource(),gn=AC.createGain();if(!canal(o,gn,cuerpo,p||2))return 0;o.buffer=BUF[n][TURNO++%BUF[n].length];gn.gain.value=v*VS/7*(lejos?.4:1)*10**(db*atras(k)/60);o.connect(gn);gn.connect(salida(k));o.start();return 1}
+// lo que un acto cambia en otra época se oye bajito desde ahí, cuando termina lo que está sonando. Reiniciar y deshacer no hacen eco
+function explota(k){bajar(.6);suena('explosion',3,k)}
+let ECOS=[],EPREV=[];
+function ecosDe(antes){const mismas=E.length==EPREV.length&&E.every((e,i)=>e===EPREV[i]);EPREV=E.slice();if(!mismas||state!='play'||INTRO!=null){ECOS=[];return}
+ const h=PL[act].at,hay={};for(let q=h;q<=N;q++){const a=antes[q],b=grids[q];if(!a||a==b)continue;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const u=a[y][x],v=b[y][x];if(u==v)continue;const n=v=='H'?'estatua':q==h?0:v=='='?'tabla':v=='X'?'tumba':v=='T'?'plantar':0;if(n&&!hay[n])hay[n]=q}}
+ for(const n of ['estatua','plantar','tumba','tabla'])if(hay[n]&&!ECOS.some(e=>e.n==n))ECOS.push({n,k:hay[n],hasta:fr+150})}
+// la música baja un poco mientras duran una explosión o una muerte
+let BAJA=0,MB=1;const bajar=s=>{BAJA=Math.max(BAJA,s*60)};
+function sonidoPaso(){if(BAJA>0)BAJA--;const m=MB+((BAJA>0?.45:1)-MB)*(BAJA>0?.25:.04);if(Math.abs(m-MB)>.002){MB=m;volumen()}else if(MB!=1&&BAJA<=0){MB=1;volumen()}
+ if(!ECOS.length)return;if(state!='play'){ECOS=[];return}ECOS=ECOS.filter(e=>fr<e.hasta);const e=ECOS[0];if(e&&(!VOZ||AC&&AC.currentTime>=VOZ.fin)){ECOS.shift();suena(e.n,1,e.k,e.k!=PL[act].at)}}
 // música: tres temas seguidos y vuelta al primero; en los créditos y contra el jefe, el suyo en bucle. Los cambios se funden despacio
 // entre dos reproductores. En iPhone el volumen del audio no se puede tocar y pasa por WebAudio
 const BGM=document.getElementById('bgm'),MAZOS=[BGM,document.getElementById('bgm2')].map((el,i)=>({el,f:i?0:1,g:null})),TEMAS=[1,2,3].map(i=>'musica/generaciones-'+i+'.mp3'),FUNDIDO=3.5;let tema=0,CRED=false,MJEFE=false,VFIJO=false,cual=0,CRUCE=null,SUELTO=false;try{BGM.volume=.5;VFIJO=BGM.volume!==.5}catch(e){}
-function nivel(m){const v=VM/10*.45*m.f;m.el.muted=!VM;try{m.el.volume=v}catch(e){}if(m.g)m.g.gain.value=v}
+function nivel(m){const v=VM/10*.45*m.f*MB;m.el.muted=!VM;try{m.el.volume=v}catch(e){}if(m.g)m.g.gain.value=v}
 function volumen(){MAZOS.forEach(nivel)}
 function tocar(el){const pr=el.play();if(pr&&pr.catch)pr.catch(()=>{});return pr}
 function sonar(){const m=MAZOS[cual];if(m.el.paused&&VM)tocar(m.el)}
@@ -152,7 +171,7 @@ function musicaJefe(si){if(MJEFE==si)return;MJEFE=si;pista()}
 function creditos(si){if(CRED==si)return;CRED=si;pista()}
 function sigue(){if(!CRED&&!MJEFE)tema=(tema+1)%TEMAS.length;pista()}
 for(const m of MAZOS){m.el.addEventListener('timeupdate',()=>{const e=m.el;if(m==MAZOS[cual]&&!CRUCE&&e.duration>FUNDIDO*2&&e.duration-e.currentTime<=FUNDIDO)sigue()});m.el.addEventListener('ended',()=>{if(m==MAZOS[cual])sigue()})}
-function au(){if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}if(AC){if(AC.state!='running'&&AC.resume){const q=AC.resume();if(q&&q.catch)q.catch(()=>{})}if(VFIJO&&AC.createMediaElementSource)for(const m of MAZOS)if(!m.g)try{m.g=AC.createGain();AC.createMediaElementSource(m.el).connect(m.g);m.g.connect(AC.destination)}catch(e){}}volumen();sonar();
+function au(){if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}if(AC){if(AC.state!='running'&&AC.resume){const q=AC.resume();if(q&&q.catch)q.catch(()=>{})}if(VFIJO&&AC.createMediaElementSource)for(const m of MAZOS)if(!m.g)try{m.g=AC.createGain();AC.createMediaElementSource(m.el).connect(m.g);m.g.connect(AC.destination)}catch(e){}cargarSonidos()}volumen();sonar();
  // con el primer toque se habilita también el segundo reproductor
  const o=MAZOS[1-cual];if(!SUELTO&&!CRUCE&&o.el.paused){SUELTO=true;o.el.muted=true;if(!o.el.src)o.el.src=TEMAS[0];const pr=o.el.play();if(pr&&pr.then)pr.then(()=>{if(o!=MAZOS[cual]&&!CRUCE)o.el.pause()},()=>{SUELTO=false})}}
 try{volumen();sonar()}catch(e){}
@@ -222,8 +241,8 @@ function gridFor(k){const g=LV[li].r.map(r=>r.split(''));
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]=='h')g[y][x]='.';if(k==N)for(let x=0;x<W;x++)if(g[17][x]=='L')g[17][x]='#';if(k>1)for(let x=0;x<W;x++)if(g[8][x]=='L')g[6][x]=g[7][x]='L';caer(g);return g}
 // cada época del autómata tiene un parche de madera sobre una parte rota: volarlo le saca esa vida
 const parcheRoto=k=>fx(k).blasts.some(([x,y])=>lv.jefe[k].Q.some(([x0,y0,x1,y1])=>x>=x0&&x<=x1&&y>=y0&&y<=y1));
-function vidas(){for(let k=1;k<=N;k++){const roto=parcheRoto(k);if(roto&&!E[k].star){const [x0,y0]=lv.jefe[k].Q[0],X=x0*T+10,Y=y0*T+10;temblar(k,14);estallido(k,X,Y);ruido(.5,500,.14,3,1);tone(220,.7,'sawtooth',40,.07,4);burst(X,Y,'#ff7a3a',30);burst(X,Y,'#e7ac4c',20)}E[k].star=roto}}
-function recompute(){if(lv.jefe)vidas();for(let k=1;k<=N;k++)grids[k]=gridFor(k);for(let k=1;k<=N;k++){const p=PL[k];if(!p||E[k].dead)continue;g=grids[p.at];let n=0;while(hit(p.x,p.y,p)&&n<(p.gr||p.cl?40:3)){p.y-=1;n++}/* algo reapareció encima: a quien estaba en el aire solo lo sube si ya estaba casi arriba; si no, lo corre abajo o al costado */if(hit(p.x,p.y,p)){p.y+=n;for(let d=1;d<=40;d++){if(d<=10&&!hit(p.x,p.y+d,p)){p.y+=d;break}const q=[-d,d].find(v=>!hit(p.x+v,p.y,p));if(q){p.x+=q;break}}}}g=grids[PL[act].at]}
+function vidas(){for(let k=1;k<=N;k++){const roto=parcheRoto(k);if(roto&&!E[k].star){const [x0,y0]=lv.jefe[k].Q[0],X=x0*T+10,Y=y0*T+10;temblar(k,14);estallido(k,X,Y);bajar(.9);suena('parche',4,k);burst(X,Y,'#ff7a3a',30);burst(X,Y,'#e7ac4c',20)}E[k].star=roto}}
+function recompute(){if(lv.jefe)vidas();const antes=grids.slice();for(let k=1;k<=N;k++)grids[k]=gridFor(k);ecosDe(antes);for(let k=1;k<=N;k++){const p=PL[k];if(!p||E[k].dead)continue;g=grids[p.at];let n=0;while(hit(p.x,p.y,p)&&n<(p.gr||p.cl?40:3)){p.y-=1;n++}/* algo reapareció encima: a quien estaba en el aire solo lo sube si ya estaba casi arriba; si no, lo corre abajo o al costado */if(hit(p.x,p.y,p)){p.y+=n;for(let d=1;d<=40;d++){if(d<=10&&!hit(p.x,p.y+d,p)){p.y+=d;break}const q=[-d,d].find(v=>!hit(p.x+v,p.y,p));if(q){p.x+=q;break}}}}g=grids[PL[act].at]}
 function newP(k){const s=startPos(k);return{x:s[0]*T+2,y:s[1]*T+2,vx:0,vy:0,gr:0,co:0,w:6,h:8,fc:1,at:k}}
 function frozenC(m){return m!=act&&!E[m].dead&&!E[act].dead&&PL[m].at==PL[act].at}
 // una puerta que vuelve a cerrarse cae: al que está en su columna lo aplasta, como el puño del autómata. Apenas asomado, lo corre
@@ -232,7 +251,7 @@ function cierra(antes){for(let k=1;k<=N;k++)grids[k]=gridFor(k);rejas().forEach(
 function resetEra(k){const antes=rejas();GA=GA.filter(a=>a.h<k);BQ=BQ.filter(b=>b.by!=k);E[k]=newE();PL[k]=newP(k);cierra(antes);recompute();if(k==act)camX=Math.max(0,Math.min(320-LW,PL[k].x+3-LW/2))}
 // a quien le sacaron el piso mientras estaba quieto no le queda margen para saltar
 // cambiar de época es una pausa: ni el personaje ni lo que dejó encendido avanzan hasta volver
-function setAct(k){if(k<1||k>N||k==act||INTRO!=null)return;olvidar();P.jb=JB;if(P.vy<-1.2&&!P.gr&&!P.cl)P.pleno=1;KP.j=0;act=k;P=PL[k];JB=P.jb||0;g=grids[P.at];if(K.j)P.pleno=0;if(P.gr&&!hit(P.x,P.y+1,P))P.gr=P.co=0;P.aire=!E[k].dead&&!P.cl&&!hit(P.x,P.y+1,P);tone(660,.08,'triangle',880,.03);rsb()}
+function setAct(k){if(k<1||k>N||k==act||INTRO!=null)return;olvidar();P.jb=JB;if(P.vy<-1.2&&!P.gr&&!P.cl)P.pleno=1;KP.j=0;act=k;P=PL[k];JB=P.jb||0;g=grids[P.at];if(K.j)P.pleno=0;if(P.gr&&!hit(P.x,P.y+1,P))P.gr=P.co=0;P.aire=!E[k].dead&&!P.cl&&!hit(P.x,P.y+1,P);suena('epoca',1);rsb()}
 let hold=false;
 // intro del jefe: los cuatro entran caminando, la cámara avanza hasta encontrarlo y recién ahí despierta
 let INTRO=null,PISOI=null;const RECORRIDO=170,LLEGA=150,DESPIERTA=275;
@@ -242,7 +261,7 @@ const lejos=()=>INTRO==null?0:INTRO<LLEGA?RECORRIDO*(1-suave(INTRO/LLEGA)):-(320
 function entrar(i){load(i);if(lv.jefe){INTRO=0;intro()}}
 function intro(){INTRO++;const d=lejos(),anda=INTRO<LLEGA;camX=-d;
  for(let k=1;k<=N;k++){const b=PL[k];b.x=startPos(k)[0]*T+2-Math.max(0,d)-60*(1-Math.min(1,INTRO/60));b.vx=anda?1.3:0;b.gr=1;b.fc=1}
- if(INTRO==LLEGA+40){ruido(.9,240,.16,2,1);tone(95,1.1,'sawtooth',38,.08,4)}
+ if(INTRO==LLEGA+40){bajar(1);suena('llega',4)}
  if(INTRO>=DESPIERTA)finIntro()}
 function finIntro(){INTRO=null;camX=0;hold=true;for(let k=1;k<=N;k++)PL[k]=newP(k);P=PL[act]}// quedan igual que al cargar el nivel
 function pisoIntro(k){return PISOI||(PISOI=terreno(grids[k].map((r,y)=>[...r].map(()=>y==H-1?'#':'.')),5))}
@@ -259,7 +278,7 @@ let DESHACER=null;
 function olvidar(){if(!DESHACER)return;DESHACER=null;iconos()}
 function iconos(){const k=DESHACER&&DESHACER.k,t=DESHACER&&DESHACER.todo;RB.forEach((b,i)=>{b.innerHTML=ico(t||k==i+1?'undo':'reset',1.5)});document.getElementById('ba').innerHTML=ico(t||k&&k==act?'undo':'reset',3)}
 // mantener apretado cualquier botón de reiniciar reinicia todo el nivel; se deshace igual, tocando uno
-function reiniciarNivel(){if(state!='play'||INTRO!=null)return;const antes={todo:1,act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};DESHACER=null;BQ=[];for(let k=1;k<=N;k++){E[k]=newE();PL[k]=newP(k);FL[k]=10}recompute();act=1;P=PL[1];g=grids[P.at];camX=Math.max(0,Math.min(320-LW,P.x+3-LW/2));KP.j=JB=0;DESHACER=antes;rsb();iconos();tone(390,.3,'triangle',130,.06,3)}
+function reiniciarNivel(){if(state!='play'||INTRO!=null)return;const antes={todo:1,act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};DESHACER=null;BQ=[];for(let k=1;k<=N;k++){E[k]=newE();PL[k]=newP(k);FL[k]=10}recompute();act=1;P=PL[1];g=grids[P.at];camX=Math.max(0,Math.min(320-LW,P.x+3-LW/2));KP.j=JB=0;DESHACER=antes;rsb();iconos();suena('todo',3)}
 // toque corto: esa época. Sostenido 1 s (una luz da la vuelta al botón y estalla): todo el nivel. Soltar a mitad no hace nada
 // mientras se mantiene apretado, una luz dorada en píxeles da la vuelta al botón soltando chispas; al cerrarla, estalla.
 // Empieza recién a los 0,35 s, para que un toque corto no la muestre
@@ -284,20 +303,20 @@ function manten(el,k){let t=0,t0=0,luz=null;const fin=()=>{clearTimeout(t);el.cl
  el.addEventListener('pointerup',()=>{if(t0&&fin()<350){el.blur();reiniciar(k())}});for(const n of ['pointercancel','pointerleave'])el.addEventListener(n,fin);
  el.addEventListener('click',e=>{if(!e.detail)reiniciar(k())});el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})}
 function reiniciar(k){if(state!='play'||INTRO!=null)return;const d=DESHACER;DESHACER=null;
- if(d&&(d.k==k||d.todo)&&fr<d.hasta){E=d.E;PL=d.PL;BQ=d.BQ;act=d.act;P=PL[act];recompute();rsb();iconos();tone(260,.16,'triangle',520,.04);return}
- const antes={k,act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};resetEra(k);setAct(k);DESHACER=antes;rsb();iconos();FL[k]=Math.max(FL[k]||0,10);tone(520,.16,'triangle',260,.04)}
+ if(d&&(d.k==k||d.todo)&&fr<d.hasta){E=d.E;PL=d.PL;BQ=d.BQ;act=d.act;P=PL[act];recompute();rsb();iconos();suena('deshacer');return}
+ const antes={k,act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};resetEra(k);setAct(k);DESHACER=antes;rsb();iconos();FL[k]=Math.max(FL[k]||0,10);suena('reinicio')}
 // avanza de a un píxel; a quien está quieto se lo atraviesa de costado
 function mover(b){let dx=b.vx,s=Math.sign(dx);while(Math.abs(dx)>0){const st=Math.min(1,Math.abs(dx))*s;if(hit(b.x+st,b.y,b)){b.vx=0;break}b.x+=st;dx-=st}
- let dy=b.vy;s=Math.sign(dy);b.gr=0;while(Math.abs(dy)>0){const st=Math.min(1,Math.abs(dy))*s;if(hit(b.x,b.y+st,b)){if(s>0){b.gr=1;if(b.vy>2.4)ruido(.07,500,.05,1)}b.vy=0;break}b.y+=st;dy-=st}}
-function step(b,dir,jp,jh){const onL=over(b.x+1,b.y,b.w-2,b.h,c=>c=='L');if(onL&&(jh||b.cl)){b.cl=1;b.vx+=Math.max(-.3,Math.min(.3,dir*.8-b.vx));if(b.vx<-.1)b.fc=-1;else if(b.vx>.1)b.fc=1;if(jh&&!dir){const c=Math.floor((b.x+3)/T)*T+2-b.x;if(tile(Math.floor((b.x+3)/T),Math.floor((b.y+4)/T))=='L')b.vx=Math.max(-.5,Math.min(.5,c))}b.vy=jh?(over(b.x+1,b.y-1.2,b.w-2,1,c=>c=='L')?-1.1:0):.7;b.co=6;mover(b);if(fr%14==0)tone(260+((b.y|0)%5)*30,.04,'triangle',0,.02,1);return}if(!onL)b.cl=0;const acc=b.gr?.3:.18,tv=dir*1.3;b.vx+=Math.max(-acc,Math.min(acc,tv-b.vx));if(b.vx<-.1)b.fc=-1;else if(b.vx>.1)b.fc=1;
+ let dy=b.vy;s=Math.sign(dy);b.gr=0;while(Math.abs(dy)>0){const st=Math.min(1,Math.abs(dy))*s;if(hit(b.x,b.y+st,b)){if(s>0){b.gr=1;if(b.vy>2.4)suena('caer',1)}b.vy=0;break}b.y+=st;dy-=st}}
+function step(b,dir,jp,jh){const onL=over(b.x+1,b.y,b.w-2,b.h,c=>c=='L');if(onL&&(jh||b.cl)){b.cl=1;b.vx+=Math.max(-.3,Math.min(.3,dir*.8-b.vx));if(b.vx<-.1)b.fc=-1;else if(b.vx>.1)b.fc=1;if(jh&&!dir){const c=Math.floor((b.x+3)/T)*T+2-b.x;if(tile(Math.floor((b.x+3)/T),Math.floor((b.y+4)/T))=='L')b.vx=Math.max(-.5,Math.min(.5,c))}b.vy=jh?(over(b.x+1,b.y-1.2,b.w-2,1,c=>c=='L')?-1.1:0):.7;b.co=6;mover(b);if(fr%14==0)suena('escalon',1);return}if(!onL)b.cl=0;const acc=b.gr?.3:.18,tv=dir*1.3;b.vx+=Math.max(-acc,Math.min(acc,tv-b.vx));if(b.vx<-.1)b.fc=-1;else if(b.vx>.1)b.fc=1;
  if(b.gr)b.co=6;else if(b.co>0)b.co--;
- if(jp&&b.co>0){JB=0;b.vy=-3.4;b.co=0;b.gr=0;b.sal=fr;tone(330,.12,'square',660,.04)}
+ if(jp&&b.co>0){JB=0;b.vy=-3.4;b.co=0;b.gr=0;b.sal=fr;suena('salto')}
  if(b.vy>=0||jh)b.pleno=0;if(!jh&&!b.pleno&&b.vy<-1.2)b.vy*=.82;b.vy+=.22;if(b.vy>4)b.vy=4;
  mover(b)}
 function burst(x,y,c,n){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,l:30,c,s:PL[act].at})}
 function wfx(k,host,t,d){if(k==host){const e=E[k];if(t=='seed')e.seeds.push(d);if(t=='gate')e.gates.push(d);if(t=='built')e.built=true;if(t=='tomb')e.tomb=d;if(t=='gone')e.key=e.key||null}else E[k].away.push({h:host,t,d})}
 // la tumba y lo que se hereda quedan en la época de quien murió y en las siguientes, aunque haya muerto de visita en otra
-function die(k){const p=PL[k],e=E[k],h=p.at;g=grids[h];e.dead=true;e.bombH=e.bomb;e.plH=e.planks;e.planks=0;e.bomb=false;const tx=Math.max(1,Math.min(W-2,Math.floor((p.x+3)/T))),ty=Math.floor((p.y+4)/T);let tb=null;over(p.x+1.5,p.y+1.5,p.w-3,p.h-3,(c,x,y)=>{if(c=='^'&&(!tb||x==tx))tb=[x,y];return 0});if(!tb&&p.y<172){tb=groundY(tx,ty)}if(tb){wfx(k,k,'tomb',tb);const it=[],o=[];if(!e.used&&(e.key||e.vkey)){it.push('k');o.push(e.kO)}for(const q of e.nkO){it.push('k');o.push(q)}e.nk=0;e.nkO=[];if(e.bombH){it.push('b');o.push(e.bO)}if(e.plH>0){it.push('c');o.push(e.cO[0])}if(it.length)e.away.push({h:k,t:'drop',d:{at:tb,it,o,n:e.plH,co:e.cO}})}temblar(h,10);tone(220,.4,'sawtooth',55,.06,3);burst(p.x+3,p.y+4,'#efe3c8',9);recompute();for(let q=k+1;q<=N;q++)FL[q]=24;rsb()}
+function die(k){const p=PL[k],e=E[k],h=p.at;g=grids[h];e.dead=true;e.bombH=e.bomb;e.plH=e.planks;e.planks=0;e.bomb=false;const tx=Math.max(1,Math.min(W-2,Math.floor((p.x+3)/T))),ty=Math.floor((p.y+4)/T);let tb=null;over(p.x+1.5,p.y+1.5,p.w-3,p.h-3,(c,x,y)=>{if(c=='^'&&(!tb||x==tx))tb=[x,y];return 0});if(!tb&&p.y<172){tb=groundY(tx,ty)}if(tb){wfx(k,k,'tomb',tb);const it=[],o=[];if(!e.used&&(e.key||e.vkey)){it.push('k');o.push(e.kO)}for(const q of e.nkO){it.push('k');o.push(q)}e.nk=0;e.nkO=[];if(e.bombH){it.push('b');o.push(e.bO)}if(e.plH>0){it.push('c');o.push(e.cO[0])}if(it.length)e.away.push({h:k,t:'drop',d:{at:tb,it,o,n:e.plH,co:e.cO}})}temblar(h,10);bajar(.7);suena('muerte',3);burst(p.x+3,p.y+4,'#efe3c8',9);recompute();for(let q=k+1;q<=N;q++)FL[q]=24;rsb()}
 // lo que hay sobre las tumbas en la época k: las cosas de dos muertes en el mismo lugar se apilan
 function caidas(k){const n={},out=[];for(let j=1;j<k;j++)for(const q of fx(j).drops){const key=q.at.join();q.it.forEach((c,i)=>{const h=n[key]||0;out.push({x:q.at[0],y:q.at[1]-1-h,c,o:q.o[i],q});n[key]=h+1})}return out}
 const caida=(h,d,c)=>caidas(h).find(p=>p.x==d[0]&&p.y==d[1]&&p.c==c);
@@ -316,21 +335,21 @@ function prender(st,h,k,jefe){const seen={},q=[st],order=[];seen[st]=1;while(q.l
 function interact(k){const p=PL[k],e=E[k],h=p.at;let ch=false,ajeno=0;g=grids[h];
  over(p.x,p.y,p.w,p.h,(c,cx0,cy0)=>{const [tx,ty]=deDonde(g,cx0,cy0);
   if('kbc'.includes(c)&&lockd(h,[tx,ty],c))ajeno=1;
-  if(c=='s'){wfx(k,h,'seed',[tx,ty]);ch=true;tone(300,.5,'triangle',900,.05);burst(cx0*T+5,cy0*T+5,'#5fb043',12)}
-  if(c=='k'&&!lockd(h,[tx,ty],c)){const o=origen(h,[tx,ty],'k');if(e.key||e.vkey){e.nk++;e.nkO.push(o);e.away.push({h,t:'gone',d:[tx,ty],o,c})}else{e.kO=o;if(h==k)e.key=[tx,ty];else{e.vkey=true;e.away.push({h,t:'gone',d:[tx,ty],o,c})}}ch=true;tone(880,.3,'sine',1320,.05)}
-  if(c=='b'&&!e.bomb&&!lockd(h,[tx,ty],c)){e.bomb=true;e.bO=origen(h,[tx,ty],'b');if(h==k&&LV[li].r[ty][tx]=='b'&&!e.bombT)e.bombT=[tx,ty];else e.away.push({h,t:'gone',d:[tx,ty],o:e.bO,c});ch=true;tone(240,.15,'square',180,.05)}
-  if(c=='c'&&!lockd(h,[tx,ty],c)){e.planks+=tablas(h,[tx,ty]);const os=pilas(h,[tx,ty]);e.cO=e.cO.concat(os);for(const o of os)e.away.push({h,t:'gone',d:[tx,ty],o,c});ch=true;tone(330,.15,'square',220,.05)}
-  if(h==k&&c==String(k)&&!e.star&&!lv.jefe){e.star=true;ch=true;[523,659,784,1046].forEach((f,q)=>setTimeout(()=>tone(f,.25,'triangle',0,.05,3),q*90));burst(p.x+3,p.y+4,'#f2c94c',26)}
+  if(c=='s'){wfx(k,h,'seed',[tx,ty]);ch=true;suena('plantar');burst(cx0*T+5,cy0*T+5,'#5fb043',12)}
+  if(c=='k'&&!lockd(h,[tx,ty],c)){const o=origen(h,[tx,ty],'k');if(e.key||e.vkey){e.nk++;e.nkO.push(o);e.away.push({h,t:'gone',d:[tx,ty],o,c})}else{e.kO=o;if(h==k)e.key=[tx,ty];else{e.vkey=true;e.away.push({h,t:'gone',d:[tx,ty],o,c})}}ch=true;suena('llave')}
+  if(c=='b'&&!e.bomb&&!lockd(h,[tx,ty],c)){e.bomb=true;e.bO=origen(h,[tx,ty],'b');if(h==k&&LV[li].r[ty][tx]=='b'&&!e.bombT)e.bombT=[tx,ty];else e.away.push({h,t:'gone',d:[tx,ty],o:e.bO,c});ch=true;suena('bomba')}
+  if(c=='c'&&!lockd(h,[tx,ty],c)){e.planks+=tablas(h,[tx,ty]);const os=pilas(h,[tx,ty]);e.cO=e.cO.concat(os);for(const o of os)e.away.push({h,t:'gone',d:[tx,ty],o,c});ch=true;suena('tablas')}
+  if(h==k&&c==String(k)&&!e.star&&!lv.jefe){e.star=true;ch=true;suena('estrella',3);burst(p.x+3,p.y+4,'#f2c94c',26)}
   return 0});
- if(e.bomb){let st=null;over(p.x-1,p.y-1,p.w+2,p.h+2,(c,tx,ty)=>{if(c=='Q'&&parcheAjeno(h,k)){ajeno=1;return 0}if((c=='z'||c=='W'||c=='Q'||c=='=')&&!st)st=[tx,ty];return 0});if(st){e.bomb=false;prender(st,h,k);tone(330,.1,'square',0,.04)}}
- if(ajeno&&!p.to)tone(200,.12,'triangle',130,.03,1);p.to=ajeno;// ya es de otra época
- const cerr=!hasKey(k)&&over(p.x-1,p.y,p.w+2,p.h,c=>c=='Z');if(cerr&&!p.ce){tone(150,.08,'square',110,.04);burst(p.x+3+p.fc*4,p.y+4,'#ddcbd3',4)}p.ce=cerr;// puerta sin llave
- if(hasKey(k)&&p.gr&&over(p.x-1,p.y,p.w+2,p.h,c=>c=='Z')){const ty=Math.floor((p.y+4)/T);let gx=-1;for(let x=Math.floor((p.x-1)/T);x<=Math.floor((p.x+p.w+1)/T);x++)if(g[ty][x]=='Z')gx=x;if(gx>=0){abrePuerta(h,gx);wfx(k,h,'gate',gx);if(e.nk>0){e.nk--;e.nkO.pop()}else e.used=true;ch=true;tone(600,.4,'sine',300,.05);burst(gx*T+5,p.y,'#c98f5a',14)}}
- let bi=-1,front=0;if(e.planks>0&&p.gr)GAPS.forEach(([a,b,y],i)=>{if(Math.abs(p.y+p.h-y*T)>=2)return;let placed=0;for(let x=a;x<=b;x++)if(g[y][x]=='=')placed++;const dd=(a+placed)*T-(p.x+p.w);if(placed<b-a+1&&dd>=-4&&dd<=10){bi=i;front=a+placed}});if(bi>=0){e.bt++;if(e.bt%7==1){e.bt=1;temblar(h,2);tone(150+Math.random()*40,.08,'square',70,.07);burst(front*T+5,GAPS[bi][2]*T,'#e6b87a',8);e.planks--;if(h==k){e.part++;if(bi)e.p2=(e.p2||0)+1}else e.away.push({h,t:'part',d:1,z:bi});ch=true;tone(523,.2,'triangle',660,.04)}}else e.bt=0;
+ if(e.bomb){let st=null;over(p.x-1,p.y-1,p.w+2,p.h+2,(c,tx,ty)=>{if(c=='Q'&&parcheAjeno(h,k)){ajeno=1;return 0}if((c=='z'||c=='W'||c=='Q'||c=='=')&&!st)st=[tx,ty];return 0});if(st){e.bomb=false;prender(st,h,k);suena('prender')}}
+ if(ajeno&&!p.to)suena('ajeno',1);p.to=ajeno;// ya es de otra época
+ const cerr=!hasKey(k)&&over(p.x-1,p.y,p.w+2,p.h,c=>c=='Z');if(cerr&&!p.ce){suena('cerrada');burst(p.x+3+p.fc*4,p.y+4,'#ddcbd3',4)}p.ce=cerr;// puerta sin llave
+ if(hasKey(k)&&p.gr&&over(p.x-1,p.y,p.w+2,p.h,c=>c=='Z')){const ty=Math.floor((p.y+4)/T);let gx=-1;for(let x=Math.floor((p.x-1)/T);x<=Math.floor((p.x+p.w+1)/T);x++)if(g[ty][x]=='Z')gx=x;if(gx>=0){abrePuerta(h,gx);wfx(k,h,'gate',gx);if(e.nk>0){e.nk--;e.nkO.pop()}else e.used=true;ch=true;suena('reja');burst(gx*T+5,p.y,'#c98f5a',14)}}
+ let bi=-1,front=0;if(e.planks>0&&p.gr)GAPS.forEach(([a,b,y],i)=>{if(Math.abs(p.y+p.h-y*T)>=2)return;let placed=0;for(let x=a;x<=b;x++)if(g[y][x]=='=')placed++;const dd=(a+placed)*T-(p.x+p.w);if(placed<b-a+1&&dd>=-4&&dd<=10){bi=i;front=a+placed}});if(bi>=0){e.bt++;if(e.bt%7==1){e.bt=1;temblar(h,2);suena('tabla');burst(front*T+5,GAPS[bi][2]*T,'#e6b87a',8);e.planks--;if(h==k){e.part++;if(bi)e.p2=(e.p2||0)+1}else e.away.push({h,t:'part',d:1,z:bi});ch=true}}else e.bt=0;
  if(ch){recompute();for(let q=h+1;q<=N;q++)FL[q]=24}
  g=grids[p.at];const cx0=Math.floor((p.x+3)/T);
- if(p.at>1&&p.y+4<TOP&&tile(cx0,8)=='L'){p.at--;p.y+=BH;tone(784,.2,'triangle',1175,.04);recompute();return}
- if(p.y+4>=TOP+BH&&p.at<N&&tile(cx0,17)=='L'){p.at++;p.y-=BH;p.vy=Math.min(p.vy,.7);p.cl=1;tone(523,.2,'triangle',392,.04);recompute();return}
+ if(p.at>1&&p.y+4<TOP&&tile(cx0,8)=='L'){p.at--;p.y+=BH;suena('epoca');recompute();return}
+ if(p.y+4>=TOP+BH&&p.at<N&&tile(cx0,17)=='L'){p.at++;p.y-=BH;p.vy=Math.min(p.vy,.7);p.cl=1;suena('epoca');recompute();return}
  if(over(p.x+1.5,p.y+1.5,p.w-3,p.h-3,c=>c=='^')||p.y>176)die(k)}
 function update(){fr++;for(let k=1;k<TB.length;k++)if(TB[k]>0)TB[k]--;for(let k=1;k<OS.length;k++)if(OS[k]>0)OS[k]--;for(let k=1;k<FLS.length;k++)if(FLS[k]>0)FLS[k]--;BOOM.forEach(b=>b.t++);BOOM=BOOM.filter(b=>b.t<22);parts=parts.filter(p=>(p.x+=p.vx,p.y+=p.vy,p.vy+=.05,--p.l>0));
  if(state=='win'){if(!E[act].dead){g=grids[P.at];step(P,0,0,0)}// los demás siguen paralizados donde quedaron
@@ -340,20 +359,20 @@ function update(){fr++;for(let k=1;k<TB.length;k++)if(TB[k]>0)TB[k]--;for(let k=
  if(hold&&!(K.l||K.r||K.j))hold=false;if(hold)KP.j=JB=0;const dir=hold?0:(K.r?1:0)-(K.l?1:0);if(P.aire&&(E[act].dead||dir||KP.j||!hold&&K.j))P.aire=0;const jp=JB>0||KP.j;if(KP.j)JB=6;else if(JB&&!P.aire)JB--;KP.j=0;
  if(BQ.length&&!P.aire){let any=false,desde=N+1;BQ.forEach(b=>{// la mecha es del tiempo de quien la encendió: se frena con él (si murió, sigue)
   if((b.jefe||b.by==act||E[b.by].dead)&&--b.t<0&&!b.done){b.done=true;any=true;if(b.by==b.k){const e=E[b.k];e.blasts.push([b.x,b.y]);e.harm=true}else E[b.by].away.push({h:b.k,t:'blast',d:[b.x,b.y]});if(b.y<TOP/T)return;// la pared sigue arriba de lo que se ve: eso se rompe junto con la última caja visible, sin ruido, chispas ni destello
- desde=Math.min(desde,b.k); if(tone(70+Math.random()*30,.25,'sawtooth',40,.05,3))ruido(.35,1400,.09,3,1);temblar(b.k,8);estallido(b.k,b.x*T+5,b.y*T+5);for(let q=0;q<10;q++)parts.push({x:b.x*T+5,y:b.y*T+5,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:16,c:q%3?'#f2994a':'#f2c94c',s:b.k})}});BQ=BQ.filter(b=>!b.done);if(any){recompute();for(let q=desde;q<=N;q++)if(!OS[q])FL[q]=Math.max(FL[q]||0,12)}}
+ desde=Math.min(desde,b.k); explota(b.k);temblar(b.k,8);estallido(b.k,b.x*T+5,b.y*T+5);for(let q=0;q<10;q++)parts.push({x:b.x*T+5,y:b.y*T+5,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:16,c:q%3?'#f2994a':'#f2c94c',s:b.k})}});BQ=BQ.filter(b=>!b.done);if(any){recompute();for(let q=desde;q<=N;q++)if(!OS[q])FL[q]=Math.max(FL[q]||0,12)}}
  for(let k=1;k<=N;k++){if(E[k].dead)continue;const me=k==act,p=PL[k];if(!me||p.aire)continue;g=grids[p.at];
   step(p,me?dir:0,me?jp:0,me?K.j:0);interact(k);if(state!='play')break}
  if(state=='play'&&lv.jefe&&!starsAll()){BT++;jefeGolpea()}
  if(state=='play'&&lv.mina){if(dir||jp)E[PL[act].at].mv=true;minas()}
  P=PL[act];g=grids[P.at];
- if(state=='play'&&starsAll()){state='win';timer=0;KP.j=0;prog[lv.id]=1;guardarHistoria();marcar();if(!PROBAR)try{localStorage.setItem('generaciones',JSON.stringify(prog))}catch(e){}for(let q=1;q<=N;q++){PL[q].vx=0;PL[q].cl=0}[523,659,784,1046,1318].forEach((f,q)=>setTimeout(()=>tone(f,.3,'triangle',0,.05,4),q*110))}}
+ if(state=='play'&&starsAll()){state='win';timer=0;KP.j=0;prog[lv.id]=1;guardarHistoria();marcar();if(!PROBAR)try{localStorage.setItem('generaciones',JSON.stringify(prog))}catch(e){}for(let q=1;q<=N;q++){PL[q].vx=0;PL[q].cl=0}suena('ganar',4)}}
 // ===== MINAS =====
 // una bomba que, si no se la agarra a tiempo, se pone roja y explota. Cuenta solo mientras se juega en esa época, desde el primer movimiento
 const MT=480,MROJA=320;
 const esMina=(gg,x,y)=>{const [mx,my]=deDonde(gg,x,y);return lv.mina.some(m=>m[0]==mx&&m[1]==my)&&[mx,my]};
 function minas(){const h=PL[act].at,e=E[h];if(E[act].dead||PL[act].aire||!e.mv)return;const gg=grids[h];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const m=gg[y][x]=='b'&&esMina(gg,x,y);if(!m)continue;
-  const t=e.mt[m]=(e.mt[m]||0)+1;if(t==MROJA)tone(600,.3,'square',600,.05);if(t<MT)continue;
-  const cx0=x*T+5,cy0=y*T+5;e.boom.push(m);temblar(h,12);estallido(h,cx0,cy0);if(tone(80,.25,'sawtooth',40,.05,3))ruido(.35,1400,.09,3,1);for(let i=0;i<26;i++)parts.push({x:cx0,y:cy0,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:18,c:i%3?'#ff2e3e':'#ffd0d0',s:h});
+  const t=e.mt[m]=(e.mt[m]||0)+1;if(t==MROJA)suena('mecha');if(t<MT)continue;
+  const cx0=x*T+5,cy0=y*T+5;e.boom.push(m);temblar(h,12);estallido(h,cx0,cy0);explota(h);for(let i=0;i<26;i++)parts.push({x:cx0,y:cy0,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:18,c:i%3?'#ff2e3e':'#ffd0d0',s:h});
   for(let n=1;n<=N;n++){const p=PL[n];if(!E[n].dead&&p.at==h&&p.x<cx0+20&&p.x+p.w>cx0-20&&p.y<cy0+18&&p.y+p.h>cy0-18)die(n)}
   g=grids[h];let st=null;over(cx0-12,cy0-12,24,24,(c,tx,ty)=>{if((c=='z'||c=='W'||c=='Q'||c=='=')&&!st)st=[tx,ty];return 0});if(st)prender(st,h,h);recompute();rsb();g=grids[PL[act].at];return}}
 function minaDibuja(k){if(!lv.mina)return;const gg=grids[k];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const m=gg[y][x]=='b'&&esMina(gg,x,y);if(!m)continue;const t=E[k].mt[m]||0,X=x*AT,Y=y*AT;
@@ -416,17 +435,21 @@ function jefePose(k,t){const q={mata:[]};if(INTRO!=null)return q;// en la intro 
   if(g==192)q.golpe=true,q.gx=240;if(g>=180&&g<194)q.aplasta=(q.aplasta||[]).concat([[204,166+dy2,70,4]])}q.dy2=dy2;return q}
 // al destruirlo: explosiones por todo el cuerpo y el autómata se viene abajo, de la cabeza a los pies
 function derrumbe(){if(timer>210||timer%5)return;
- const k=1+Math.floor(Math.random()*N),x=110+Math.random()*170,y=92+Math.random()*68;estallido(k,x,y);temblar(k,5);if(timer%10==0)ruido(.3,700+Math.random()*800,.1,3,1);
+ const k=1+Math.floor(Math.random()*N),x=110+Math.random()*170,y=92+Math.random()*68;estallido(k,x,y);temblar(k,5);if(timer%10==0)suena('explosion',3,k);
  for(let i=0;i<10;i++)parts.push({x,y,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:22,c:i%3?'#f2994a':'#f2c94c',s:k})}
-function jefeGolpea(){jefeLleva();for(let k=1;k<=N;k++){// una parte sin vida no ataca (lo decide jefePose)
+// cada ataque se anuncia con su sonido cuando empieza a armarse, antes de pegar; se oye en la época donde se lo ve venir
+function jefeAvisa(t){const k=PL[act].at,g=turno(t);let n=0;if(k==1)n=sano(1)&&g==380&&'carga';else if(k==4)n=(sano(3)&&(t+100)%600==80||sano(4)&&(t+400)%600==80)&&'pierna';
+ else{if(sano(2)){if(t%150==50&&(k==2||TIROS[(t/150|0)%4][0]==3))n='canon';if(k==2&&(t+250)%420==0)n='suelta';if(k==2&&(t+40)%640==280)n='compuerta';if(g==(k==2?420:700))n='brazo'}if(k==3&&sano(3)&&(t+360)%640==350)n='suelta'}
+ if(n)suena(n,3,k)}
+function jefeGolpea(){jefeLleva();jefeAvisa(BT);for(let k=1;k<=N;k++){// una parte sin vida no ataca (lo decide jefePose)
   const q=jefePose(k,BT),veo=PL[act].at==k;
-  if(q.bomba&&q.bomba.e=='negra'){const p=PL[act],e=E[act],B=q.bomba;if(p.at==k&&!e.dead&&!e.bomb&&p.x<B.x+6&&p.x+p.w>B.x-6&&p.y+p.h>B.y-6){e.bomb=true;e.bO=null;BOT[q.ciclo]=1;tone(240,.15,'square',180,.05)}}
-  if(veo&&q.balas&&q.balas.some(b=>b.boom!=null&&b.boom<1&&b.boom>=0))ruido(.2,900,.05,3,1);if(veo){if(q.va){if(k==1&&q.fuego)tone(900,.7,'sawtooth',300,.03,2);else ruido(.5,700,.06,2)}}
-  if(q.golpe){const x=q.gx||200;temblar(k,6);if(veo)ruido(.25,260,.12,3,1);for(let i=0;i<10;i++)parts.push({x:x+(i-5)*6,y:168,vx:(Math.random()-.5)*2,vy:-Math.random()*1.5,l:18,c:'#cdbfa8',s:k})}
-  if(q.explota!=null){const x=q.explota;temblar(k,8);estallido(k,x,162);if(veo){if(tone(80,.25,'sawtooth',40,.05,3))ruido(.35,1400,.09,3,1)}for(let i=0;i<26;i++)parts.push({x,y:162,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:18,c:i%3?'#ff2e3e':'#ffd0d0',s:k});
+  if(q.bomba&&q.bomba.e=='negra'){const p=PL[act],e=E[act],B=q.bomba;if(p.at==k&&!e.dead&&!e.bomb&&p.x<B.x+6&&p.x+p.w>B.x-6&&p.y+p.h>B.y-6){e.bomb=true;e.bO=null;BOT[q.ciclo]=1;suena('bomba')}}
+  if(veo&&q.balas&&q.balas.some(b=>b.boom!=null&&b.boom<1&&b.boom>=0))suena('bala',3,k);if(veo&&q.va)suena('rayo',2,k)
+  if(q.golpe){const x=q.gx||200;temblar(k,6);if(veo)suena('golpe',3,k);for(let i=0;i<10;i++)parts.push({x:x+(i-5)*6,y:168,vx:(Math.random()-.5)*2,vy:-Math.random()*1.5,l:18,c:'#cdbfa8',s:k})}
+  if(q.explota!=null){const x=q.explota;temblar(k,8);estallido(k,x,162);if(veo)explota(k);for(let i=0;i<26;i++)parts.push({x,y:162,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:18,c:i%3?'#ff2e3e':'#ffd0d0',s:k});
    // si cae junto a madera, la prende como cualquier bomba
    g=grids[k];let st=null;over(x-10,152,20,28,(c,tx,ty)=>{if((c=='z'||c=='W'||c=='Q')&&!st)st=[tx,ty];return 0});if(st)prender(st,k,k,1)}
-  if(q.estalla!=null){const x=q.estalla;temblar(k,8);oscurecer(k);if(veo){if(tone(80,.25,'sawtooth',40,.05,3))ruido(.35,1400,.09,3,1)}for(let i=0;i<22;i++)parts.push({x,y:162,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:18,c:i%3?'#ff2e3e':'#ffd0d0',s:k})}
+  if(q.estalla!=null){const x=q.estalla;temblar(k,8);oscurecer(k);if(veo)explota(k);for(let i=0;i<22;i++)parts.push({x,y:162,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:18,c:i%3?'#ff2e3e':'#ffd0d0',s:k})}
   for(let m=1;m<=N;m++){const p=PL[m];if(E[m].dead||p.at!=k)continue;const toca=([x,y,w,h])=>p.x<x+w&&p.x+p.w>x&&p.y<y+h&&p.y+p.h>y;if(q.mata.some(toca)){die(m);temblar(k,10)}else{const a=q.aplasta&&q.aplasta.find(toca);if(a)jefeAplasta(m,a[1]+a[3])}}}}
 // el puño y el empeine de cada pie sostienen a quien cae sobre ellos, lo llevan cuando se mueven y solo matan si lo aplastan
 // lo que se pisa lleva tablas: lo dibujado y lo que sostiene son lo mismo
@@ -757,7 +780,7 @@ function D(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(x,y,w,h)}
 // una puerta que se abre se ve subir en su época y, un momento después, en cada época que la hereda: la de antes no se mueve
 let GA=[];const ECO=40;// cuadros entre una época y la siguiente
 function abrePuerta(h,x){for(let q=h;q<=N;q++){const ys=[];for(let y=TY;y<H;y++)if(grids[q][y][x]=='Z')ys.push(y);if(!ys.length)continue;
- GA.push({k:q,h,x,y0:ys[0],n:ys.length,li,t:fr+(q-h)*ECO});if(q>h)setTimeout(()=>tone(520-(q-h)*60,.35,'sine',260,.05),(q-h)*ECO*16)}}
+ GA.push({k:q,h,x,y0:ys[0],n:ys.length,li,t:fr+(q-h)*ECO});if(q>h)setTimeout(()=>suena('reja',1,q,1),(q-h)*ECO*16)}}
 let GC=[];const CAEREJA=9;// una puerta que vuelve cae desde arriba
 const rejas=()=>grids.map(g=>{const q={};if(g)for(let x=0;x<W;x++){const ys=[];for(let y=TY;y<H;y++)if(g[y][x]=='Z')ys.push(y);if(ys.length)q[x]=ys}return q});
 const cayendoReja=(k,x)=>GC.find(c=>c.k==k&&c.x==x&&c.li==li&&fr-c.t<CAEREJA&&fr>=c.t);
@@ -892,7 +915,7 @@ function figura(m,k){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x
  if(INTRO!=null&&INTRO<LLEGA-8)p.paso=4+((Math.floor(p0.x/6.5)%8)+8)%8;// intro: entran corriendo, el paso sigue lo que avanzan
  drawHero(p,1,m!=act?'quieto':'');if(p.fe){suelta(p,e,m,timer-p0.fs);return}
  cargaDraw(p,e,L.llaves)}
-let HSEEN={};function statueFx(k){const gk=grids[k];if(!gk)return;const key=li+':'+k;const now=[];for(let y=7;y<H-1;y++)for(let x=0;x<W;x++)if(gk[y][x]=='H'&&gk[y+1][x]=='H')now.push(x+','+y);const old=HSEEN[key];HSEEN[key]=now;if(!old)return;for(const p of now)if(!old.includes(p)){const [tx,ty]=p.split(',').map(Number);const cols=['#f6a6c1','#9fd3f0','#f2c94c','#b9a6f0','#a5e06a','#ffffff','#f08a8a'];for(let i=0;i<34;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,v=1+Math.random()*1.8;parts.push({x:tx*T+5,y:ty*T+2,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.6,l:50+Math.random()*40|0,c:cols[i%cols.length],s:k})}FL[k]=Math.max(FL[k]||0,10);[523,659,784].forEach((f,q)=>setTimeout(()=>tone(f,.2,'square',0,.025),q*80))}}
+let HSEEN={};function statueFx(k){const gk=grids[k];if(!gk)return;const key=li+':'+k;const now=[];for(let y=7;y<H-1;y++)for(let x=0;x<W;x++)if(gk[y][x]=='H'&&gk[y+1][x]=='H')now.push(x+','+y);const old=HSEEN[key];HSEEN[key]=now;if(!old)return;for(const p of now)if(!old.includes(p)){const [tx,ty]=p.split(',').map(Number);const cols=['#f6a6c1','#9fd3f0','#f2c94c','#b9a6f0','#a5e06a','#ffffff','#f08a8a'];for(let i=0;i<34;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,v=1+Math.random()*1.8;parts.push({x:tx*T+5,y:ty*T+2,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.6,l:50+Math.random()*40|0,c:cols[i%cols.length],s:k})}FL[k]=Math.max(FL[k]||0,10)}}
 const CAPA=[];function capaFija(k){let key=li+'|';const gk=grids[k];for(let y=TY-1;y<H;y++)for(let x=0;x<W;x++){const c=gk[y][x];key+='kbcsp1234'.includes(c)?'.':c}const c=CAPA[k];if(c&&c.key==key)return c.im;return(CAPA[k]={key,im:terreno(gk,li*13+5)}).im}
 const ART=document.createElement('canvas'),ax=ART.getContext('2d');let DW=0,DH=0;const MED=document.createElement('canvas');
 // el lienzo tiene la resolución de la pantalla, así el navegador no lo vuelve a escalar. Al agrandar, primero al doble sin
@@ -1114,7 +1137,7 @@ const reloj=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s
 document.getElementById('ay').addEventListener('click',()=>document.getElementById('ayuda').classList.toggle('hid'));
 function opciones(ver){document.getElementById('ayuda').classList.add('hid');op.classList.toggle('hid',!ver);grid.classList.toggle('hid',ver);bo.textContent=ver?'Niveles':'Opciones';bx.textContent='Borrar progreso';if(!ver)return;document.getElementById('vm').value=VM;document.getElementById('vs').value=VS;document.getElementById('rk').innerHTML=leer('generaciones-ranking',[]).map(r=>'<li>'+reloj(r.t)+' &nbsp; '+r.f+'</li>').join('')}
 bo.addEventListener('click',()=>opciones(op.classList.contains('hid')===true));
-for(const [id,k] of [['vm','generaciones-vol-musica'],['vs','generaciones-vol-sonidos']])document.getElementById(id).addEventListener('input',e=>{const v=+e.target.value;if(id=='vm')VM=v;else VS=v;try{localStorage.setItem(k,v)}catch(_){}au();if(id=='vs')tone(660,.12,'square',880,.05)});
+for(const [id,k] of [['vm','generaciones-vol-musica'],['vs','generaciones-vol-sonidos']])document.getElementById(id).addEventListener('input',e=>{const v=+e.target.value;if(id=='vm')VM=v;else VS=v;try{localStorage.setItem(k,v)}catch(_){}au();if(id=='vs')suena('llave')});
 // el speedrun es de una sola tirada con el reloj corriendo siempre: si se sale de la aplicación, se corta
 document.getElementById('sr').addEventListener('click',()=>{SR={t:0};started=true;opciones(false);ov.classList.add('hid');document.body.classList.remove('menu');load(0)});
 bx.addEventListener('click',()=>{if(bx.textContent!='¿Seguro?'){bx.textContent='¿Seguro?';return}prog={};SR=null;try{for(const k of ['generaciones','herencia2','generaciones-tiempo','generaciones-speedrun',...LV.filter(l=>l.h).map(l=>'generaciones-historia-'+l.h)])localStorage.removeItem(k)}catch(e){}started=false;state='pause';TT=0;opciones(false);showMenu()});
@@ -1137,7 +1160,7 @@ try{const n=+sessionStorage.getItem('generaciones-seguir');sessionStorage.remove
 buscarVersion();document.addEventListener('visibilitychange',()=>{if(!document.hidden)buscarVersion()});
 let last=performance.now(),acc=0;
 function loop(t){const dt=Math.min(100,t-last);if(SR&&!document.hidden){const s0=Math.floor(SR.t/1000);SR.t+=t-last;if(Math.floor(SR.t/1000)!=s0)titulo()}
- if((state=='play'||state=='win')&&!document.hidden&&!LV.every((l,i)=>ganado(i))){const s0=Math.floor(TT/1000);TT+=dt;if(!PROBAR&&Math.floor(TT/1000)!=s0)guardar('generaciones-tiempo',Math.round(TT))}acc+=dt;last=t;while(acc>=1000/60-2){update();acc-=1000/60}draw();if(state=='end')escenaFinal();requestAnimationFrame(loop)}
+ if((state=='play'||state=='win')&&!document.hidden&&!LV.every((l,i)=>ganado(i))){const s0=Math.floor(TT/1000);TT+=dt;if(!PROBAR&&Math.floor(TT/1000)!=s0)guardar('generaciones-tiempo',Math.round(TT))}acc+=dt;last=t;while(acc>=1000/60-2){update();sonidoPaso();acc-=1000/60}draw();if(state=='end')escenaFinal();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 window.__P={LV,load,entrar,showEnd,escenaFinal,get INTRO(){return INTRO},resetEra,setAct,recompute,hasKey,update,K,KP,get E(){return E},get PL(){return PL},get act(){return act},get state(){return state},get P(){return P},get g(){return g}};
 }
