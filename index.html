@@ -199,7 +199,7 @@ function guardarHistoria(){if(!lv||!E||E.length<2||!LV.some(l=>l.h==lv.id))retur
  if(PROBAR)HPRUEBA[lv.id]=H;else try{localStorage.setItem('generaciones-historia-'+lv.id,JSON.stringify(H))}catch(e){}}
 function leerHistoria(id){if(PROBAR)return HPRUEBA[id]||null;try{return JSON.parse(localStorage.getItem('generaciones-historia-'+id))}catch(e){return null}}
 function historia(){const H={t:[],s:[],b:[],g:[],u:false};for(let j=1;j<=N;j++){const f=fx(j);H.t.push(...f.tombs);H.s.push(...f.seeds);H.b.push(...f.blasts);H.g.push(...f.gates);if(f.built)H.u=true}return H}
-function heredar(g,arb){const H=HIST;if(!H)return;for(const [x,y] of H.s){arb.push([x,y,4]);if(g[y][x]=='s')g[y][x]='.'/* la semilla que ya es árbol no sigue en el piso */}
+function heredar(g,arb){const H=HIST;if(!H)return;for(const [x,y,ap] of H.s){arb.push([x,y,4,ap]);if(g[y][x]=='s')g[y][x]='.'/* la semilla que ya es árbol no sigue en el piso */}
  for(const x of H.g)for(let y=0;y<18;y++)if(g[y][x]=='Z')g[y][x]='.';for(const [x,y] of H.b)g[y][x]=g[y][x]=='z'?'w':'.';
  if(H.u)for(const r of g)for(let x=0;x<32;x++)if(r[x]=='u')r[x]='=';const tc=LV[li].tc;for(let [x,y] of H.t){if(tc&&x>=tc[0]&&x<=tc[3])x=Math.max(tc[1],Math.min(tc[2],x));if(g[y][x]!='L')g[y][x]='X'}
  if(H.b.length)for(let y=1;y<17;y++)for(let x=0;x<32;x++)if(g[y][x]=='h'){g[y][x]=g[y-1][x]='H'}}
@@ -223,7 +223,7 @@ function gridFor(k){const g=LV[li].r.map(r=>r.split(''));
  const arb=[];heredar(g,arb);if(lv.jefe)jefeCuerpo(k,g);// lo propio de cada época del autómata; después pasa por lo que se abrió o se llevaron
  const PART=[0,0];for(const p of caidas(k))if(p.y>0&&g[p.y][p.x]=='.')g[p.y][p.x]=p.c;
  for(let j=1;j<=k;j++){const e=fx(j),own=j==k;PART[0]+=e.part[0];PART[1]+=e.part[1];E[j].boom.forEach(([x,y])=>{if(g[y][x]=='b')g[y][x]='.';pinchos(g,x,y)});
-  e.seeds.forEach(([x,y])=>{if(g[y][x]=='T')return;g[y][x]='.';const ya=arb.some(a=>a[0]==x&&a[1]==y);if(own){if(!ya)g[y][x]='p';return}if(!ya)arb.push([x,y,Math.min(4,k-j+1)])});
+  e.seeds.forEach(([x,y,ap])=>{if(g[y][x]=='T')return;g[y][x]='.';const ya=arb.some(a=>a[0]==x&&a[1]==y);if(own){if(!ya)g[y][x]='p';return}if(!ya)arb.push([x,y,Math.min(4,k-j+1),ap])});
   e.gone.forEach(([x,y,c])=>{if(g[y][x]==c)g[y][x]='.'});
   e.gates.forEach(x=>{for(let y=0;y<H;y++)if(g[y][x]=='Z')g[y][x]='.'});
   if(e.pile)for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]=='c')g[y][x]='.';
@@ -235,18 +235,22 @@ function gridFor(k){const g=LV[li].r.map(r=>r.split(''));
   e.tombs.forEach(([x,y])=>{if(g[y][x]!='L')g[y][x]='X'})}
  GAPS.forEach(([a,b,y],i)=>{for(let x=a;x<a+PART[i]&&x<=b;x++){let quemada=false;for(let j=1;j<=k;j++)if(fx(j).blasts.some(q=>q[0]==x&&q[1]==y))quemada=true;if(!quemada)g[y][x]='='}})
  // el árbol crece al final: siempre apoyado en lo primero firme que ESA época tiene debajo de la semilla, nunca flota
- caerTablas(g);const quietos=base(g);for(const [x,y,ht] of arb){if(g[y][x]=='T')continue;let gy=y;while(gy<H-1&&!firme(g[gy+1][x])&&!quietos.has(x+','+(gy+1)))gy++;for(let q=0;q<ht;q++)if(gy-q>0&&'.wp'.includes(g[gy-q][x])&&!quietos.has(x+','+(gy-q)))g[gy-q][x]='T'}
+ caerTablas(g);const quietos=base(g);g.arb=[];for(const [x,y,ht,ap] of arb){if(g[y][x]=='T')continue;let gy=y;while(gy<H-1&&!firme(g[gy+1][x])&&!quietos.has(x+','+(gy+1)))gy++;for(let q=0;q<ht;q++)if(gy-q>0&&'.wp'.includes(g[gy-q][x])&&!quietos.has(x+','+(gy-q)))g[gy-q][x]='T';
+  g.arb.push({x,y,gy,caido:!!ap&&gy>y})}// caído: se plantó con piso debajo y ese piso ya no está. Mide y pisa igual que en pie; solo cambia el dibujo
  // lo apilado sobre una tumba sigue ahí aunque el hueco que ocupa lo haya abierto una explosión
  for(const p of caidas(k))if(p.y>0&&(g[p.y][p.x]=='.'||g[p.y][p.x]=='w')){let ya=false;for(let j=1;j<=k;j++)if(fx(j).gone.some(q=>q[0]==p.x&&q[1]==p.y&&q[2]==p.c))ya=true;if(!ya)g[p.y][p.x]=p.c}
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]=='h')g[y][x]='.';if(k==N)for(let x=0;x<W;x++)if(g[17][x]=='L')g[17][x]='#';if(k>1)for(let x=0;x<W;x++)if(g[8][x]=='L')g[6][x]=g[7][x]='L';caer(g);return g}
 // cada época del autómata tiene un parche de madera sobre una parte rota: volarlo le saca esa vida
 const parcheRoto=k=>fx(k).blasts.some(([x,y])=>lv.jefe[k].Q.some(([x0,y0,x1,y1])=>x>=x0&&x<=x1&&y>=y0&&y<=y1));
 function vidas(){for(let k=1;k<=N;k++){const roto=parcheRoto(k);if(roto&&!E[k].star){const [x0,y0]=lv.jefe[k].Q[0],X=x0*T+10,Y=y0*T+10;temblar(k,14);estallido(k,X,Y);bajar(.9);suena('parche',4,k);burst(X,Y,'#ff7a3a',30);burst(X,Y,'#e7ac4c',20)}E[k].star=roto}}
-function recompute(){if(lv.jefe)vidas();const antes=grids.slice();for(let k=1;k<=N;k++)grids[k]=gridFor(k);ecosDe(antes);for(let k=1;k<=N;k++){const p=PL[k];if(!p||E[k].dead)continue;g=grids[p.at];let n=0;while(hit(p.x,p.y,p)&&n<(p.gr||p.cl?40:3)){p.y-=1;n++}/* algo reapareció encima: a quien estaba en el aire solo lo sube si ya estaba casi arriba; si no, lo corre abajo o al costado */if(hit(p.x,p.y,p)){p.y+=n;for(let d=1;d<=40;d++){if(d<=10&&!hit(p.x,p.y+d,p)){p.y+=d;break}const q=[-d,d].find(v=>!hit(p.x+v,p.y,p));if(q){p.x+=q;break}}}}g=grids[PL[act].at]}
+// el árbol que se queda sin piso ya está abajo para el mundo; la bajada es solo dibujo, así nada depende de lo que dure
+let CA=[];const cuadrosCaida=c=>Math.min(24,10+3*(c.y1-c.y0)),arbolCae=(k,x,y)=>CA.find(c=>c.k==k&&c.x==x&&c.y==y&&c.li==li&&fr>=c.t&&fr-c.t<cuadrosCaida(c));
+function rehace(){for(let k=1;k<=N;k++){const v=grids[k];grids[k]=gridFor(k);if(v&&v.li==li)for(const q of grids[k].arb){const a=v.arb.find(b=>b.x==q.x&&b.y==q.y);if(a&&q.gy>a.gy)CA.push({k,li,x:q.x,y:q.y,y0:a.gy,y1:q.gy,t:fr})}grids[k].li=li}}
+function recompute(){if(lv.jefe)vidas();const antes=grids.slice();rehace();ecosDe(antes);for(let k=1;k<=N;k++){const p=PL[k];if(!p||E[k].dead)continue;g=grids[p.at];let n=0;while(hit(p.x,p.y,p)&&n<(p.gr||p.cl?40:3)){p.y-=1;n++}/* algo reapareció encima: a quien estaba en el aire solo lo sube si ya estaba casi arriba; si no, lo corre abajo o al costado */if(hit(p.x,p.y,p)){p.y+=n;for(let d=1;d<=40;d++){if(d<=10&&!hit(p.x,p.y+d,p)){p.y+=d;break}const q=[-d,d].find(v=>!hit(p.x+v,p.y,p));if(q){p.x+=q;break}}}}g=grids[PL[act].at]}
 function newP(k){const s=startPos(k);return{x:s[0]*T+2,y:s[1]*T+2,vx:0,vy:0,gr:0,co:0,w:6,h:8,fc:1,at:k}}
 function frozenC(m){return m!=act&&!E[m].dead&&!E[act].dead&&PL[m].at==PL[act].at}
 // una puerta que vuelve a cerrarse cae: al que está en su columna lo aplasta, como el puño del autómata. Apenas asomado, lo corre
-function cierra(antes){for(let k=1;k<=N;k++)grids[k]=gridFor(k);rejas().forEach((q,k)=>{for(const x in q)if(!antes[k][x])GC.push({k,x:+x,y0:q[x][0],n:q[x].length,t:fr,li})});
+function cierra(antes){rehace();rejas().forEach((q,k)=>{for(const x in q)if(!antes[k][x])GC.push({k,x:+x,y0:q[x][0],n:q[x].length,t:fr,li})});
  for(let m=1;m<=N;m++){const p=PL[m];if(E[m].dead)continue;g=grids[p.at];if(over(p.x+2,p.y,p.w-4,p.h,(c,x)=>c=='Z'&&!antes[p.at][x])){E[m]=JSON.parse(JSON.stringify(E[m]));die(m)}}}
 function resetEra(k){const antes=rejas();GA=GA.filter(a=>a.h<k);BQ=BQ.filter(b=>b.by!=k);E[k]=newE();PL[k]=newP(k);cierra(antes);recompute();if(k==act)camX=Math.max(0,Math.min(320-LW,PL[k].x+3-LW/2))}
 // a quien le sacaron el piso mientras estaba quieto no le queda margen para saltar
@@ -335,7 +339,7 @@ function prender(st,h,k,jefe){const seen={},q=[st],order=[];seen[st]=1;while(q.l
 function interact(k){const p=PL[k],e=E[k],h=p.at;let ch=false,ajeno=0;g=grids[h];
  over(p.x,p.y,p.w,p.h,(c,cx0,cy0)=>{const [tx,ty]=deDonde(g,cx0,cy0);
   if('kbc'.includes(c)&&lockd(h,[tx,ty],c))ajeno=1;
-  if(c=='s'){wfx(k,h,'seed',[tx,ty]);ch=true;suena('plantar');burst(cx0*T+5,cy0*T+5,'#5fb043',12)}
+  if(c=='s'){wfx(k,h,'seed',solidC(tile(tx,ty+1))?[tx,ty,1]:[tx,ty]);ch=true;suena('plantar');burst(cx0*T+5,cy0*T+5,'#5fb043',12)}
   if(c=='k'&&!lockd(h,[tx,ty],c)){const o=origen(h,[tx,ty],'k');if(e.key||e.vkey){e.nk++;e.nkO.push(o);e.away.push({h,t:'gone',d:[tx,ty],o,c})}else{e.kO=o;if(h==k)e.key=[tx,ty];else{e.vkey=true;e.away.push({h,t:'gone',d:[tx,ty],o,c})}}ch=true;suena('llave')}
   if(c=='b'&&!e.bomb&&!lockd(h,[tx,ty],c)){e.bomb=true;e.bO=origen(h,[tx,ty],'b');if(h==k&&LV[li].r[ty][tx]=='b'&&!e.bombT)e.bombT=[tx,ty];else e.away.push({h,t:'gone',d:[tx,ty],o:e.bO,c});ch=true;suena('bomba')}
   if(c=='c'&&!lockd(h,[tx,ty],c)){e.planks+=tablas(h,[tx,ty]);const os=pilas(h,[tx,ty]);e.cO=e.cO.concat(os);for(const o of os)e.away.push({h,t:'gone',d:[tx,ty],o,c});ch=true;suena('tablas')}
@@ -722,6 +726,12 @@ function suelo(gr,sd){const [c,q]=lienzo(W*C3,(H-TY)*C3),S=(x,y)=>x<0||x>=W||y>=
  for(let ty=TY;ty<H;ty++)for(let tx=1;tx<W-1;tx++){if(gr[ty][tx]!='#'||S(tx,ty-1)||gr[ty-1][tx]=='^')continue;const X=tx*C3,Y=(ty-TY)*C3-18;
   if(!S(tx-1,ty))pega(q,'mataI',X-9,Y);if(!S(tx+1,ty))pega(q,'mataD',X+C3+9-SPR.cosas.mataD[2],Y)}
  return c}
+// árbol caído: si en la hoja hay 'caido1' a 'caido4' (uno por altura, entero, apoyado en su borde de abajo y centrado) se usa ese; si no, el de pie
+const arbolDe=(gr,x,y)=>gr.arb&&gr.arb.find(a=>{if(a.x!=x||y>a.gy)return 0;for(let q=y;q<=a.gy;q++)if(gr[q][x]!='T')return 0;return 1}),enAire=(gr,x,y)=>{const a=arbolDe(gr,x,y);return a&&arbolCae(grids.indexOf(gr),a.x,a.y)},dibujoCaido=(gr,x,y)=>{const a=arbolDe(gr,x,y);return a&&a.caido&&SPR.cosas.caido1};
+function copa(q,n,X,Y,caido){const m=(caido?'caido':'copa')+n,s=SPR.cosas[m];pega(q,m,X+30-(s[2]>>1),caido?Y+n*C3-s[3]:Y-9)}
+function arbolesCayendo(k){CA=CA.filter(c=>c.li==li&&fr-c.t<cuadrosCaida(c));const gr=grids[k];for(const c of CA){if(c.k!=k)continue;const a=gr.arb.find(b=>b.x==c.x&&b.y==c.y);if(!a){c.t=-99;continue}
+ let n=0;while(n<4&&gr[a.gy-n][a.x]=='T')n++;if(!n)continue;const u=(fr-c.t)/cuadrosCaida(c),d=(1-u*u)*(c.y1-c.y0)*C3,X=a.x*C3,Y=(a.gy-n+1-TY)*C3-d;if(fr-c.t==cuadrosCaida(c)-1&&!c.toco){c.toco=1;temblar(k,3);suena('caer',1,k)}
+ cx.save();cx.scale(1/3,1/3);const cd=a.caido&&SPR.cosas.caido1;if(!cd)for(let i=0;i<n;i++){pega(cx,'tronco',X+12,Y+i*C3+6);if(i==n-1)pega(cx,'raiz',X-3,Y+i*C3+C3-15)}copa(cx,n,X,Y,cd);cx.restore()}}
 function terreno(gr,sd){
  let key=sd+':';for(let y=TY-1;y<H;y++)for(let x=0;x<W;x++)key+=esSuelo(gr[y][x])?'1':gr[y][x]=='^'?'2':'0';
  const b0=BASE[key]||(BASE.k!==sd&&(Object.keys(BASE).forEach(k=>delete BASE[k]),BASE.k=sd),BASE[key]=suelo(gr,sd));
@@ -735,11 +745,11 @@ function terreno(gr,sd){
   {let a=g0;while(a<=g1&&puesto(a))a++;if(a<=g1)soga(a*AT+(a==g0?0:-2),x1,Y-3,4)}}// soga baja: solo donde faltan tablones
  q.drawImage(p.cv(),0,0,c.width,c.height);
  cada((ch,tx,ty,X,Y)=>{if(ch=='W')pega(q,'cajon',X,Y);else if(ch=='='||ch=='z')pega(q,'tabla',X,Y-3);else if(ch=='H'&&gr[ty+1][tx]!='H')pega(q,'pedestal',X-3,Y+C3-39);
-  else if(ch=='T'){pega(q,'tronco',X+12,Y+6);if(gr[ty+1][tx]!='T')pega(q,'raiz',X-3,Y+C3-15)}});/* tronco y raíz hundidos en el pasto; la copa queda donde se pisa */
+  else if(ch=='T'&&!dibujoCaido(gr,tx,ty)&&!enAire(gr,tx,ty)){pega(q,'tronco',X+12,Y+6);if(gr[ty+1][tx]!='T')pega(q,'raiz',X-3,Y+C3-15)}});/* tronco y raíz hundidos en el pasto; la copa queda donde se pisa */
  for(const [x,Y] of PO)pega(q,'poste',(x-1)*3,(Y-18)*3);
  // copas: según la altura del árbol, sin tapar la piedra
  const [cc,qc]=lienzo(c.width,c.height);let hay=0;
- cada((ch,tx,ty,X,Y)=>{if(ch!='T'||gr[ty-1][tx]=='T')return;let n=1;while(ty+n<H&&gr[ty+n][tx]=='T')n++;n=Math.min(4,n);const s=SPR.cosas['copa'+n];pega(qc,'copa'+n,X+30-(s[2]>>1),Y-9);hay=1});
+ cada((ch,tx,ty,X,Y)=>{if(ch!='T'||gr[ty-1][tx]=='T')return;let n=1;while(ty+n<H&&gr[ty+n][tx]=='T')n++;n=Math.min(4,n);if(enAire(gr,tx,ty))return;copa(qc,n,X,Y,dibujoCaido(gr,tx,ty));hay=1});
  if(hay){cada((ch,tx,ty,X,Y)=>{if(ch!='T'&&ch!='p'&&solidC(ch))qc.clearRect(X,Y,C3,C3)});q.drawImage(cc,0,0)}
  return c}
 const veta=(p,x,y,w,h,v,sd)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++){const u=v?i:j,t=v?j:i,n=h2(u,t>>(3+(u&1)),sd);const L=v?w:h;p.s(x+i,y+j,u==0?MAD.h:u==L-1?MAD.d:n>.82?MAD.m:n<.16?MAD.h:u<L*.4?MAD.l:MAD.b)}};
@@ -916,7 +926,7 @@ function figura(m,k){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x
  drawHero(p,1,m!=act?'quieto':'');if(p.fe){suelta(p,e,m,timer-p0.fs);return}
  cargaDraw(p,e,L.llaves)}
 let HSEEN={};function statueFx(k){const gk=grids[k];if(!gk)return;const key=li+':'+k;const now=[];for(let y=7;y<H-1;y++)for(let x=0;x<W;x++)if(gk[y][x]=='H'&&gk[y+1][x]=='H')now.push(x+','+y);const old=HSEEN[key];HSEEN[key]=now;if(!old)return;for(const p of now)if(!old.includes(p)){const [tx,ty]=p.split(',').map(Number);const cols=['#f6a6c1','#9fd3f0','#f2c94c','#b9a6f0','#a5e06a','#ffffff','#f08a8a'];for(let i=0;i<34;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,v=1+Math.random()*1.8;parts.push({x:tx*T+5,y:ty*T+2,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.6,l:50+Math.random()*40|0,c:cols[i%cols.length],s:k})}FL[k]=Math.max(FL[k]||0,10)}}
-const CAPA=[];function capaFija(k){let key=li+'|';const gk=grids[k];for(let y=TY-1;y<H;y++)for(let x=0;x<W;x++){const c=gk[y][x];key+='kbcsp1234'.includes(c)?'.':c}const c=CAPA[k];if(c&&c.key==key)return c.im;return(CAPA[k]={key,im:terreno(gk,li*13+5)}).im}
+const CAPA=[];function capaFija(k){let key=li+'|';const gk=grids[k];for(let y=TY-1;y<H;y++)for(let x=0;x<W;x++){const c=gk[y][x];key+='kbcsp1234'.includes(c)?'.':c}for(const a of gk.arb)key+=(a.caido?'c':'')+(arbolCae(k,a.x,a.y)?'a':'');const c=CAPA[k];if(c&&c.key==key)return c.im;return(CAPA[k]={key,im:terreno(gk,li*13+5)}).im}
 const ART=document.createElement('canvas'),ax=ART.getContext('2d');let DW=0,DH=0;const MED=document.createElement('canvas');
 // el lienzo tiene la resolución de la pantalla, así el navegador no lo vuelve a escalar. Al agrandar, primero al doble sin
 // suavizar y de ahí se achica suavizado: quedan bordes nítidos y ningún píxel se duplica o se pierde al moverse
@@ -946,7 +956,7 @@ function tramoEsc(x,k,t){const u=x*T-Math.round(camX*A)/A,a=VIS[k],b=VIS[k+1],X=
 function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-1,cur=desde>=0?k:act,w=LW*A,h=BH*A,cam=Math.round(camX*A);cx.save();cx.beginPath();cx.rect(0,oy,w,h);cx.clip();cx.translate(0,oy);
  const keep=g;g=grids[k];SG=k;if(TB[k]){const a=Math.min(5,TB[k]*.28)*A,s=fr&2?1:-1;cx.translate(Math.round((Math.random()-.5)*a),Math.round(s*a*(.6+Math.random()*.4)))}bg(k,k!=cur);statueFx(k);const mundo=()=>cx.translate(-cam,-TOP*A);
  for(let x=1;x<W-1;x++)if(g[H-1][x]!='#'){const X=x*AT-cam;if(X>-AT&&X<w)for(let i=0;i<8;i++){cx.fillStyle='rgba(70,100,190,'+(.07+i*.06)+')';cx.fillRect(X,(H-1)*AT-TOP*A-14+i*4+(x%2),AT,4)}}
- if(k==cur)cx.drawImage(colgantes(),VIS[k].x*A,VIS[k].y*A);if(lv.jefe){cx.save();mundo();jefeDibuja(k);cx.restore()}{const im=capaFija(k),Y=(TY*T-TOP)*A,iw=im.width/3,ih=im.height/3;if(cam<0){cx.drawImage(pisoIntro(k),-cam-(W-1)*AT,Y,iw,ih);cx.save();cx.beginPath();cx.rect(AT-cam,Y-99,iw,ih+198);cx.clip();cx.drawImage(im,-cam,Y,iw,ih);cx.restore()}else cx.drawImage(im,-cam,Y,iw,ih)}mundo();sogas();puertasDibuja(k);if(lv.eco)ecoDibuja(k);if(lv.h)pedestales(k);if(lv.jefe)jefeDelante(k)
+ if(k==cur)cx.drawImage(colgantes(),VIS[k].x*A,VIS[k].y*A);if(lv.jefe){cx.save();mundo();jefeDibuja(k);cx.restore()}{if(CA.length&&cam>=0){cx.save();cx.translate(-cam,(TY*T-TOP)*A);arbolesCayendo(k);cx.restore()}const im=capaFija(k),Y=(TY*T-TOP)*A,iw=im.width/3,ih=im.height/3;if(cam<0){cx.drawImage(pisoIntro(k),-cam-(W-1)*AT,Y,iw,ih);cx.save();cx.beginPath();cx.rect(AT-cam,Y-99,iw,ih+198);cx.clip();cx.drawImage(im,-cam,Y,iw,ih);cx.restore()}else cx.drawImage(im,-cam,Y,iw,ih)}mundo();sogas();puertasDibuja(k);if(lv.eco)ecoDibuja(k);if(lv.h)pedestales(k);if(lv.jefe)jefeDelante(k)
  for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcspZHX1234'.includes(c)||(lv.jefe&&c>='1'&&c<='4')||('kbc'.includes(c)&&cayendo(k,...deDonde(g,x,y))))continue;if('kbcs'.includes(c)&&LV[li].r[y][x]==c&&!solidC(LV[li].r[y+1][x]))soga(g,x,y);cx.save();cx.translate(0,'kbcspXH'.includes(c)?bajada(k,c,x,y):0);if('kbc'.includes(c)&&lockd(k,deDonde(g,x,y),c)){cx.globalAlpha=.4;drawTile(c,x,y);cx.globalAlpha=1;if(c=='k')contorno('llave',x*AT+5,y*AT+(apoyado(c,x,y)?4:-2));if(c=='b')contorno('bomba',x*AT,y*AT-3);if(c=='c')contorno('tablas',x*AT-6,y*AT-1)}else drawTile(c,x,y);cx.restore()}
  caenPerdidos(k);
  caidos(k);for(const act1 of [0,1])for(let m=1;m<=N;m++){const e=E[m];if((m==act)!=act1||e.dead||PL[m].at!=k)continue;if(m==act&&k!=act)continue;drawChar(m,k)}
