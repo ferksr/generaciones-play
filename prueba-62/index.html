@@ -181,7 +181,7 @@ function guardarHistoria(){if(!lv||!E||E.length<2||!LV.some(l=>l.h==lv.id))retur
  if(PROBAR)HPRUEBA[lv.id]=H;else try{ALM.setItem('generaciones-historia-'+lv.id,JSON.stringify(H))}catch(e){}}
 function leerHistoria(id){if(PROBAR)return HPRUEBA[id]||null;try{return JSON.parse(ALM.getItem('generaciones-historia-'+id))}catch(e){return null}}
 function historia(){const H={t:[],s:[],b:[],g:[],u:false};for(let j=1;j<=N;j++){const f=fx(j);H.t.push(...f.tombs);H.s.push(...f.seeds);H.b.push(...f.blasts);H.g.push(...f.gates);if(f.built)H.u=true}return H}
-function heredar(g,arb){const H=HIST;if(!H)return;for(const [x,y] of H.s)arb.push([x,y,4]);
+function heredar(g,arb){const H=HIST;if(!H)return;for(const [x,y] of H.s){arb.push([x,y,4]);if(g[y][x]=='s')g[y][x]='.'/* la semilla que ya es árbol no sigue en el piso */}
  for(const x of H.g)for(let y=0;y<18;y++)if(g[y][x]=='Z')g[y][x]='.';for(const [x,y] of H.b)g[y][x]=g[y][x]=='z'?'w':'.';
  if(H.u)for(const r of g)for(let x=0;x<32;x++)if(r[x]=='u')r[x]='=';const tc=LV[li].tc;for(let [x,y] of H.t){if(tc&&x>=tc[0]&&x<=tc[3])x=Math.max(tc[1],Math.min(tc[2],x));if(g[y][x]!='L')g[y][x]='X'}
  if(H.b.length)for(let y=1;y<17;y++)for(let x=0;x<32;x++)if(g[y][x]=='h'){g[y][x]=g[y-1][x]='H'}}
