@@ -924,22 +924,22 @@ function arrimo(m){const p=PL[m];if(!p.gr)return null;const pie=p.y+p.h,ty=Math.
  for(let tx=Math.floor(p.x/T);tx<=Math.floor((p.x+p.w-.01)/T);tx++){const t=tile(tx,ty);if(t=='H'&&tile(tx,ty-1)!='H'){c=tx*T+5;piedra=1}else if(solidC(t))return null}
  if(c==null)for(let f=1;f<=N;f++){const q=PL[f];if(f!=m&&!E[f].dead&&q.at==p.at&&frozenC(f)&&Math.abs(q.y-pie)<.5&&p.x<q.x+q.w&&p.x+p.w>q.x)c=q.x+3+(ARR[f]||0)/A}
  if(c==null)return null;const d=p.x+3-c;return{dx:(Math.max(-1.5,Math.min(1.5,d))-d)*A,piedra}}
-function figura(m,k){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x+3)/T),Math.floor((p0.y+p0.h+1)/T))=='T'?2:0;if(p0.wa&&p0.gr)p0.lt=fr;p0.wa=!p0.gr&&(p0.wa||p0.vy<-.3||p0.vy>.8);const ar=arrimo(m),al=ALZA[m]=(ALZA[m]||0)+(alzaDe(m,0)-(ar&&ar.piedra?2:0)-(ALZA[m]||0))*.4,ax=ARR[m]=(ARR[m]||0)+((ar?ar.dx:0)-(ARR[m]||0))*.4;const p={...p0,x:p0.x+Math.round(ax)/A,y:p0.y+sk-Math.round(al)/A,gi:N-m,cg:e.planks>0?1:e.bomb?3:hasKey(m)?2:0,fe:0};if(state=='win'&&m==act&&(p0.gr||p0.fs!=null)){p0.fs=p0.fs??timer;p.fe=festejo(timer-p0.fs)}// si agarró la estrella en el aire, festeja al tocar el piso
+function figura(m,k){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x+3)/T),Math.floor((p0.y+p0.h+1)/T))=='T'?2:0;if(p0.wa&&p0.gr)p0.lt=fr;p0.wa=!p0.gr&&(p0.wa||p0.vy<-.3||p0.vy>.8);const ar=arrimo(m),al=ALZA[m]=(ALZA[m]||0)+(alzaDe(m,0)-(ar&&ar.piedra?2:0)-(ALZA[m]||0))*(1-Math.pow(.6,PASOS)),ax=ARR[m]=(ARR[m]||0)+((ar?ar.dx:0)-(ARR[m]||0))*(1-Math.pow(.6,PASOS));const p={...p0,x:p0.x+Math.round(ax)/A,y:p0.y+sk-Math.round(al)/A,gi:N-m,cg:e.planks>0?1:e.bomb?3:hasKey(m)?2:0,fe:0};if(state=='win'&&m==act&&(p0.gr||p0.fs!=null)){p0.fs=p0.fs??timer;p.fe=festejo(timer-p0.fs)}// si agarró la estrella en el aire, festeja al tocar el piso
  if(p0.cl&&!p0.gr&&!p.fe){trepando(p,p0,e,m);return}p0.des=0;const L=lugares(e,m);
  if(INTRO!=null&&INTRO<LLEGA-8)p.paso=4+((Math.floor(p0.x/6.5)%8)+8)%8;// intro: entran corriendo, el paso sigue lo que avanzan
  drawHero(p,1,m!=act?'quieto':'');if(p.fe){suelta(p,e,m,timer-p0.fs);return}
  cargaDraw(p,e,L.llaves)}
 let HSEEN={};function statueFx(k){const gk=grids[k];if(!gk)return;const key=li+':'+k;const now=[];for(let y=7;y<H-1;y++)for(let x=0;x<W;x++)if(gk[y][x]=='H'&&gk[y+1][x]=='H')now.push(x+','+y);const old=HSEEN[key];HSEEN[key]=now;if(!old)return;for(const p of now)if(!old.includes(p)){const [tx,ty]=p.split(',').map(Number);const cols=['#f6a6c1','#9fd3f0','#f2c94c','#b9a6f0','#a5e06a','#ffffff','#f08a8a'];for(let i=0;i<34;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,v=1+Math.random()*1.8;parts.push({x:tx*T+5,y:ty*T+2,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.6,l:50+Math.random()*40|0,c:cols[i%cols.length],s:k})}FL[k]=Math.max(FL[k]||0,10)}}
 const CAPA=[];function capaFija(k){let key=li+'|';const gk=grids[k];for(let y=TY-1;y<H;y++)for(let x=0;x<W;x++){const c=gk[y][x];key+='kbcsp1234'.includes(c)?'.':c}for(const a of gk.arb)key+=(a.caido?'c':'')+(arbolCae(k,a.x,a.y)?'a':'');const c=CAPA[k];if(c&&c.key==key)return c.im;return(CAPA[k]={key,im:terreno(gk,li*13+5)}).im}
-const ART=document.createElement('canvas'),ax=ART.getContext('2d');let DW=0,DH=0;const MED=document.createElement('canvas');
+const ART=document.createElement('canvas'),ax=ART.getContext('2d');let DW=0,DH=0;const MEDS=[];
 // el lienzo tiene la resolución de la pantalla, así el navegador no lo vuelve a escalar. Al agrandar, primero al doble sin
 // suavizar y de ahí se achica suavizado: quedan bordes nítidos y ningún píxel se duplica o se pierde al moverse
-function doble(x,y,w,h){if(MED.width!=w*2||MED.height!=h*2){MED.width=w*2;MED.height=h*2}const m=MED.getContext('2d');m.imageSmoothingEnabled=false;m.clearRect(0,0,w*2,h*2);m.drawImage(ART,x,y,w,h,0,0,w*2,h*2);return MED}
+function doble(i,x,y,w,h){const MED=MEDS[i]||(MEDS[i]=document.createElement('canvas'));if(MED.width!=w*2||MED.height!=h*2){MED.width=w*2;MED.height=h*2}const m=MED.getContext('2d');m.imageSmoothingEnabled=false;m.clearRect(0,0,w*2,h*2);m.drawImage(ART,x,y,w,h,0,0,w*2,h*2);return MED}
 // cada franja con su recorte, y entre franjas la piedra. Solo lo que se agranda pasa por el doble, para no gastar de más
-function volcar(){const f=ART.width/LW,s=cv.width/LW,pieza=(x,y,w,h,dy,dh)=>{const X=Math.round(x*f),Y=Math.round(y*f),Wp=Math.round(w*f),Hp=Math.round(h*f),a=Math.round(dy*s),b=Math.round((dy+dh)*s);
-  if(cv.width>Wp)cx.drawImage(doble(X,Y,Wp,Hp),0,a,cv.width,b-a);else cx.drawImage(ART,X,Y,Wp,Hp,0,a,cv.width,b-a)};
+function volcar(){const f=ART.width/LW,s=cv.width/LW,pieza=(i,x,y,w,h,dy,dh)=>{const X=Math.round(x*f),Y=Math.round(y*f),Wp=Math.round(w*f),Hp=Math.round(h*f),a=Math.round(dy*s),b=Math.round((dy+dh)*s);
+  if(cv.width>Wp)cx.drawImage(doble(i,X,Y,Wp,Hp),0,a,cv.width,b-a);else cx.drawImage(ART,X,Y,Wp,Hp,0,a,cv.width,b-a)};
  cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.clearRect(0,0,cv.width,cv.height);
- for(let q=1;q<=N;q++){const v=VIS[q];pieza(v.x,SY(q)+v.y,v.w,v.h,v.dy,v.dh);if(q<N)pieza(0,SY(q)+BH,LW,GAP,v.dy+v.dh,GAP)}
+ for(let q=1;q<=N;q++){const v=VIS[q];pieza(q*2,v.x,SY(q)+v.y,v.w,v.h,v.dy,v.dh);if(q<N)pieza(q*2+1,0,SY(q)+BH,LW,GAP,v.dy+v.dh,GAP)}
  botones()}
 // soga de la que cuelga lo que no tiene piso debajo; queda aunque se lo lleven
 function sogas(){LV[li].r.forEach((f,y)=>{for(let x=1;x<W-1;x++){if(!'kbcs'.includes(f[x])||y>H-2||'.kbcs^'.indexOf(LV[li].r[y+1][x])<0)continue;let y0=y;while(y0>TY&&!solidC(LV[li].r[y0-1][x]))y0--;const X=x*AT+9,Y0=y0*AT,Y1=y*AT+3;D(X-1,Y0,4,Y1-Y0+1,MAD.o);for(let j=Y0;j<Y1;j++){const t=(j>>1)%3;D(X,j,2,1,t==0?MAD.m:t==1?MAD.l:MAD.h)}D(X-2,Y1-3,6,4,MAD.o);D(X-1,Y1-2,4,2,MAD.l)}})}
@@ -951,10 +951,11 @@ function topeNivel(){const b=LV[li].r;let t=17;for(let y=8;y<17;y++)for(let x=1;
 const recorte=activa=>lv.jefe?0:Math.max(0,Math.min(activa?20:30,(topeNivel()-8)*10-10));
 const altoVista=()=>(100-recorte(1))*zoom()+(N-1)*(100-recorte(0))+(N-1)*GAP;
 function acomodar(ya){
- let dy=0;const sw=LW/ZOOM,ver=mira>25&&mira<90,meta=Math.max(0,Math.min(320-sw,(ver?miraX:P.x+3)-sw/2));ACX=ya?meta:ACX+(meta-ACX)*.15;
- for(let k=1;k<=N;k++){const a=k==PL[act].at,max=recorte(a),p=PL[act].at==k?P:PL[k],q=VIS[k],v=ya||!q?{}:q,suave=(n,m)=>v[n]=v[n]==null?m:v[n]+(m-v[n])*.2;
+ let dy=0;const sw=LW/ZOOM,ver=mira>25&&mira<90,meta=Math.max(0,Math.min(320-sw,(ver?miraX:P.x+3)-sw/2));ACX=ya?meta:ACX+(meta-ACX)*(1-Math.pow(.85,PASOS));
+ const qx=meta>0&&meta<320-sw&&!ver&&INTRO==null?Math.round((ACX-P.x)*2)/2+P.x:Math.round(ACX*2)/2;
+ for(let k=1;k<=N;k++){const a=k==PL[act].at,max=recorte(a),p=PL[act].at==k?P:PL[k],q=VIS[k],v=ya||!q?{}:q,suave=(n,m)=>v[n]=v[n]==null?m:v[n]+(m-v[n])*(1-Math.pow(.8,PASOS));
   suave('r',a?zoom():1);suave('dh',a?(100-max)*zoom():100-max);suave('arriba',p.at==k?Math.max(0,Math.min(max,p.y-TOP-16)):max);
-  v.w=LW/v.r;v.h=Math.min(BH,v.dh/v.r);v.y=Math.round(Math.min(v.arriba,BH-v.h)*2)/2;v.x=Math.round(Math.max(0,Math.min(LW-v.w,(a?ACX-camX:(LW-v.w)/2)))*2)/2;v.dy=dy;dy+=v.dh+GAP;VIS[k]=v}}
+  v.w=LW/v.r;v.h=Math.min(BH,v.dh/v.r);v.y=Math.round(Math.min(v.arriba,BH-v.h)*2)/2;v.x=Math.round(Math.max(0,Math.min(LW-v.w,(a?qx-camX:(LW-v.w)/2)))*2)/2;v.dy=dy;dy+=v.dh+GAP;VIS[k]=v}}
 // escalera entre la franja k y la de abajo: dónde empieza y cuánto de ancho tiene a la altura t (0 arriba, 1 abajo)
 function tramoEsc(x,k,t){const u=x*T-Math.round(camX*A)/A,a=VIS[k],b=VIS[k+1],X=(q)=>(u-q.x)*q.r*A;return[X(a)+(X(b)-X(a))*t,a.r+(b.r-a.r)*t]}
 function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-1,cur=desde>=0?k:act,w=LW*A,h=BH*A,cam=Math.round(camX*A);cx.save();cx.beginPath();cx.rect(0,oy,w,h);cx.clip();cx.translate(0,oy);
@@ -991,8 +992,10 @@ function saliente(y,w,h){const o='#6a3f2c',b=h-5;// el borde de abajo es fino: l
 function hundida(y,w,h){D(0,y,w,2,'#2b1f3f');D(0,y,2,h,'#2b1f3f');
  [.68,.52,.38,.26,.16,.08].forEach((a,i)=>{const c='rgba(36,22,70,'+a+')';D(2,y+2+i*2,w-2,2,c);D(2+i*2,y+14,2,h-14,c)});
  D(2,y+h-2,w-2,2,'#fff7e4');D(w-2,y+2,2,h-2,'#fff7e4')}
-function draw(){if(fr%2==0)drawSky();if(document.body.classList.contains&&document.body.classList.contains('menu')===true)return;const w=LW*A,h=LH*A,z=fino();if(ART.width!=w*z||ART.height!=h*z){ART.width=w*z;ART.height=h*z}const dw=DW||w*z,dh=DH||h*z;if(cv.width!=dw||cv.height!=dh){cv.width=dw;cv.height=dh}
- {const ver=mira>25&&mira<90,tg=Math.max(0,Math.min(320-LW,(ver?miraX:P.x+3)-LW/2));camX+=(tg-camX)*.12;if(INTRO!=null)camX=-lejos();if(!mira&&tg>0&&tg<320-LW)camX=Math.round((camX-P.x)*A)/A+P.x;else camX=Math.round(camX*A)/A}
+// las cámaras y los suavizados avanzan con los pasos del juego, no con cada dibujo: si no, en pantallas de 90 o 120 Hz el personaje va y vuelve
+let CFR=0,PASOS=1;
+function draw(){PASOS=Math.max(0,Math.min(6,fr-CFR));CFR=fr;if(fr%2==0)drawSky();if(document.body.classList.contains&&document.body.classList.contains('menu')===true)return;const w=LW*A,h=LH*A,z=fino();if(ART.width!=w*z||ART.height!=h*z){ART.width=w*z;ART.height=h*z}const dw=DW||w*z,dh=DH||h*z;if(cv.width!=dw||cv.height!=dh){cv.width=dw;cv.height=dh}
+ {const ver=mira>25&&mira<90,tg=Math.max(0,Math.min(320-LW,(ver?miraX:P.x+3)-LW/2));for(let i=0;i<PASOS;i++){camX+=(tg-camX)*.12;if(INTRO!=null)camX=-lejos();if(!mira&&tg>0&&tg<320-LW)camX=Math.round((camX-P.x)*A)/A+P.x;else camX=Math.round(camX*A)/A}}
  avivar();acomodar();const main=cx;cx=ax;cx.setTransform(z,0,0,z,0,0);cx.imageSmoothingEnabled=false;cx.clearRect(0,0,w,h);
  for(let k=1;k<=N;k++)strip(k);for(let k=1;k<N;k++)sep(SY(k)+BH-.5);
  {const b=LV[li].r;for(let x=0;x<W;x++)for(let k=1;k<N;k++)if((b[8][x]=='L'&&b[17][x]=='L')||(lv.jefe&&grids[k][17][x]=='L'&&grids[k+1][8][x]=='L')){const Y=(SY(k)+BH)*A;
@@ -1174,7 +1177,7 @@ try{const n=+sessionStorage.getItem('generaciones-seguir');sessionStorage.remove
 buscarVersion();document.addEventListener('visibilitychange',()=>{if(!document.hidden)buscarVersion()});
 let last=performance.now(),acc=0;
 function loop(t){const dt=Math.min(100,t-last);if(SR&&!document.hidden){const s0=Math.floor(SR.t/1000);SR.t+=t-last;if(Math.floor(SR.t/1000)!=s0)titulo()}
- if((state=='play'||state=='win')&&!document.hidden&&!LV.every((l,i)=>ganado(i))){const s0=Math.floor(TT/1000);TT+=dt;if(!PROBAR&&Math.floor(TT/1000)!=s0)guardar('generaciones-tiempo',Math.round(TT))}acc+=dt;last=t;while(acc>=1000/60-2){update();sonidoPaso();acc-=1000/60}draw();if(state=='end')escenaFinal();requestAnimationFrame(loop)}
+ if((state=='play'||state=='win')&&!document.hidden&&!LV.every((l,i)=>ganado(i))){const s0=Math.floor(TT/1000);TT+=dt;if(!PROBAR&&Math.floor(TT/1000)!=s0)guardar('generaciones-tiempo',Math.round(TT))}acc+=dt;last=t;let paso=false;while(acc>=1000/60-2){update();sonidoPaso();acc-=1000/60;paso=true}if(paso){draw();if(state=='end')escenaFinal()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 window.__P={LV,load,entrar,showEnd,escenaFinal,get INTRO(){return INTRO},resetEra,setAct,recompute,hasKey,update,K,KP,get E(){return E},get PL(){return PL},get act(){return act},get state(){return state},get P(){return P},get g(){return g}};
 }
