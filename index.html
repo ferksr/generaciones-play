@@ -771,7 +771,7 @@ function contorno(n,x,y){pon(n+'_c',x,y)}
 function pon(n,x,y,flip){const o=obj(n);x=Math.round(x);y=Math.round(y);cx.save();if(flip){cx.translate(x+o.w,y);cx.scale(-1,1)}else cx.translate(x,y);if(o.im)cx.drawImage(o.im,o.dx,o.dx);else pega(cx,o.de,0,0,o.w,o.h);cx.restore()}
 const HALO={};function halo(x,y,r,c){const k=r+c;if(!HALO[k]){const h=document.createElement('canvas');h.width=h.height=r*2+1;const q=h.getContext('2d');q.fillStyle=c;[1,.74,.5].forEach(t=>{q.globalAlpha=.11;const R0=r*t;for(let j=-Math.floor(R0);j<=R0;j++){const s=Math.floor(Math.sqrt(R0*R0-j*j));q.fillRect(r-s,r+j,s*2+1,1)}});HALO[k]=h}cx.drawImage(HALO[k],Math.round(x-r),Math.round(y-r))}
 function brillo(x,y,t){t=(fr+t*31)%150;if(t>22)return;const L=t<6||t>16?1:2;D(x-L,y,L*2+1,1,'#ffffff');D(x,y-L,1,L*2+1,'#ffffff')}
-function star(X,Y,on,old,dot){const x=X*A-1,y=Y*A-2;if(dot){ribete('punteada',x-1,y-1);pon('punteada',x-1,y-1);return}const b=Math.round(Math.sin(fr/14)*1.6);halo(x+10,y+11+b,15,'#fff0a0');pon('estrella',x-1,y+b-1);brillo(x+17,y+4+b,X);brillo(x+3,y+17+b,X+3);brillo(x-2,y+5+b,X+2)}
+function star(X,Y,on,old,dot){const x=X*A-1,y=Y*A-2;if(dot){pon('punteada',x-1,y-1);ribete('punteada',x-1,y-1,1);return}const b=Math.round(Math.sin(fr/14)*1.6);halo(x+10,y+11+b,15,'#fff0a0');pon('estrella',x-1,y+b-1);brillo(x+17,y+4+b,X);brillo(x+3,y+17+b,X+3);brillo(x-2,y+5+b,X+2)}
 // a quién muestra la estatua de la época k: el último que rompió o mató antes de ella
 function heroe(k){for(let j=k-1;j>0;j--){for(let m=N;m>0;m--)if(E[m].away.some(a=>a.h==j&&a.t=='blast'))return m;if(E[j].harm)return j}return 1}
 // la estatua mira hacia el lado abierto, nunca contra la pared (se miran hasta 3 casilleros de cada lado)
@@ -779,7 +779,7 @@ function frente(x,y){const libre=d=>{let n=0;while(n<3&&!solidC(tile(x+d*(n+1),y
 // llaves y semillas con algo firme debajo descansan en el piso; solo las que cuelgan de una soga se mecen
 function apoyado(c,x,y){const u=tile(x,y+1);return!(LV[li].r[y][x]==c&&!solidC(LV[li].r[y+1][x]))&&(solidC(u)||u=='L'||'kbc'.includes(u))}
 // en las franjas de otras épocas el sepia aclara todo: lo chico que se agarra lleva un ribete oscuro para que no se pierda en el fondo
-const RIB={};function ribete(n,x,y){let c=RIB[n];if(!c){if(!IMG.cosas)return;const o=obj(n),[a,q]=lienzo(o.w,o.h),m=cx;cx=q;pon(n,0,0);cx=m;q.globalCompositeOperation='source-in';q.fillStyle='#2b1c12';q.fillRect(0,0,o.w,o.h);c=RIB[n]=a}for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])cx.drawImage(c,Math.round(x)+dx,Math.round(y)+dy)}
+const RIB={};function ribete(n,x,y,solo){let c=RIB[n];if(!c){if(!IMG.cosas)return;const o=obj(n),[a,q]=lienzo(o.w,o.h),m=cx;cx=q;pon(n,0,0);cx=m;q.globalCompositeOperation='source-in';q.fillStyle='#2b1c12';q.fillRect(0,0,o.w,o.h);c=RIB[n]=a}for(const [dx,dy] of solo?[[0,0]]:[[1,0],[-1,0],[0,1],[0,-1]])cx.drawImage(c,Math.round(x)+dx,Math.round(y)+dy)}
 function drawTile(c,x,y){const X=x*AT,q=(c=='k'||c=='s')&&apoyado(c,x,y),Y=y*AT+(q?6:0),b=q?0:Math.round(Math.sin(fr/14+x)*1.6);
  if(c=='k'){halo(X+10,Y+9+b,13,'#fff0a0');if(SG!=act)ribete('llave',X+5,Y-2+b);pon('llave',X+5,Y-2+b);brillo(X+8,Y+1+b,x);brillo(X+15,Y+10+b,x+2);return}
  if(c=='b'){pon('bomba',X,Y-3);const f=(fr>>2)%3;D(X+15,Y+1-f%2,2,2,'#ffb52e');D(X+14+f,Y-1,1,1,'#ff7a3a');D(X+17-f,Y+2-f,1,1,'#fff3ae');return}
