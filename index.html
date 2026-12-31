@@ -76,6 +76,7 @@ body{background:none}
 #grid button.lock{color:#5f5572}
 #grid button .st{display:none}
 #grid button .st.on{display:block;right:-5px;top:-6px;width:12px;height:12px;clip-path:none;image-rendering:pixelated}
+#ba{gap:2px}#ba img{width:32px;flex:none;image-rendering:auto}#ba *,.rb *{pointer-events:none}#ba svg{flex:none}#ba.vuelve,#rs .rb.vuelve{color:#fff7e4}#ba.vuelve::after{content:'';position:absolute;left:-6px;right:-6px;bottom:-7px;height:5px;background:#fff7e4;transform-origin:left;animation:vence 4s linear forwards}@keyframes vence{to{transform:scaleX(0)}}
 </style>
 </head>
 <body>
@@ -308,11 +309,13 @@ function dibujos(){const d=id=>document.getElementById(id);for(const [id,n,u] of
 function ico(n,u){const p=ICO[n],h=p.length,w=p[0].length;let r='';for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(p[y][x]=='#')r+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>';return '<svg viewBox="0 0 '+w+' '+h+'" width="'+w*u+'" height="'+h*u+'" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">'+r+'</svg>'}
 const perdida=k=>(E[k].dead||E[k].boom.length>0)&&!E[k].star&&(!!LV[li].jefe||LV[li].r.some(f=>f.includes(k)));// murió sin su estrella: hay que reiniciarla
 // un botón de reiniciar por época y otro para la activa; laten cuando esa época quedó perdida
-function rsb(){const el=document.getElementById('rs');if(RB.length!=N){el.innerHTML='';RB.length=0;for(let k=1;k<=N;k++){const b=document.createElement('button');b.className='rb';b.innerHTML=ico('reset',1.5);b.setAttribute('aria-label','Reiniciar época '+k);manten(b,()=>k);el.appendChild(b);RB.push(b)}}RB.forEach((b,i)=>b.classList.toggle('pulse',perdida(i+1)));document.getElementById('ba').classList.toggle('pulse',perdida(act))}const RB=[];
+function rsb(){const el=document.getElementById('rs');if(RB.length!=N){el.innerHTML='';RB.length=0;for(let k=1;k<=N;k++){const b=document.createElement('button');b.className='rb';b.innerHTML=ico('reset',1.5);b.setAttribute('aria-label','Reiniciar época '+k);manten(b,()=>k);el.appendChild(b);RB.push(b)}}RB.forEach((b,i)=>b.classList.toggle('pulse',perdida(i+1)));document.getElementById('ba').classList.toggle('pulse',perdida(act));iconos()}const RB=[];
 // un reinicio tocado sin querer se deshace con el mismo botón, mientras no se haga otra cosa
 let DESHACER=null;
 function olvidar(){if(!DESHACER)return;DESHACER=null;iconos()}
-function iconos(){const k=DESHACER&&DESHACER.k,t=DESHACER&&DESHACER.todo;RB.forEach((b,i)=>{b.innerHTML=ico(t||k==i+1?'undo':'reset',1.5)});document.getElementById('ba').innerHTML=ico(t||k&&k==act?'undo':'reset',3)}
+function iconos(){const k=DESHACER&&DESHACER.k,t=DESHACER&&DESHACER.todo;RB.forEach((b,i)=>{const u=!!(t||k==i+1);b.innerHTML=ico(u?'undo':'reset',1.5);b.classList.toggle('vuelve',u)});const a=document.getElementById('ba'),u=!!(t||k&&k==act),c=cara(N-act);a.innerHTML=ico(u?'undo':'reset',c?2.5:3)+(c?'<img src="'+c+'" alt="">':'');a.classList.toggle('vuelve',u)}
+const CARAS={};function cara(gi){if(CARAS[gi]||FALTAN.size||gi<0)return CARAS[gi]||'';const c=document.createElement('canvas'),o=document.createElement('canvas');c.width=120;c.height=114;o.width=78;o.height=57;const z=c.getContext&&c.getContext('2d'),q=o.getContext&&o.getContext('2d');if(!z||!q||!o.toDataURL)return '';
+ z.setTransform(3,0,0,3,0,0);const a=[cx,g,SG,camX];cx=z;g=grids[1];SG=1;camX=0;try{drawHero({x:7,y:9,vx:0,vy:0,gr:1,fc:1,gi},1,'quieto')}finally{[cx,g,SG,camX]=a}q.drawImage(c,18,6,78,57,0,0,78,57);return CARAS[gi]=o.toDataURL()}
 // mantener apretado cualquier botón de reiniciar reinicia todo el nivel; se deshace igual, tocando uno
 function reiniciarNivel(){if(state!='play'||INTRO!=null)return;if(li<0)MOTOR.anota('N',0);const antes={todo:1,rec:REC,act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};DESHACER=null;if(REC)REC=cinta();BQ=[];for(let k=1;k<=N;k++){E[k]=newE();PL[k]=newP(k);FL[k]=10}recompute();act=1;P=PL[1];g=grids[P.at];camX=Math.max(0,Math.min(320-LW,P.x+3-LW/2));KP.j=JB=0;DESHACER=antes;rsb();iconos();suena('todo',3)}
 // toque corto: esa época. Sostenido 1 s (una luz da la vuelta al botón y estalla): todo el nivel. Soltar a mitad no hace nada
@@ -1000,13 +1003,17 @@ function acomodar(ya){
   v.w=LW/v.r;v.h=Math.min(BH,v.dh/v.r);v.y=Math.round(Math.min(v.arriba,BH-v.h)*2)/2;v.x=Math.round(Math.max(0,Math.min(LW-v.w,(a?qx-camX:(LW-v.w)/2)))*2)/2;v.dy=dy;dy+=v.dh+GAP;VIS[k]=v}}
 // escalera entre la franja k y la de abajo: dónde empieza y cuánto de ancho tiene a la altura t (0 arriba, 1 abajo)
 function tramoEsc(x,k,t){const u=x*T-Math.round(camX*A)/A,a=VIS[k],b=VIS[k+1],X=(q)=>(u-q.x)*q.r*A;return[X(a)+(X(b)-X(a))*t,a.r+(b.r-a.r)*t]}
+// mientras se puede deshacer, se ve adónde vuelve cada uno
+function fantasmas(k){const d=DESHACER;if(!d||FILMA||state=='win')return;for(let m=1;m<=N;m++){const b=d.PL[m],p=PL[m];if(!d.todo&&m!=d.k||!b||d.E[m].dead||b.at!=k||p.at==k&&Math.abs(p.x-b.x)+Math.abs(p.y-b.y)<6)continue;const a=cx.globalAlpha;// flechitas que caminan desde donde está hasta donde volvería
+  if(p.at==k){const x0=(p.x+3)*A,x1=(b.x+3)*A,y0=(p.y+4)*A,y1=(b.y+4)*A,l=Math.hypot(x1-x0,y1-y0),n=Math.floor(l/22),ang=Math.atan2(y1-y0,x1-x0);for(let i=1;i<n-1;i++){const u=(i+(fr%30)/30)/n;cx.save();cx.translate(x0+(x1-x0)*u,y0+(y1-y0)*u);cx.rotate(ang);cx.beginPath();cx.moveTo(-3,-7);cx.lineTo(4,0);cx.lineTo(-3,7);cx.lineWidth=6;cx.strokeStyle='#3d2b6b';cx.stroke();cx.lineWidth=2.5;cx.strokeStyle='#fff7e4';cx.stroke();cx.restore()}}
+  cx.globalAlpha=a*(.6+.2*Math.sin(fr/9));drawHero({x:b.x,y:b.y,vx:0,vy:0,gr:1,fc:b.fc,gi:N-m},1,'quieto');cx.globalAlpha=a}}
 function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-1,cur=desde>=0?k:act,w=LW*A,h=BH*A,cam=Math.round(camX*A);cx.save();cx.beginPath();cx.rect(0,oy,w,h);cx.clip();cx.translate(0,oy);
  const keep=g;g=grids[k];SG=k;if(!TB[k]&&fr-GF[k]<3)cx.translate(0,1);if(TB[k]){const a=TB[k]*.19*A,s=fr&2?1:-1;cx.translate(Math.round((Math.random()-.5)*a),Math.round(s*a*(.6+Math.random()*.4)))}bg(k,k!=cur);statueFx(k);const mundo=()=>cx.translate(-cam,-TOP*A);
  for(let x=1;x<W-1;x++)if(g[H-1][x]!='#'){const X=x*AT-cam;if(X>-AT&&X<w)for(let i=0;i<8;i++){cx.fillStyle='rgba(70,100,190,'+(.07+i*.06)+')';cx.fillRect(X,(H-1)*AT-TOP*A-14+i*4+(x%2),AT,4)}}
  if(k==cur)cx.drawImage(colgantes(),VIS[k].x*A,VIS[k].y*A);if(lv.jefe){cx.save();mundo();jefeDibuja(k);cx.restore()}{if(CA.length&&cam>=0){cx.save();cx.translate(-cam,(TY*T-TOP)*A);arbolesCayendo(k);cx.restore()}const im=capaFija(k),Y=(TY*T-TOP)*A,iw=im.width/3,ih=im.height/3;if(cam<0){cx.drawImage(pisoIntro(k),-cam-(W-1)*AT,Y,iw,ih);cx.save();cx.beginPath();cx.rect(AT-cam,Y-99,iw,ih+198);cx.clip();cx.drawImage(im,-cam,Y,iw,ih);cx.restore()}else cx.drawImage(im,-cam,Y,iw,ih)}mundo();sogas();puertasDibuja(k);if(lv.eco)ecoDibuja(k);if(lv.h)pedestales(k);if(lv.jefe)jefeDelante(k)
  for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcspZHX1234'.includes(c)||(lv.jefe&&c>='1'&&c<='4')||('kbc'.includes(c)&&cayendo(k,...deDonde(g,x,y))))continue;if('kbcs'.includes(c)&&LV[li].r[y][x]==c&&!solidC(LV[li].r[y+1][x]))soga(g,x,y);cx.save();cx.translate(0,('kbcspXH'.includes(c)?bajada(k,c,x,y):0)+('kbc'.includes(c)?apilado(k,x,y):0));if('kbc'.includes(c)&&lockd(k,deDonde(g,x,y),c))bloqueado(c,x,y);else drawTile(c,x,y);cx.restore()}
  caenPerdidos(k);
- caidos(k);for(const act1 of [0,1])for(let m=1;m<=N;m++){const e=E[m];if((m==act)!=act1||e.dead||PL[m].at!=k)continue;if(m==act&&k!=act)continue;drawChar(m,k)}
+ caidos(k);fantasmas(k);for(const act1 of [0,1])for(let m=1;m<=N;m++){const e=E[m];if((m==act)!=act1||e.dead||PL[m].at!=k)continue;if(m==act&&k!=act)continue;drawChar(m,k)}
  BQ.forEach(b=>{if(b.k==k&&b.fuse&&!b.done){const X=b.x*AT,Y=b.y*AT;pon('bomba',X,Y-8);D(X+15,Y-5,2,2,(fr>>1)%2?'#fff3ae':'#ff7a3a')}});
  minaDibuja(k);
  // la exposición de la cámara, solo en la época donde está la luz: un destello blanco, y enseguida todo se oscurece para que la luz resalte
@@ -1109,7 +1116,7 @@ function perga(t){const n=26,p=PX(n,n),C=t=='on'?{f:'#f0d2a4',l:'#f7dfb6',s:'#d9
  // muescas del borde
  if(t!='vio')for(const [x,y] of [[11,0],[12,0],[16,n-1],[17,n-1]]){p.s(x,y,0);p.s(x,y?y-1:1,o)}return p.cv().toDataURL?p.cv().toDataURL():''}
 (function vestir(){try{const st=document.createElement('style');const B=(s,t,w)=>s+'{border-style:solid;border-width:'+w+'px;border-image:url('+perga(t)+') 7 fill / '+w+'px stretch;background:none;box-shadow:none;image-rendering:pixelated}';
- st.textContent=B('.btn',0,14)+B('.btn.on','on',14)+B('.top',0,10.5)+B('#rs .rb',0,7)+B('#op',0,14)+B('#grid button',0,10.5)+B('#grid button.done','hecho',10.5)+B('#grid button.lock','no',10.5)+B('#go,#eb,#pl','vio',14);document.head.appendChild(st);// estrella y candado salen de la hoja de sprites (1024 x 259)
+ st.textContent=B('.btn',0,14)+B('.btn.on','on',14)+B('.top',0,10.5)+B('#rs .rb',0,7)+B('#op',0,14)+B('#ba.vuelve','vio',14)+B('#rs .rb.vuelve','vio',7)+B('#grid button',0,10.5)+B('#grid button.done','hecho',10.5)+B('#grid button.lock','no',10.5)+B('#go,#eb,#pl','vio',14);document.head.appendChild(st);// estrella y candado salen de la hoja de sprites (1024 x 259)
 const icono=(sel,n,w)=>{const c=SPR.cosas[n],k=w/c[2];return sel+'{width:'+w+'px;height:'+c[3]*k+'px;background:url(sprites/cosas.png?v='+SPR.v+') '+(-c[0]*k)+'px '+(-c[1]*k)+'px/'+1024*k+'px '+259*k+'px no-repeat}'};
 st.textContent+=icono('#grid button .st.on','estrella',12)+icono('#grid button.lock::after','candado',18);
 }catch(e){}})();
@@ -1281,7 +1288,7 @@ Object.defineProperties(MOTOR,Object.getOwnPropertyDescriptors({tramos:2,W,H,T,A
  con(c,f){const a=[cx,g,SG,camX];cx=c;g=grids[1];SG=1;camX=0;try{f()}finally{[cx,g,SG,camX]=a}},
  aparte(){const v={REC,INTRO,TB,TF,GF,OS,ISO,BOOM,FLS,HAZ,DESHACER,BT,BOT,HIST,JB,HSEEN,FL,BQ,li,lv,N,E,PL,act,GAPS,P,timer,parts,LH,camX,state,started,hold,mira},cae=[...CAE];started=false;
   return()=>{({REC,INTRO,TB,TF,GF,OS,ISO,BOOM,FLS,HAZ,DESHACER,BT,BOT,HIST,JB,HSEEN,FL,BQ,li,lv,N,E,PL,act,GAPS,P,timer,parts,LH,camX,state,started,hold,mira}=v);CAE.clear();for(const [a,b] of cae)CAE.set(a,b);if(!lv)return;cv.height=LH*3;ancho();recompute();g=grids[P.at];titulo();rsb();iconos();fit()}},
- franja(k){const v=VIS[k],t=altoVista();return[v.dy/t,v.dh/t]},// dónde quedó cada época en la imagen, en partes del alto
+ cara,franja(k){const v=VIS[k],t=altoVista();return[v.dy/t,v.dh/t]},// dónde quedó cada época en la imagen, en partes del alto
  jugar(k){SR=null;started=true;ov.classList.add('hid');document.body.classList.remove('menu');entrar(-1);if(k)setAct(k)},
  // la guía del editor juega sin salir del editor: corre el motor de a pasos y copia lo que dibuja
  frena(){const v=state;state='pause';return v},sigue(v){state=v},pinta(){draw(1);return cv},
@@ -1291,6 +1298,6 @@ Object.defineProperties(MOTOR,Object.getOwnPropertyDescriptors({tramos:2,W,H,T,A
 window.__P={LV,load,entrar,showEnd,escenaFinal,get INTRO(){return INTRO},resetEra,setAct,recompute,hasKey,update,K,KP,get E(){return E},get PL(){return PL},get act(){return act},get state(){return state},get P(){return P},get g(){return g}};
 }
 </script>
-<script src="editor.js?v=10"></script>
+<script src="editor.js?v=12"></script>
 </body>
 </html>
