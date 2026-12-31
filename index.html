@@ -970,7 +970,7 @@ function figura(m,k){const p0=PL[m],e=E[m];const sk=p0.gr&&tile(Math.floor((p0.x
  drawHero(p,1,m!=act?'quieto':'');if(p.fe){suelta(p,e,m,timer-p0.fs);return}
  cargaDraw(p,e,L.llaves)}
 let HSEEN={};function statueFx(k){const gk=grids[k];if(!gk)return;const key=li+':'+k;const now=[];for(let y=7;y<H-1;y++)for(let x=0;x<W;x++)if(gk[y][x]=='H'&&gk[y+1][x]=='H')now.push(x+','+y);const old=HSEEN[key];HSEEN[key]=now;if(!old)return;for(const p of now)if(!old.includes(p)){const [tx,ty]=p.split(',').map(Number);const cols=['#f6a6c1','#9fd3f0','#f2c94c','#b9a6f0','#a5e06a','#ffffff','#f08a8a'];for(let i=0;i<34;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,v=1+Math.random()*1.8;parts.push({x:tx*T+5,y:ty*T+2,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.6,l:50+Math.random()*40|0,c:cols[i%cols.length],s:k})}FL[k]=Math.max(FL[k]||0,10)}}
-const CAPA=[];function capaFija(k){let key=li+'|';const gk=grids[k];for(let y=TY-1;y<H;y++)for(let x=0;x<W;x++){const c=gk[y][x];key+='kbcsp1234'.includes(c)?'.':c}for(const a of gk.arb)key+=(a.caido?'c':'')+(arbolCae(k,a.x,a.y)?'a':'');const c=CAPA[k];if(c&&c.key==key)return c.im;return(CAPA[k]={key,im:terreno(gk,li*13+5)}).im}
+const CAPA=[];function capaFija(k){let key=li+'|';const gk=grids[k];for(let y=TY-1;y<H;y++)for(let x=0;x<W;x++){const c=gk[y][x];key+='kbcsp1234'.includes(c)?'.':c}for(const a of gk.arb)key+=(a.caido?'c':'')+(arbolCae(k,a.x,a.y)?'a':'');const c=CAPA[k];if(c&&c.key==key)return c.im;return(CAPA[k]={key,im:terreno(gk,li<0?8:li*13+5)}).im}
 const ART=document.createElement('canvas'),ax=ART.getContext('2d');let DW=0,DH=0;const MEDS=[];
 // el lienzo tiene la resolución de la pantalla, así el navegador no lo vuelve a escalar. Al agrandar, primero al doble sin
 // suavizar y de ahí se achica suavizado: quedan bordes nítidos y ningún píxel se duplica o se pierde al moverse
@@ -1281,6 +1281,6 @@ Object.defineProperties(MOTOR,Object.getOwnPropertyDescriptors({tramos:2,W,H,T,A
 window.__P={LV,load,entrar,showEnd,escenaFinal,get INTRO(){return INTRO},resetEra,setAct,recompute,hasKey,update,K,KP,get E(){return E},get PL(){return PL},get act(){return act},get state(){return state},get P(){return P},get g(){return g}};
 }
 </script>
-<script src="editor.js?v=1"></script>
+<script src="editor.js?v=2"></script>
 </body>
 </html>

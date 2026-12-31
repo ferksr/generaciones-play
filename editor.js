@@ -114,7 +114,7 @@ function traer(t){const R=deRespaldo(t);if(R){const n=R.filter(a=>!D.mios.some(b
  const n=deTexto(t);if(!n){rechazo('traer');return false}let i=D.otros.findIndex(o=>clave(o,1)==clave(n,1));if(i<0){D.otros.unshift(n);i=0;guardar()}jugar('otros',i,0);return true}
 // ----- Pantalla -----
 const lz=document.createElement('canvas');lz.id='edc';lz.setAttribute('aria-label','Editor de niveles');let q=lz.getContext('2d');
-{const st=document.createElement('style');st.textContent='#edc{position:fixed;inset:0;width:100%;height:100%;z-index:5;display:none;touch-action:none}body.editor #edc{display:block}body.editor #ov,body.editor #end{display:none}#ov #bed{position:static;min-width:56px;height:44px}#ov #bed.hid{display:none}';document.head.appendChild(st);document.body.appendChild(lz)}
+{const st=document.createElement('style');st.textContent='#edc{position:fixed;inset:0;width:100%;height:100%;z-index:5;display:none;touch-action:none}body.editor #edc{display:block}body.editor #ov,body.editor #end{display:none}#ov #bed{position:static;min-width:56px}#ov #bed.hid{display:none}';document.head.appendChild(st);document.body.appendChild(lz)}
 const IC={...M.ICO,
  lapiz:['........##.','.......####','......#.###','.....###.#.','....#####..','...#####...','..#####....','.#####.....','.####......','#.##.......','##.........'],
  mas:['....###....','....###....','....###....','....###....','###########','###########','###########','....###....','....###....','....###....','....###....'],
