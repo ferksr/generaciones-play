@@ -160,29 +160,34 @@ function sonidoPaso(){if(BAJA>0)BAJA--;const m=MB+((BAJA>0?HONDO:1)-MB)*(BAJA>0?
 // música: al abrir, la del título; jugando, tres temas seguidos y vuelta al primero, sin cortarse entre pantallas ni al volver al menú;
 // contra el jefe y en los créditos, la suya. Con un minuto seguido en el menú vuelve la del título. Los cambios se funden
 // entre dos reproductores. En iPhone el volumen del audio no se puede tocar y pasa por WebAudio
-const BGM=document.getElementById('bgm'),MAZOS=[BGM,document.getElementById('bgm2')].map((el,i)=>({el,f:i?0:1,g:null})),TEMAS=[1,2,3].map(i=>'musica/generaciones-'+i+'.mp3'),FUNDIDO=3.5,CAMBIO=1.2,PAREJO={'musica/creditos.mp3':.9};let tema=0,LUGAR='menu',QUEDO=0,VFIJO=false,cual=0,CRUCE=null,SUELTO=false,DESDE=0;try{BGM.volume=.5;VFIJO=BGM.volume!==.5}catch(e){}
+const BGM=document.getElementById('bgm'),MAZOS=[BGM,document.getElementById('bgm2')].map((el,i)=>({el,f:i?0:1,g:null})),TEMAS=[1,2,3].map(i=>'musica/generaciones-'+i+'.mp3'),FUNDIDO=3.5,CAMBIO=.8,ANTES_FIN=45,PAREJO={'musica/creditos.mp3':.9,'musica/menu.mp3':.67};// la del título tiene muchos más agudos: con el mismo nivel total, en un teléfono se oía unos 4 dB más fuerte
+let tema=0,LUGAR='menu',QUEDO=0,VFIJO=false,cual=0,CRUCE=null,SUELTO=false,DESDE=0;try{BGM.volume=.5;VFIJO=BGM.volume!==.5}catch(e){}
 function nivel(m){const v=VM/10*.45*(m.v||1)*m.f*MB;m.el.muted=!VM;try{m.el.volume=v}catch(e){}if(m.g)m.g.gain.value=v}
 function volumen(){MAZOS.forEach(nivel)}
 function tocar(el){const pr=el.play();if(pr&&pr.catch)pr.catch(()=>{});return pr}
 function sonar(){const m=MAZOS[cual];if(m.el.paused&&VM)tocar(m.el)}
 const pedida=()=>LUGAR=='juego'?TEMAS[tema]:'musica/'+LUGAR+'.mp3';
+// el reproductor que descansa baja de antemano la que viene: los temas del juego mientras suena otra cosa, o el siguiente cerca del final
+function carga(m,u,s){if(m.u!=u){m.u=u;m.el.preload='auto';m.el.src=u}try{m.el.currentTime=s}catch(e){}}
+function prepara(){const m=MAZOS[1-cual],j=LUGAR=='juego',u=TEMAS[j?(tema+1)%TEMAS.length:tema];if(!CRUCE&&m.u!=u)carga(m,u,j?0:QUEDO)}
 // si en el medio sonó otra, el tema sigue desde donde estaba
-function poner(m){m.el.src=pedida();m.v=PAREJO[pedida()];if(LUGAR=='juego'&&QUEDO){try{m.el.currentTime=QUEDO}catch(e){}QUEDO=0}}
+function poner(m){const j=LUGAR=='juego';carga(m,pedida(),j?QUEDO:0);m.v=PAREJO[pedida()];if(j)QUEDO=0}
 function directo(m){const o=MAZOS[1-MAZOS.indexOf(m)];CRUCE=null;o.el.pause();o.f=0;nivel(o);m.el.pause();poner(m);m.f=1;nivel(m);cual=MAZOS.indexOf(m);sonar()}
 function pista(d=CAMBIO){const sale=MAZOS[cual],entra=MAZOS[1-cual];if(!VM||sale.el.paused){directo(sale);return}// no se oye nada: no hay qué fundir
- entra.el.pause();poner(entra);entra.f=0;nivel(entra);cual=1-cual;const c=CRUCE={d,t:Date.now(),sale,entra,desde:sale.f};
+ entra.el.pause();poner(entra);entra.f=0;nivel(entra);cual=1-cual;const c=CRUCE={d,sale,entra,desde:sale.f};
  const pr=entra.el.play();if(pr&&pr.catch)pr.catch(()=>{if(CRUCE==c)directo(sale)});// si el navegador no deja sumar el segundo, se corta como antes
  fundir(c)}
-function fundir(c){if(CRUCE!=c)return;const p=Math.min(1,(Date.now()-c.t)/(c.d*1000));c.entra.f=Math.sin(p*Math.PI/2);c.sale.f=c.desde*Math.cos(p*Math.PI/2);nivel(c.entra);nivel(c.sale);
- if(p<1)setTimeout(()=>fundir(c),50);else{c.sale.el.pause();CRUCE=null}}
+// el cambio empieza cuando la que entra ya suena: mientras baja, sigue la de antes y no queda un silencio
+function fundir(c){if(CRUCE!=c)return;if(!c.va){if(c.entra.el.readyState<3){setTimeout(()=>fundir(c),50);return}c.va=true;c.t=Date.now()}const p=Math.min(1,(Date.now()-c.t)/(c.d*1000));c.entra.f=Math.sin(p*Math.PI/2);c.sale.f=c.desde*Math.cos(p*Math.PI/2);nivel(c.entra);nivel(c.sale);
+ if(p<1)setTimeout(()=>fundir(c),50);else{c.sale.el.pause();CRUCE=null;if(LUGAR!='juego')prepara()}}
 function musica(donde,d){DESDE=0;if(LUGAR==donde)return;if(LUGAR=='juego')QUEDO=MAZOS[cual].el.currentTime||0;LUGAR=donde;pista(d)}
 const ESPERA=60e3;function alMenu(){if(LUGAR=='boss')musica('juego');if(LUGAR!='juego')musica('menu');else if(!DESDE)DESDE=Date.now()}
 function sigue(){if(LUGAR=='juego')tema=(tema+1)%TEMAS.length;pista(FUNDIDO)}
-for(const m of MAZOS){m.el.addEventListener('timeupdate',()=>{const e=m.el;if(m!=MAZOS[cual]||CRUCE)return;if(DESDE&&Date.now()-DESDE>=ESPERA)musica('menu',FUNDIDO);else if(e.duration>FUNDIDO*2&&e.duration-e.currentTime<=FUNDIDO)sigue()});m.el.addEventListener('ended',()=>{if(m==MAZOS[cual])sigue()})}
+for(const m of MAZOS){m.el.addEventListener('timeupdate',()=>{const e=m.el;if(m!=MAZOS[cual]||CRUCE)return;if(DESDE&&Date.now()-DESDE>=ESPERA)musica('menu',FUNDIDO);else if(e.duration>FUNDIDO*2&&e.duration-e.currentTime<=FUNDIDO)sigue();else if(LUGAR=='juego'&&e.duration-e.currentTime<ANTES_FIN)prepara()});m.el.addEventListener('ended',()=>{if(m==MAZOS[cual])sigue()})}
 function au(){if(!AC)try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}if(AC){if(AC.state!='running'&&AC.resume){const q=AC.resume();if(q&&q.catch)q.catch(()=>{})}if(VFIJO&&AC.createMediaElementSource)for(const m of MAZOS)if(!m.g)try{m.g=AC.createGain();AC.createMediaElementSource(m.el).connect(m.g);m.g.connect(AC.destination)}catch(e){}cargarSonidos()}volumen();sonar();
  // con el primer toque se habilita también el segundo reproductor
- const o=MAZOS[1-cual];if(!SUELTO&&!CRUCE&&o.el.paused){SUELTO=true;o.el.muted=true;if(!o.el.src)o.el.src=pedida();const pr=o.el.play();if(pr&&pr.then)pr.then(()=>{if(o!=MAZOS[cual]&&!CRUCE)o.el.pause()},()=>{SUELTO=false})}}
-try{volumen();sonar()}catch(e){}
+ const o=MAZOS[1-cual];if(!SUELTO&&!CRUCE&&o.el.paused){SUELTO=true;o.el.muted=true;prepara();const pr=o.el.play();if(pr&&pr.then)pr.then(()=>{if(o!=MAZOS[cual]&&!CRUCE)o.el.pause()},()=>{SUELTO=false})}}
+try{MAZOS[0].u=pedida();MAZOS[0].v=PAREJO[pedida()];volumen();sonar();addEventListener('load',prepara)}catch(e){}
 function R(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)}
 const BH=100,GAP=8,TOP=80;let LW=200,camX=0,GAPS=[],LH=100;const SY=k=>(k-1)*(BH+GAP);let SG=1;
 function solidC(c){return c=='M'||c=='W'||c=='#'||c=='T'||c=='Z'||c=='z'||c=='='||c=='H'||c=='X'}
