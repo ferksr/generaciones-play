@@ -1040,7 +1040,7 @@ function hundida(y,w,h){D(0,y,w,2,'#2b1f3f');D(0,y,2,h,'#2b1f3f');
  D(2,y+h-2,w-2,2,'#fff7e4');D(w-2,y+2,2,h-2,'#fff7e4')}
 // las cámaras y los suavizados avanzan con los pasos del juego, no con cada dibujo: si no, en pantallas de 90 o 120 Hz el personaje va y vuelve
 let CFR=0,PASOS=1;
-function draw(){PASOS=Math.max(0,Math.min(6,fr-CFR));CFR=fr;if(fr%2==0)drawSky();if(document.body.classList.contains&&document.body.classList.contains('menu')===true)return;const w=LW*A,h=LH*A,z=fino();if(ART.width!=w*z||ART.height!=h*z){ART.width=w*z;ART.height=h*z}const dw=DW||w*z,dh=DH||h*z;if(cv.width!=dw||cv.height!=dh){cv.width=dw;cv.height=dh}
+function draw(ya){PASOS=Math.max(0,Math.min(6,fr-CFR));CFR=fr;if(fr%2==0)drawSky();if(!ya&&document.body.classList.contains&&document.body.classList.contains('menu')===true)return;const w=LW*A,h=LH*A,z=fino();if(ART.width!=w*z||ART.height!=h*z){ART.width=w*z;ART.height=h*z}const dw=DW||w*z,dh=DH||h*z;if(cv.width!=dw||cv.height!=dh){cv.width=dw;cv.height=dh}
  {const ver=mira>25&&mira<90,tg=Math.max(0,Math.min(320-LW,(ver?miraX:P.x+3)-LW/2));for(let i=0;i<PASOS;i++){camX+=(tg-camX)*.12;if(INTRO!=null)camX=-lejos();if(!mira&&tg>0&&tg<320-LW)camX=Math.round((camX-P.x)*A)/A+P.x;else camX=Math.round(camX*A)/A}}
  avivar();acomodar();const main=cx;cx=ax;cx.setTransform(z,0,0,z,0,0);cx.imageSmoothingEnabled=false;cx.clearRect(0,0,w,h);
  for(let k=1;k<=N;k++)strip(k);for(let k=1;k<N;k++)sep(SY(k)+BH-.5);
@@ -1282,12 +1282,14 @@ Object.defineProperties(MOTOR,Object.getOwnPropertyDescriptors({tramos:2,W,H,T,A
  cargar(l){LV[-1]=l;if(Object.keys(BASE).length>4)for(const k in BASE){if(BASE[k].width)BASE[k].width=0;delete BASE[k]}load(-1);state='pause';return grids[1]},
  con(c,f){const a=[cx,g,SG,camX];cx=c;g=grids[1];SG=1;camX=0;try{f()}finally{[cx,g,SG,camX]=a}},
  jugar(k){SR=null;started=true;ov.classList.add('hid');document.body.classList.remove('menu');entrar(-1);if(k)setAct(k)},
+ // la guía del editor juega sin salir del editor: corre el motor de a pasos y copia lo que dibuja
+ frena(){const v=state;state='pause';return v},sigue(v){state=v},pinta(){draw(1);return cv},
  alTocar(f){ALTOCAR=f},// un link con un nivel adentro: el play de la portada lo abre
  editar(){ov.classList.remove('hid');document.body.classList.add('menu')},
  salir(){load(0);state='end';showMenu()}}));
 window.__P={LV,load,entrar,showEnd,escenaFinal,get INTRO(){return INTRO},resetEra,setAct,recompute,hasKey,update,K,KP,get E(){return E},get PL(){return PL},get act(){return act},get state(){return state},get P(){return P},get g(){return g}};
 }
 </script>
-<script src="editor.js?v=4"></script>
+<script src="editor.js?v=5"></script>
 </body>
 </html>
