@@ -57,7 +57,7 @@ body{background:none}
 #bl::after,#br::after,#bj::after{content:'';position:absolute;inset:-14px 0 0}#bl::after{left:-12px;right:-4px}#br::after{left:-4px;right:-14px}#bj::after{right:-12px}@media (orientation:landscape){#bj::after{top:0;left:-14px}}
 .top{height:36px;min-width:36px;border-radius:0;color:#573187}
 #ov h1,#end h1{background:none;border:0;padding:0;box-shadow:none;outline:0;text-shadow:none;line-height:0}
-#ov{justify-content:safe center;overflow-y:auto}#ov>*{flex-shrink:0}#ov h1{margin:14px 0 10px}.cartel{display:block}
+#ov{justify-content:safe center;overflow:hidden}#ov>*{flex-shrink:0}#ov:not(.portada)>*{zoom:var(--z,1)}#ov h1{margin:14px 0 10px}.cartel{display:block}
 #ayuda{margin:0;line-height:1.7;text-align:left}#ayuda.hid{display:none}
 .chispas{position:fixed;pointer-events:none;image-rendering:pixelated;z-index:6}
 .cartel{width:176px;height:auto}#ov.portada .cartel{width:min(92vw,420px)}
@@ -1126,7 +1126,7 @@ addEventListener('keyup',e=>{const k=km[e.key];if(k)K[k]=0});
 const ov=document.getElementById('ov'),grid=document.getElementById('grid');
 // la portada con su play se ve en toda entrada: ese toque es el que deja sonar la música. ALTOCAR: a dónde lleva, si la entrada pedía algo más que el menú
 let ALTOCAR=null;
-ov.addEventListener('click',()=>{ov.classList.remove('portada');const ir=ALTOCAR;if(!ir)return;ALTOCAR=null;ov.classList.add('hid');document.body.classList.remove('menu');ir()});
+ov.addEventListener('click',()=>{if(ov.classList.contains('portada'))setTimeout(encajar);ov.classList.remove('portada');const ir=ALTOCAR;if(!ir)return;ALTOCAR=null;ov.classList.add('hid');document.body.classList.remove('menu');ir()});
 // el jefe (boss) se abre recién con todos los demás niveles ganados
 // el jefe pide ganar antes todos los niveles que lo preceden (63)
 function numero(i){return LV[i].n||i+1}
@@ -1212,7 +1212,10 @@ function escenaFinal(){const c=CINE,keep=cx;c.t++;
 function showEnd(){musica('creditos');document.body.classList.add('menu');document.getElementById('et').textContent=FIN?'Speedrun: '+reloj(FIN):'Tiempo: '+reloj(TT);FIN=0;document.getElementById('estr').innerHTML=LV.filter((l,i)=>ganado(i)).map(()=>ico('star',3)).join('');const ec=document.getElementById('ecv');ec.width=900;ec.height=(120+BAJO)*3;estreno();ec.style.width=Math.min(900/(typeof devicePixelRatio=='number'&&devicePixelRatio||1),innerWidth*.96)+'px';escenaFinal();document.getElementById('end').classList.remove('hid')}
 document.getElementById('eb').addEventListener('click',()=>{document.getElementById('end').classList.add('hid');showMenu()});
 let started=false;function showMenu(){guardarHistoria();soltar();alMenu();opciones(false);document.getElementById('end').classList.add('hid');if(state=='win'||state=='end'){started=false;state='pause'}const nx=PROBAR?LV.length:ultimo()+3;// se ven los ganados, los 3 que siguen y un candado: nunca cuántos niveles hay
- grid.innerHTML=LV.slice(0,nx+2).map((l,i)=>{const lk=i>nx||cerrado(i);return '<button class="'+(ganado(i)?'done':lk?'lock':'')+(l.boss?' jefe':'')+'" data-i="'+i+'" '+(lk?'disabled aria-label="Nivel bloqueado">'+(l.boss?ico('robot',2):''):'aria-label="Nivel '+numero(i)+(ganado(i)?', con estrella':'')+'">'+(l.boss?ico('robot',2):'<b>'+numero(i)+'</b>')+'<i class="st'+(ganado(i)?' on':'')+'"></i>')+'</button>'}).join('');ov.classList.remove('hid');document.body.classList.add('menu');document.getElementById('go').textContent=started?'Seguir':'Jugar';if(state=='play')state='pause'}
+ grid.innerHTML=LV.slice(0,nx+2).map((l,i)=>{const lk=i>nx||cerrado(i);return '<button class="'+(ganado(i)?'done':lk?'lock':'')+(l.boss?' jefe':'')+'" data-i="'+i+'" '+(lk?'disabled aria-label="Nivel bloqueado">'+(l.boss?ico('robot',2):''):'aria-label="Nivel '+numero(i)+(ganado(i)?', con estrella':'')+'">'+(l.boss?ico('robot',2):'<b>'+numero(i)+'</b>')+'<i class="st'+(ganado(i)?' on':'')+'"></i>')+'</button>'}).join('');ov.classList.remove('hid');document.body.classList.add('menu');document.getElementById('go').textContent=started?'Seguir':'Jugar';if(state=='play')state='pause';encajar()}
+// R280: el menú entra entero, sin desplazamiento; si no cabe, se achica parejo
+function encajar(){const o=document.getElementById('ov');if(!o.style.setProperty)return;o.style.setProperty('--z',1);for(let i=0,z=1;i<8&&o.scrollHeight>o.clientHeight+1;i++){z*=o.clientHeight/o.scrollHeight-.005;o.style.setProperty('--z',z)}}
+addEventListener('resize',encajar);if(typeof document=='object'&&document.fonts)document.fonts.ready.then(encajar);
 grid.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;{const l=LV[+b.dataset.i];if(!(lv&&(l.id==lv.h||l.h==lv.id)))SR=null}// ir y volver entre dos pantallas vinculadas no corta el speedrun
  started=true;ov.classList.add('hid');document.body.classList.remove('menu');entrar(+b.dataset.i)});
 document.getElementById('go').addEventListener('click',()=>{ov.classList.add('hid');document.body.classList.remove('menu');if(started&&state=='pause'){state='play';musica(lv.jefe?'boss':'juego')}else{SR=null;started=true;entrar(nextLv())}});
@@ -1222,8 +1225,8 @@ for(const t of ['pointerdown','pointerup','touchend','keydown'])addEventListener
 const op=document.getElementById('op'),bo=document.getElementById('bo'),bx=document.getElementById('bx');
 const leer=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},guardar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const reloj=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s/60)%60;return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(s%60).padStart(2,'0')};
-document.getElementById('ay').addEventListener('click',()=>document.getElementById('ayuda').classList.toggle('hid'));
-function opciones(ver){document.getElementById('ayuda').classList.add('hid');op.classList.toggle('hid',!ver);grid.classList.toggle('hid',ver);bo.textContent=ver?'Niveles':'Opciones';bx.textContent='Borrar progreso';if(!ver)return;document.getElementById('vm').value=VM;document.getElementById('vs').value=VS;document.getElementById('rk').innerHTML=leer('generaciones-ranking',[]).map(r=>'<li>'+reloj(r.t)+' &nbsp; '+r.f+'</li>').join('')}
+document.getElementById('ay').addEventListener('click',()=>{document.getElementById('ayuda').classList.toggle('hid');encajar()});
+function opciones(ver){document.getElementById('ayuda').classList.add('hid');op.classList.toggle('hid',!ver);grid.classList.toggle('hid',ver);bo.textContent=ver?'Niveles':'Opciones';bx.textContent='Borrar progreso';setTimeout(encajar);if(!ver)return;document.getElementById('vm').value=VM;document.getElementById('vs').value=VS;document.getElementById('rk').innerHTML=leer('generaciones-ranking',[]).map(r=>'<li>'+reloj(r.t)+' &nbsp; '+r.f+'</li>').join('')}
 bo.addEventListener('click',()=>opciones(op.classList.contains('hid')===true));
 for(const [id,k] of [['vm','generaciones-vol-musica'],['vs','generaciones-vol-sonidos']])document.getElementById(id).addEventListener('input',e=>{const v=+e.target.value;if(id=='vm')VM=v;else VS=v;try{localStorage.setItem(k,v)}catch(_){}au();if(id=='vs')suena('llave')});
 // el speedrun es de una sola tirada con el reloj corriendo siempre: si se sale de la aplicación, se corta
