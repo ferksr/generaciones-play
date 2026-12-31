@@ -445,8 +445,8 @@ function*obra(e){yield*espera(e.l?500:350);for(const s of e.f.split(';')){const 
 // ----- La ayuda del juego -----
 // La misma mano y el mismo motor: dos épocas se mueven, un toque reinicia la activa y otro lo deshace; apretado, todo el nivel
 const botonAyuda=()=>({x:innerWidth/2-39,y:innerHeight-102,w:78,h:74});
-function ayuda(){const volver=M.aparte();GU={ayuda:1,volver,H:[innerWidth*.72,innerHeight*.8],icono:'reset',dt:16};DEDOS.clear();G=null;document.body.classList.add('editor');GU.gen=obraAyuda();pedir()}
-function cierraAyuda(){if(GU.luz)GU.luz.soltar();const v=GU.volver;GU=null;document.body.classList.remove('editor');M.K.l=M.K.r=M.K.j=M.KP.j=0;v()}
+function ayuda(){const volver=M.aparte();GU={ayuda:1,volver,H:[innerWidth*.72,innerHeight*.8],icono:'reset',dt:16};DEDOS.clear();G=null;document.body.classList.add('editor');lz.setAttribute('aria-label','Ayuda');GU.gen=obraAyuda();pedir()}
+function cierraAyuda(){if(GU.luz)GU.luz.soltar();const v=GU.volver;GU=null;document.body.classList.remove('editor');lz.setAttribute('aria-label','Editor de niveles');M.K.l=M.K.r=M.K.j=M.KP.j=0;v()}
 function*obraAyuda(){const n=muestra([2,'.........1./.........##/.........##/.E......2##'],'s 5,8'),dedo=()=>medio(botonAyuda());
  const hace=(f)=>{M.sigue('play');M.callado(f);M.frena()},pasa=d=>cine(d,null,1,1);
  function*toca(icono){yield*mano2(dedo());GU.baja=1;yield*espera(160);hace(()=>M.reiniciar(M.act));GU.baja=0;GU.icono=icono;yield*espera(250);yield*mano2([innerWidth*.72,innerHeight*.8]);yield*pasa('w1')}
