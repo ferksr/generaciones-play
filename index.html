@@ -847,28 +847,32 @@ for(const n of FALTAN){const im=new Image();im.onload=()=>{IMG[n]=im;for(const k
 function pega(q,n,x,y,w,h){const s=SPR.cosas[n];if(IMG.cosas)q.drawImage(IMG.cosas,s[0],s[1],s[2],s[3],x,y,w??s[2],h??s[3])}
 function drawHero(b,a,tint){const gi=Math.max(0,Math.min(3,b.gi||0)),piedra=tint=='piedra',f=piedra?0:heroFrame(b,tint),x=Math.round((b.x+3)*A)-20,y=Math.round((b.y+8)*A)-PIE_Y-2+(piedra?0:1),im=IMG['p'+gi];
  if(!im)return;const Y=y+(f>=35&&f<=37?SPR.tendido[gi]/3:0);cx.save();if((b.fc||1)<0){cx.translate(x+FW,Y);cx.scale(-1,1)}else cx.translate(x,Y);cx.drawImage(im,f*FW*3,piedra?FH*3:0,FW*3,FH*3,0,0,FW,FH);cx.restore()}
-// objeto que ya tomó otra época: su contorno de puntos
-function contorno(n,x,y){pon(n+'_c',x,y)}
+// R268: lo que ya tomó otra época queda gris y con el borde de rayas: está, pero no se puede agarrar
+const GRIS={};function gris(n,x,y){let c=GRIS[n];if(!c){if(!IMG.cosas)return;const o=obj(n),[a,q]=lienzo(o.w,o.h),m=cx;cx=q;pon(n,0,0);cx=m;const id=q.getImageData(0,0,o.w,o.h),d=id.data;for(let i=0;i<d.length;i+=4){const l=Math.round((d[i]*.3+d[i+1]*.59+d[i+2]*.11)*.55+105);d[i]=l;d[i+1]=l;d[i+2]=Math.min(255,l+8)}q.putImageData(id,0,0);c=GRIS[n]=a}const g0=cx.globalAlpha;cx.globalAlpha=g0*.75;cx.drawImage(c,Math.round(x),Math.round(y));cx.globalAlpha=g0}
+const RAY={};function rayas(n,x,y){let c=RAY[n];if(!c){if(!IMG.cosas)return;const o=obj(n),w=o.w+2,h=o.h+2,[a,q]=lienzo(w,h),m=cx;cx=q;pon(n,1,1);cx=m;const d=q.getImageData(0,0,w,h).data,on=(i,j)=>i>=0&&j>=0&&i<w&&j<h&&d[(j*w+i)*4+3]>100,[b,r]=lienzo(w,h);r.fillStyle='#46414f';for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(!on(i,j)&&(on(i-1,j)||on(i+1,j)||on(i,j-1)||on(i,j+1))&&(i+j)%6<4)r.fillRect(i,j,1,1);c=RAY[n]=b}cx.drawImage(c,Math.round(x)-1,Math.round(y)-1)}
+function bloqueado(c,x,y){const [n,X,Y]=c=='k'?['llave',x*AT+5,y*AT+(apoyado(c,x,y)?4:-2)]:c=='b'?['bomba',x*AT,y*AT-3]:['tablas',x*AT-6,y*AT-1];gris(n,X,Y);rayas(n,X,Y)}
 function pon(n,x,y,flip){const o=obj(n);x=Math.round(x);y=Math.round(y);cx.save();if(flip){cx.translate(x+o.w,y);cx.scale(-1,1)}else cx.translate(x,y);if(o.im)cx.drawImage(o.im,o.dx,o.dx);else pega(cx,o.de,0,0,o.w,o.h);cx.restore()}
 const HALO={};function halo(x,y,r,c){const k=r+c;if(!HALO[k]){const h=document.createElement('canvas');h.width=h.height=r*2+1;const q=h.getContext('2d');q.fillStyle=c;[1,.74,.5].forEach(t=>{q.globalAlpha=.11;const R0=r*t;for(let j=-Math.floor(R0);j<=R0;j++){const s=Math.floor(Math.sqrt(R0*R0-j*j));q.fillRect(r-s,r+j,s*2+1,1)}});HALO[k]=h}cx.drawImage(HALO[k],Math.round(x-r),Math.round(y-r))}
 function brillo(x,y,t){t=(fr+t*31)%150;if(t>22)return;const L=t<6||t>16?1:2;D(x-L,y,L*2+1,1,'#ffffff');D(x,y-L,1,L*2+1,'#ffffff')}
-function star(X,Y,on,old,dot){const x=X*A-1,y=Y*A-2;if(dot){pon('punteada',x-1,y-1);ribete('punteada',x-1,y-1,1);return}const b=Math.round(Math.sin(fr/14)*1.6);halo(x+10,y+11+b,15,'#fff0a0');pon('estrella',x-1,y+b-1);brillo(x+17,y+4+b,X);brillo(x+3,y+17+b,X+3);brillo(x-2,y+5+b,X+2)}
+function star(X,Y,on,old,dot){const x=X*A-1,y=Y*A-2;if(dot){pon('punteada',x-1,y-1);sombra('punteada',x-1,y-1);return}const b=Math.round(Math.sin(fr/14)*1.6);halo(x+10,y+11+b,15,'#fff0a0');pon('estrella',x-1,y+b-1);brillo(x+17,y+4+b,X);brillo(x+3,y+17+b,X+3);brillo(x-2,y+5+b,X+2)}
 // a quién muestra la estatua de la época k: el último que rompió o mató antes de ella
 function heroe(k){for(let j=k-1;j>0;j--){for(let m=N;m>0;m--)if(E[m].away.some(a=>a.h==j&&a.t=='blast'))return m;if(E[j].harm)return j}return 1}
 // la estatua mira hacia el lado abierto, nunca contra la pared (se miran hasta 3 casilleros de cada lado)
 function frente(x,y){const libre=d=>{let n=0;while(n<3&&!solidC(tile(x+d*(n+1),y)))n++;return n};return libre(1)>=libre(-1)?1:-1}
 // llaves y semillas con algo firme debajo descansan en el piso; solo las que cuelgan de una soga se mecen
 function apoyado(c,x,y){const u=tile(x,y+1);return!(LV[li].r[y][x]==c&&!solidC(LV[li].r[y+1][x]))&&(solidC(u)||u=='L'||'kbc'.includes(u))}
-// en las franjas de otras épocas el sepia aclara todo: lo chico que se agarra lleva un ribete oscuro para que no se pierda en el fondo
-const RIB={};function ribete(n,x,y,solo){let c=RIB[n];if(!c){if(!IMG.cosas)return;const o=obj(n),[a,q]=lienzo(o.w,o.h),m=cx;cx=q;pon(n,0,0);cx=m;q.globalCompositeOperation='source-in';q.fillStyle='#2b1c12';q.fillRect(0,0,o.w,o.h);c=RIB[n]=a}for(const [dx,dy] of solo?[[0,0]]:[[1,0],[-1,0],[0,1],[0,-1]])cx.drawImage(c,Math.round(x)+dx,Math.round(y)+dy)}
+// el dibujo en oscuro debajo de la estrella punteada, para que no se pierda en el fondo
+const RIB={};function sombra(n,x,y){let c=RIB[n];if(!c){if(!IMG.cosas)return;const o=obj(n),[a,q]=lienzo(o.w,o.h),m=cx;cx=q;pon(n,0,0);cx=m;q.globalCompositeOperation='source-in';q.fillStyle='#2b1c12';q.fillRect(0,0,o.w,o.h);c=RIB[n]=a}cx.drawImage(c,Math.round(x),Math.round(y))}
 // R272: en una pila, la de abajo va adelante y cada una de arriba asoma media por detrás (la lógica sigue en casilleros)
 function apilado(k,x,y){const drops=caidas(k);if(!drops.length)return 0;const de=(y)=>{if(y>=H||!'kbc'.includes(g[y][x]))return 0;const [ox,oy]=deDonde(g,x,y);return drops.some(p=>p.x==ox&&p.y==oy)?g[y][x]:0};
  if(!de(y))return 0;let base=y;while(de(base+1))base++;const alto=(y)=>{const c=de(y);return c=='b'?18:c=='c'?14+(Math.ceil(tablas(k,deDonde(g,x,y))/4)-1)*7:14};
  let dy=0;for(let j=base-1;j>=y;j--)dy+=AT-alto(j+1)+alto(j)/2;return Math.round(dy)}
-function drawTile(c,x,y){const X=x*AT,q=(c=='k'||c=='s')&&apoyado(c,x,y),Y=y*AT+(q?6:0),b=q?0:Math.round(Math.sin(fr/14+x)*1.6);
- if(c=='k'){halo(X+10,Y+9+b,13,'#fff0a0');if(SG!=act)ribete('llave',X+5,Y-2+b);pon('llave',X+5,Y-2+b);brillo(X+8,Y+1+b,x);brillo(X+15,Y+10+b,x+2);return}
+function drawTile(c,x,y){const X=x*AT,q=(c=='k'||c=='s')&&apoyado(c,x,y),Y=y*AT+(q?6:0);let b=q?0:Math.round(Math.sin(fr/14+x)*1.6);
+ // R268: lo que se puede agarrar tiene un brillo detrás y, si está en el piso, cada tanto da un saltito
+ if('kbcs'.includes(c)){const t=(fr+x*23)%100;if(apoyado(c,x,y))b=t<24?-Math.round(Math.sin(Math.PI*t/24)*6):0;const g0=cx.globalAlpha;cx.globalAlpha=g0*(.75+.25*Math.sin(fr/16+x));halo(X+(c=='c'?4:10),Y+11,c=='c'?22:18,'#fff6c0');halo(X+(c=='c'?4:10),Y+11,c=='c'?15:12,'#fffbe0');cx.globalAlpha=g0}
+ if(c=='k'){halo(X+10,Y+9+b,13,'#fff0a0');pon('llave',X+5,Y-2+b);brillo(X+8,Y+1+b,x);brillo(X+15,Y+10+b,x+2);return}
  if(c=='b'){pon('bomba',X,Y-3);const f=(fr>>2)%3;D(X+15,Y+1-f%2,2,2,'#ffb52e');D(X+14+f,Y-1,1,1,'#ff7a3a');D(X+17-f,Y+2-f,1,1,'#fff3ae');return}
- if(c=='s'){halo(X+10,Y+9+b,15,'#eaffb0');if(SG!=act)ribete('semilla',X,Y-1+b);pon('semilla',X,Y-1+b);return}
+ if(c=='s'){halo(X+10,Y+9+b,15,'#eaffb0');pon('semilla',X,Y-1+b);return}
  if(c=='p'){const [ox,oy]=deDonde(g,x,y),a=CAE.get(SG+'p'+ox+','+oy);pon(a&&fr-a.f<2&&a.y<y*AT?'semilla':'brote',X,Y-1);return}/* mientras cae es semilla */
  if(c=='c'){for(let i=Math.ceil(tablas(SG,[x,y])/4)-1;i>=0;i--)pon('tablas',X-6+(i%2)*2,Y-1-i*7);return}// una pila por cada 4 tablones
  if(c=='X'){lapidaEn(x,y);return}
@@ -1002,7 +1006,7 @@ function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-
  const keep=g;g=grids[k];SG=k;if(!TB[k]&&fr-GF[k]<3)cx.translate(0,1);if(TB[k]){const a=TB[k]*.19*A,s=fr&2?1:-1;cx.translate(Math.round((Math.random()-.5)*a),Math.round(s*a*(.6+Math.random()*.4)))}bg(k,k!=cur);statueFx(k);const mundo=()=>cx.translate(-cam,-TOP*A);
  for(let x=1;x<W-1;x++)if(g[H-1][x]!='#'){const X=x*AT-cam;if(X>-AT&&X<w)for(let i=0;i<8;i++){cx.fillStyle='rgba(70,100,190,'+(.07+i*.06)+')';cx.fillRect(X,(H-1)*AT-TOP*A-14+i*4+(x%2),AT,4)}}
  if(k==cur)cx.drawImage(colgantes(),VIS[k].x*A,VIS[k].y*A);if(lv.jefe){cx.save();mundo();jefeDibuja(k);cx.restore()}{if(CA.length&&cam>=0){cx.save();cx.translate(-cam,(TY*T-TOP)*A);arbolesCayendo(k);cx.restore()}const im=capaFija(k),Y=(TY*T-TOP)*A,iw=im.width/3,ih=im.height/3;if(cam<0){cx.drawImage(pisoIntro(k),-cam-(W-1)*AT,Y,iw,ih);cx.save();cx.beginPath();cx.rect(AT-cam,Y-99,iw,ih+198);cx.clip();cx.drawImage(im,-cam,Y,iw,ih);cx.restore()}else cx.drawImage(im,-cam,Y,iw,ih)}mundo();sogas();puertasDibuja(k);if(lv.eco)ecoDibuja(k);if(lv.h)pedestales(k);if(lv.jefe)jefeDelante(k)
- for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcspZHX1234'.includes(c)||(lv.jefe&&c>='1'&&c<='4')||('kbc'.includes(c)&&cayendo(k,...deDonde(g,x,y))))continue;if('kbcs'.includes(c)&&LV[li].r[y][x]==c&&!solidC(LV[li].r[y+1][x]))soga(g,x,y);cx.save();cx.translate(0,('kbcspXH'.includes(c)?bajada(k,c,x,y):0)+('kbc'.includes(c)?apilado(k,x,y):0));if('kbc'.includes(c)&&lockd(k,deDonde(g,x,y),c)){cx.globalAlpha=.4;drawTile(c,x,y);cx.globalAlpha=1;if(c=='k')contorno('llave',x*AT+5,y*AT+(apoyado(c,x,y)?4:-2));if(c=='b')contorno('bomba',x*AT,y*AT-3);if(c=='c')contorno('tablas',x*AT-6,y*AT-1)}else drawTile(c,x,y);cx.restore()}
+ for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcspZHX1234'.includes(c)||(lv.jefe&&c>='1'&&c<='4')||('kbc'.includes(c)&&cayendo(k,...deDonde(g,x,y))))continue;if('kbcs'.includes(c)&&LV[li].r[y][x]==c&&!solidC(LV[li].r[y+1][x]))soga(g,x,y);cx.save();cx.translate(0,('kbcspXH'.includes(c)?bajada(k,c,x,y):0)+('kbc'.includes(c)?apilado(k,x,y):0));if('kbc'.includes(c)&&lockd(k,deDonde(g,x,y),c))bloqueado(c,x,y);else drawTile(c,x,y);cx.restore()}
  caenPerdidos(k);
  caidos(k);for(const act1 of [0,1])for(let m=1;m<=N;m++){const e=E[m];if((m==act)!=act1||e.dead||PL[m].at!=k)continue;if(m==act&&k!=act)continue;drawChar(m,k)}
  BQ.forEach(b=>{if(b.k==k&&b.fuse&&!b.done){const X=b.x*AT,Y=b.y*AT;pon('bomba',X,Y-8);D(X+15,Y-5,2,2,(fr>>1)%2?'#fff3ae':'#ff7a3a')}});
@@ -1019,6 +1023,8 @@ function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-
  if(desde>=0&&desde<12&&k!=act){cx.fillStyle='rgba(255,250,230,'+((12-desde)/12*.8)+')';cx.fillRect(0,oy,w,h)}
  if(FL[k]>0){cx.fillStyle='rgba(255,246,210,'+(FL[k]/24*.55)+')';cx.fillRect(0,oy,w,h);FL[k]--}
  if(k!=cur){cx.globalCompositeOperation='color';cx.globalAlpha=.7;cx.fillStyle='#a57f4e';cx.fillRect(0,oy,w,h);cx.globalAlpha=1;cx.globalCompositeOperation='multiply';cx.fillStyle='#f6e6c4';cx.fillRect(0,oy,w,h);cx.globalCompositeOperation='source-over';cx.fillStyle='rgba(255,236,196,.08)';cx.fillRect(0,oy,w,h)}
+ // R268: lo que se agarra conserva su color también en las épocas en sepia
+ if(k!=cur){cx.save();cx.translate(-cam,oy-TOP*A);const kg=g,sg=SG;g=grids[k];SG=k;for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcs'.includes(c)||('kbc'.includes(c)&&cayendo(k,...deDonde(g,x,y))))continue;cx.save();cx.translate(0,bajada(k,c,x,y)+('kbc'.includes(c)?apilado(k,x,y):0));if('kbc'.includes(c)&&lockd(k,deDonde(g,x,y),c))bloqueado(c,x,y);else drawTile(c,x,y);cx.restore()}g=kg;SG=sg;cx.restore()}
  if(k!=act&&PL[act].at==k&&!E[act].dead){cx.save();cx.translate(-cam,oy-TOP*A);const kg=g;g=grids[k];drawChar(act,k);g=kg;cx.restore()}
  // el marco va en el borde de lo que se ve de la franja
  if(!FILMA){const v=VIS[k];cx.translate(v.x*A,0);if(N>1&&k!=cur)saliente(oy+v.y*A,v.w*A,v.h*A);else hundida(oy+v.y*A,v.w*A,v.h*A)}
