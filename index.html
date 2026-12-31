@@ -258,7 +258,7 @@ const parcheRoto=k=>fx(k).blasts.some(([x,y])=>lv.jefe[k].Q.some(([x0,y0,x1,y1])
 function vidas(){for(let k=1;k<=N;k++){const roto=parcheRoto(k);if(roto&&!E[k].star){const [x0,y0]=lv.jefe[k].Q[0],X=x0*T+10,Y=y0*T+10;temblar(k,14);estallido(k,X,Y);bajar(.9,.2);suena('parche',4,k);burst(X,Y,'#ff7a3a',30);burst(X,Y,'#e7ac4c',20)}E[k].star=roto}}
 // el árbol que se queda sin piso ya está abajo para el mundo; la bajada es solo dibujo, así nada depende de lo que dure
 let CA=[];const cuadrosCaida=c=>Math.min(24,10+3*(c.y1-c.y0)),arbolCae=(k,x,y)=>CA.find(c=>c.k==k&&c.x==x&&c.y==y&&c.li==li&&fr>=c.t&&fr-c.t<cuadrosCaida(c));
-function rehace(){for(let k=1;k<=N;k++){const v=grids[k];grids[k]=gridFor(k);if(v&&v.li==li)for(const q of grids[k].arb){const a=v.arb.find(b=>b.x==q.x&&b.y==q.y);if(a&&q.gy>a.gy)CA.push({k,li,x:q.x,y:q.y,y0:a.gy,y1:q.gy,t:fr})}grids[k].li=li}}
+function rehace(){for(let k=1;k<=N;k++){const v=grids[k];grids[k]=gridFor(k);if(v&&v.li==li)for(const q of grids[k].arb){const a=v.arb.find(b=>b.x==q.x&&b.y==q.y);if(a&&q.gy>a.gy)CA.push({k,li,x:q.x,y:q.y,y0:a.gy,y1:q.gy,t:fr});else if(!a&&q.gy>q.y&&v[q.y][q.x]=='s')CA.push({k,li,x:q.x,y:q.y,y0:q.y,y1:q.gy,t:fr,semilla:1})}/* R283: la semilla colgada cae antes de ser árbol */grids[k].li=li}}
 // Algo apareció donde hay alguien (R244/R271/R285). Nunca se atraviesa lo que ya estaba: lo que crece o se arma (árbol, estatua, tumba, tablas) lo sube;
 // lo que vuelve a su lugar (reja, pared) no levanta a nadie, apenas lo corre. Si no hay dónde, lo aplasta.
 let PREVIO=null;// cómo estaba el mundo antes de reiniciar una época: la reja ya volvió cuando se acomoda a cada uno
@@ -763,6 +763,7 @@ function suelo(gr,sd){const [c,q]=lienzo(W*C3,(H-TY)*C3),S=(x,y)=>x<0||x>=W||y>=
 const arbolDe=(gr,x,y)=>gr.arb&&gr.arb.find(a=>{if(a.x!=x||y>a.gy)return 0;for(let q=y;q<=a.gy;q++)if(gr[q][x]!='T')return 0;return 1}),enAire=(gr,x,y)=>{const a=arbolDe(gr,x,y);return a&&arbolCae(grids.indexOf(gr),a.x,a.y)},dibujoCaido=(gr,x,y)=>{const a=arbolDe(gr,x,y);return a&&a.caido&&SPR.cosas.caido1};
 function copa(q,n,X,Y,caido){const m=(caido?'caido':'copa')+n,s=SPR.cosas[m];pega(q,m,X+30-(s[2]>>1),caido?Y+n*C3-s[3]:Y-9)}
 function arbolesCayendo(k){CA=CA.filter(c=>c.li==li&&fr-c.t<cuadrosCaida(c));const gr=grids[k];for(const c of CA){if(c.k!=k)continue;const a=gr.arb.find(b=>b.x==c.x&&b.y==c.y);if(!a){c.t=-99;continue}
+ if(c.semilla){const u=(fr-c.t)/cuadrosCaida(c);pon('semilla',c.x*AT,Math.round((c.y0+(c.y1-c.y0)*u*u-TY)*AT-1+6*u));continue}
  let n=0;while(n<4&&gr[a.gy-n][a.x]=='T')n++;if(!n)continue;const u=(fr-c.t)/cuadrosCaida(c),d=(1-u*u)*(c.y1-c.y0)*C3,X=a.x*C3,Y=(a.gy-n+1-TY)*C3-d;if(fr-c.t==cuadrosCaida(c)-1&&!c.toco){c.toco=1;temblar(k,3);suena('caer',1,k)}
  cx.save();cx.scale(1/3,1/3);const cd=a.caido&&SPR.cosas.caido1;if(!cd)for(let i=0;i<n;i++){pega(cx,'tronco',X+12,Y+i*C3+6);if(i==n-1)pega(cx,'raiz',X-3,Y+i*C3+C3-15)}copa(cx,n,X,Y,cd);cx.restore()}}
 function terreno(gr,sd){
@@ -866,7 +867,7 @@ function drawTile(c,x,y){const X=x*AT,q=(c=='k'||c=='s')&&apoyado(c,x,y),Y=y*AT+
  if(c=='k'){halo(X+10,Y+9+b,13,'#fff0a0');if(SG!=act)ribete('llave',X+5,Y-2+b);pon('llave',X+5,Y-2+b);brillo(X+8,Y+1+b,x);brillo(X+15,Y+10+b,x+2);return}
  if(c=='b'){pon('bomba',X,Y-3);const f=(fr>>2)%3;D(X+15,Y+1-f%2,2,2,'#ffb52e');D(X+14+f,Y-1,1,1,'#ff7a3a');D(X+17-f,Y+2-f,1,1,'#fff3ae');return}
  if(c=='s'){halo(X+10,Y+9+b,15,'#eaffb0');if(SG!=act)ribete('semilla',X,Y-1+b);pon('semilla',X,Y-1+b);return}
- if(c=='p'){pon('brote',X,Y-1);return}
+ if(c=='p'){const [ox,oy]=deDonde(g,x,y),a=CAE.get(SG+'p'+ox+','+oy);pon(a&&fr-a.f<2&&a.y<y*AT?'semilla':'brote',X,Y-1);return}/* mientras cae es semilla */
  if(c=='c'){for(let i=Math.ceil(tablas(SG,[x,y])/4)-1;i>=0;i--)pon('tablas',X-6+(i%2)*2,Y-1-i*7);return}// una pila por cada 4 tablones
  if(c=='X'){lapidaEn(x,y);return}
  if(c=='Z'){if(cayendoReja(SG,x))return;let n=0;while(tile(x,y+n+1)=='Z')n++;pon(n%4==3||(y>TY&&tile(x,y-1)!='Z')?'traba':'rejas',X,Y);if(tile(x,y+1)!='Z')pon('candado',X,Y-7);return}
@@ -916,6 +917,7 @@ function caidos(k){for(let m=1;m<=N;m++){const p=PL[m],q=tCaida(m),w=E[m].tomb;i
 // la caída se ve: la lógica es instantánea y solo el dibujo baja acelerando. CAE recuerda dónde se dibujó cada cosa en cada franja
 const CAE=new Map();
 function bajada(k,c,x,y){const [ox,oy]=deDonde(g,x,y),id=k+c+ox+','+oy,t=y*AT;let a=CAE.get(id);
+ if(c=='p'&&(!a||fr-a.f>8)){const s=CAE.get(k+'s'+ox+','+oy);if(s&&fr-s.f<=8)a={y:s.y,v:0,f:fr}}// el brote arranca donde colgaba la semilla
  if(!a||fr-a.f>8||t<=a.y)a={y:t,v:0};else{a.v=Math.min(10,a.v+1);a.y=Math.min(t,a.y+a.v)}a.f=fr;CAE.set(id,a);return a.y-t}
 // lo que se pierde en el vacío y las tablas sin apoyo también se ven caer, una vez
 function caenPerdidos(k){for(let y=TY;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]=='=')CAE.set(k+'='+x+','+y,{y:y*AT,v:0,f:fr});
