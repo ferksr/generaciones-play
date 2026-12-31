@@ -466,8 +466,8 @@ M.alMenu=()=>{bed.classList.toggle('hid',!M.abierto());bed.classList.toggle('pul
 lz.addEventListener('pointerdown',bajo);addEventListener('pointermove',mueve);for(const t of ['pointerup','pointercancel'])addEventListener(t,sube);lz.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 lz.addEventListener('wheel',e=>{if(GU)return;if(V=='lista')LISTA=Math.max(0,Math.min(L.fin,LISTA+e.deltaY));else if(e.ctrlKey){if(e.preventDefault)e.preventDefault();acercar(L.c*Math.exp(-e.deltaY/200),(e.clientX-L.lx)/L.c+SX,(e.clientY-L.ly)/L.c+SY,e.clientX,e.clientY)}else SX=Math.max(0,Math.min(L.max,SX+(e.deltaX||e.deltaY)/60));pedir()},{passive:false});
 addEventListener('resize',pedir);
-// con teclado: flechas mueven el casillero (o el área), Enter o espacio pone, Suprimir borra, , y . cambian de pieza, + y - acercan, P prueba
-addEventListener('keydown',e=>{if(GU){cierraGuia();return}if(JUEGA||V!='dibujo'||!L||!document.body.classList.contains('editor'))return;const k=e.key.length>1?e.key:e.key.toLowerCase(),usa=f=>{e.preventDefault();if(!D.mano){D.mano=1;guardar()}f();pedir()};
+// con teclado: flechas mueven el casillero (o el área), Enter o espacio pone, Suprimir borra, , y . cambian de pieza, + y - acercan, P prueba, ? abre la guía
+addEventListener('keydown',e=>{if(GU){if(!/^(Shift|Control|Alt|Meta)/.test(e.key))cierraGuia();return}if(e.key=='?'&&!JUEGA&&document.body.classList.contains('editor')){e.preventDefault();guia();return}if(JUEGA||V!='dibujo'||!L||!document.body.classList.contains('editor'))return;const k=e.key.length>1?e.key:e.key.toLowerCase(),usa=f=>{e.preventDefault();if(!D.mano){D.mano=1;guardar()}f();pedir()};
  if(e.ctrlKey||e.metaKey){if(k=='z'||k=='y')usa(()=>accion({id:e.shiftKey||k=='y'?'rehacer':'atras'}));return}
  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[k],hace=f=>usa(()=>{const a=estado();if(cambiar(f()))suena('tabla',1);else suena('cerrada',1);anotar(a)});
  if(d&&SEL&&!CURSOR){usa(()=>{const a=estado(),m=correrlo(N,SEL,SEL.x+d[0],SEL.y+d[1]);if(m){SEL=m[1];mirar(SEL);cambiar(m[0]);anotar(a)}});return}
