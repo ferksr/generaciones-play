@@ -259,13 +259,24 @@ function vidas(){for(let k=1;k<=N;k++){const roto=parcheRoto(k);if(roto&&!E[k].s
 // el árbol que se queda sin piso ya está abajo para el mundo; la bajada es solo dibujo, así nada depende de lo que dure
 let CA=[];const cuadrosCaida=c=>Math.min(24,10+3*(c.y1-c.y0)),arbolCae=(k,x,y)=>CA.find(c=>c.k==k&&c.x==x&&c.y==y&&c.li==li&&fr>=c.t&&fr-c.t<cuadrosCaida(c));
 function rehace(){for(let k=1;k<=N;k++){const v=grids[k];grids[k]=gridFor(k);if(v&&v.li==li)for(const q of grids[k].arb){const a=v.arb.find(b=>b.x==q.x&&b.y==q.y);if(a&&q.gy>a.gy)CA.push({k,li,x:q.x,y:q.y,y0:a.gy,y1:q.gy,t:fr})}grids[k].li=li}}
-function recompute(){if(lv.jefe)vidas();const antes=grids.slice();rehace();ecosDe(antes);for(let k=1;k<=N;k++){const p=PL[k];if(!p||E[k].dead)continue;g=grids[p.at];let n=0;while(hit(p.x,p.y,p)&&n<(p.gr||p.cl?40:3)){p.y-=1;n++}/* algo reapareció encima: a quien estaba en el aire solo lo sube si ya estaba casi arriba; si no, lo corre abajo o al costado */if(hit(p.x,p.y,p)){p.y+=n;for(let d=1;d<=40;d++){if(d<=10&&!hit(p.x,p.y+d,p)){p.y+=d;break}const q=[-d,d].find(v=>!hit(p.x+v,p.y,p));if(q){p.x+=q;break}}}}g=grids[PL[act].at]}
+// Algo apareció donde hay alguien (R244/R271/R285). Nunca se atraviesa lo que ya estaba: lo que crece o se arma (árbol, estatua, tumba, tablas) lo sube;
+// lo que vuelve a su lugar (reja, pared) no levanta a nadie, apenas lo corre. Si no hay dónde, lo aplasta.
+let PREVIO=null;// cómo estaba el mundo antes de reiniciar una época: la reja ya volvió cuando se acomoda a cada uno
+function reubica(p,v){const antes=(tx,ty)=>ty<0||tx<0||tx>=W||solidC(v[ty]&&v[ty][tx]),ya={},nuevo=over(p.x,p.y,p.w,p.h,(c,tx,ty)=>{if(!solidC(c))return 0;if(!antes(tx,ty))return 1;ya[tx+','+ty]=1;return 0});over(p.x,p.y,p.w,p.h,(c,tx,ty)=>{if(solidC(c)&&antes(tx,ty))ya[tx+','+ty]=1;return 0});if(!nuevo){viejoModo(p);return 1}
+ const viejo=(x,y)=>over(x,y,p.w,p.h,(c,tx,ty)=>solidC(c)&&antes(tx,ty)&&!ya[tx+','+ty]),
+ vuelve=over(p.x,p.y,p.w,p.h,(c,tx,ty)=>(c=='Z'||c=='z'||c=='W')&&!solidC(v[ty][tx])),alto=vuelve?0:p.gr||p.cl?40:3,
+ sube=x=>{for(let n=0;n<=alto;n++){if(viejo(x,p.y-n))return-1;if(!hit(x,p.y-n,p))return n}return-1};
+ for(let d=0;d<=12;d++)for(const s of d?[-1,1]:[1]){let libre=true;for(let i=1;i<=d;i++)if(viejo(p.x+s*i,p.y))libre=false;if(!libre)continue;const n=sube(p.x+s*d);if(n>=0){p.x+=s*d;p.y-=n;return 1}}
+ for(let d=1;d<=10&&!viejo(p.x,p.y+d);d++)if(!hit(p.x,p.y+d,p)){p.y+=d;return 1}
+ return 0}
+function viejoModo(p){let n=0;while(hit(p.x,p.y,p)&&n<(p.gr||p.cl?40:3)){p.y-=1;n++}if(hit(p.x,p.y,p)){p.y+=n;for(let d=1;d<=40;d++){if(d<=10&&!hit(p.x,p.y+d,p)){p.y+=d;break}const q=[-d,d].find(v=>!hit(p.x+v,p.y,p));if(q){p.x+=q;break}}}}
+function recompute(){if(lv.jefe)vidas();const antes=grids.slice();rehace();ecosDe(antes);const aplastados=[];for(let k=1;k<=N;k++){const p=PL[k];if(!p||E[k].dead)continue;g=grids[p.at];const v=(PREVIO||antes)[p.at];if(!hit(p.x,p.y,p))continue;if(!v||v.li!=li){viejoModo(p);continue}if(!reubica(p,v))aplastados.push(k)}for(const k of aplastados){E[k]=JSON.parse(JSON.stringify(E[k]));die(k)}g=grids[PL[act].at]}
 function newP(k){const s=startPos(k);return{x:s[0]*T+2,y:s[1]*T+2,vx:0,vy:0,gr:0,co:0,w:6,h:8,fc:1,at:k}}
 function frozenC(m){return m!=act&&!E[m].dead&&!E[act].dead&&PL[m].at==PL[act].at}
 // una puerta que vuelve a cerrarse cae: al que está en su columna lo aplasta, como el puño del autómata. Apenas asomado, lo corre
 function cierra(antes){rehace();rejas().forEach((q,k)=>{for(const x in q)if(!antes[k][x])GC.push({k,x:+x,y0:q[x][0],n:q[x].length,t:fr,li})});
  for(let m=1;m<=N;m++){const p=PL[m];if(E[m].dead)continue;g=grids[p.at];if(over(p.x+2,p.y,p.w-4,p.h,(c,x)=>c=='Z'&&!antes[p.at][x])){E[m]=JSON.parse(JSON.stringify(E[m]));die(m)}}}
-function resetEra(k){const antes=rejas();GA=GA.filter(a=>a.h<k);BQ=BQ.filter(b=>b.by!=k);E[k]=newE();PL[k]=newP(k);cierra(antes);recompute();if(k==act)camX=Math.max(0,Math.min(320-LW,PL[k].x+3-LW/2))}
+function resetEra(k){const antes=rejas();GA=GA.filter(a=>a.h<k);BQ=BQ.filter(b=>b.by!=k);PREVIO=grids.slice();E[k]=newE();PL[k]=newP(k);cierra(antes);recompute();PREVIO=null;if(k==act)camX=Math.max(0,Math.min(320-LW,PL[k].x+3-LW/2))}
 // quien quedó en el aire sigue el salto como si no se hubiera soltado nada (sigue, pleno: lo último que hacía) hasta que el jugador lo dirija; a quien le sacaron el piso mientras estaba quieto no le queda margen para saltar
 // cambiar de época es una pausa: ni el personaje ni lo que dejó encendido avanzan hasta volver
 function setAct(k){if(k<1||k>N||k==act||INTRO!=null)return;if(REC&&!REC.m)anota('t'+k);olvidar();P.jb=JB;KP.j=0;act=k;P=PL[k];JB=P.jb||0;g=grids[P.at];{const v=!P.gr&&!P.cl&&!E[k].dead;P.sigue=v?P.ud:0;P.pleno=v&&P.uj&&!K.j?1:0}if(P.gr&&!hit(P.x,P.y+1,P))P.gr=P.co=0;suena('epoca',1);rsb()}
@@ -332,7 +343,8 @@ function reiniciar(k){if(state!='play'||INTRO!=null)return;const d=DESHACER;DESH
 // avanza de a un píxel; a quien está quieto se lo atraviesa de costado
 function mover(b){let dx=b.vx,s=Math.sign(dx);while(Math.abs(dx)>0){const st=Math.min(1,Math.abs(dx))*s;if(hit(b.x+st,b.y,b)){b.vx=0;break}b.x+=st;dx-=st}
  let dy=b.vy;s=Math.sign(dy);b.gr=0;while(Math.abs(dy)>0){const st=Math.min(1,Math.abs(dy))*s;if(hit(b.x,b.y+st,b)){if(s>0){b.gr=1;if(b.vy>2.4)suena('caer',1)}b.vy=0;break}b.y+=st;dy-=st}}
-function step(b,dir,jp,jh){const onL=over(b.x+1,b.y,b.w-2,b.h,c=>c=='L');if(onL&&(jh||b.cl)){b.cl=1;b.vx+=Math.max(-.3,Math.min(.3,dir*.8-b.vx));if(b.vx<-.1)b.fc=-1;else if(b.vx>.1)b.fc=1;if(jh&&!dir){const c=Math.floor((b.x+3)/T)*T+2-b.x;if(tile(Math.floor((b.x+3)/T),Math.floor((b.y+4)/T))=='L')b.vx=Math.max(-.5,Math.min(.5,c))}b.vy=jh?(over(b.x+1,b.y-1.2,b.w-2,1,c=>c=='L')?-1.1:0):.7;b.co=6;mover(b);if(fr%14==0)suena('escalon',1);return}if(!onL)b.cl=0;const acc=b.gr?.3:.18,tv=dir*1.3;b.vx+=Math.max(-acc,Math.min(acc,tv-b.vx));if(b.vx<-.1)b.fc=-1;else if(b.vx>.1)b.fc=1;
+function step(b,dir,jp,jh){const onL=over(b.x+1,b.y,b.w-2,b.h,c=>c=='L');if(onL&&(jh||b.cl)){b.cl=1;b.vx+=Math.max(-.3,Math.min(.3,dir*.8-b.vx));if(b.vx<-.1)b.fc=-1;else if(b.vx>.1)b.fc=1;if(jh&&!dir){// se centra en la escalera aunque la toque apenas: si no, arriba choca con el borde del hueco
+  const r=Math.floor((b.y+4)/T),q=[b.x+3,b.x+1,b.x+b.w-1.01].map(x=>Math.floor(x/T)).find(x=>tile(x,r)=='L');if(q!==undefined)b.vx=Math.max(-.5,Math.min(.5,q*T+2-b.x))}b.vy=jh?(over(b.x+1,b.y-1.2,b.w-2,1,c=>c=='L')?-1.1:0):.7;b.co=6;mover(b);if(fr%14==0)suena('escalon',1);return}if(!onL)b.cl=0;const acc=b.gr?.3:.18,tv=dir*1.3;b.vx+=Math.max(-acc,Math.min(acc,tv-b.vx));if(b.vx<-.1)b.fc=-1;else if(b.vx>.1)b.fc=1;
  if(b.gr)b.co=6;else if(b.co>0)b.co--;
  if(jp&&b.co>0){JB=0;b.vy=-3.4;b.co=0;b.gr=0;b.sal=fr;suena('salto')}
  if(b.vy>=0||jh)b.pleno=0;if(!jh&&!b.pleno&&b.vy<-1.2)b.vy*=.82;b.vy+=.22;if(b.vy>4)b.vy=4;
