@@ -353,7 +353,7 @@ function step(b,dir,jp,jh){const onL=over(b.x+1,b.y,b.w-2,b.h,c=>c=='L');if(onL&
 function burst(x,y,c,n){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,l:30,c,s:PL[act].at})}
 function wfx(k,host,t,d){if(k==host){const e=E[k];if(t=='seed')e.seeds.push(d);if(t=='gate')e.gates.push(d);if(t=='built')e.built=true;if(t=='tomb')e.tomb=d;if(t=='gone')e.key=e.key||null}else E[k].away.push({h:host,t,d})}
 // la tumba y lo que se hereda quedan en la época de quien murió y en las siguientes, aunque haya muerto de visita en otra
-function die(k){const p=PL[k],e=E[k],h=p.at;g=grids[h];e.dead=true;e.bombH=e.bomb;e.plH=e.planks;e.planks=0;e.bomb=false;const tx=Math.max(1,Math.min(W-2,Math.floor((p.x+3)/T))),ty=Math.floor((p.y+4)/T);let tb=null;over(p.x+1.5,p.y+1.5,p.w-3,p.h-3,(c,x,y)=>{if(c=='^'&&(!tb||x==tx))tb=[x,y];return 0});if(!tb&&p.y<172){tb=groundY(tx,ty)}if(tb){wfx(k,k,'tomb',tb);const it=[],o=[];if(!e.used&&(e.key||e.vkey)){it.push('k');o.push(e.kO)}for(const q of e.nkO){it.push('k');o.push(q)}e.nk=0;e.nkO=[];if(e.bombH){it.push('b');o.push(e.bO)}if(e.plH>0){it.push('c');o.push(e.cO[0])}if(it.length)e.away.push({h:k,t:'drop',d:{at:tb,it,o,n:e.plH,co:e.cO}})}temblar(h,10);bajar(.7);suena('muerte',3);burst(p.x+3,p.y+4,'#efe3c8',9);recompute();for(let q=k+1;q<=N;q++)FL[q]=24;rsb()}
+function die(k){const p=PL[k],e=E[k],h=p.at;g=grids[h];e.dead=true;e.bombH=e.bomb;e.plH=e.planks;e.planks=0;e.bomb=false;const tx=Math.max(1,Math.min(W-2,Math.floor((p.x+3)/T))),ty=Math.floor((p.y+4)/T);let tb=null;over(p.x+1.5,p.y+1.5,p.w-3,p.h-3,(c,x,y)=>{if(c=='^'&&(!tb||x==tx))tb=[x,y];return 0});if(!tb&&p.y<172){tb=groundY(tx,ty)}if(tb){wfx(k,k,'tomb',tb);const it=[],o=[];if(e.plH>0){it.push('c');o.push(e.cO[0])}if(e.bombH){it.push('b');o.push(e.bO)}if(!e.used&&(e.key||e.vkey)){it.push('k');o.push(e.kO)}for(const q of e.nkO){it.push('k');o.push(q)}e.nk=0;e.nkO=[];if(it.length)e.away.push({h:k,t:'drop',d:{at:tb,it,o,n:e.plH,co:e.cO}})}temblar(h,10);bajar(.7);suena('muerte',3);burst(p.x+3,p.y+4,'#efe3c8',9);recompute();for(let q=k+1;q<=N;q++)FL[q]=24;rsb()}
 // lo que hay sobre las tumbas en la época k: las cosas de dos muertes en el mismo lugar se apilan
 function caidas(k){const n={},out=[];for(let j=1;j<k;j++)for(const q of fx(j).drops){const key=q.at.join();q.it.forEach((c,i)=>{const h=n[key]||0;out.push({x:q.at[0],y:q.at[1]-1-h,c,o:q.o[i],q});n[key]=h+1})}return out}
 const caida=(h,d,c)=>caidas(h).find(p=>p.x==d[0]&&p.y==d[1]&&p.c==c);
@@ -858,12 +858,16 @@ function frente(x,y){const libre=d=>{let n=0;while(n<3&&!solidC(tile(x+d*(n+1),y
 function apoyado(c,x,y){const u=tile(x,y+1);return!(LV[li].r[y][x]==c&&!solidC(LV[li].r[y+1][x]))&&(solidC(u)||u=='L'||'kbc'.includes(u))}
 // en las franjas de otras épocas el sepia aclara todo: lo chico que se agarra lleva un ribete oscuro para que no se pierda en el fondo
 const RIB={};function ribete(n,x,y,solo){let c=RIB[n];if(!c){if(!IMG.cosas)return;const o=obj(n),[a,q]=lienzo(o.w,o.h),m=cx;cx=q;pon(n,0,0);cx=m;q.globalCompositeOperation='source-in';q.fillStyle='#2b1c12';q.fillRect(0,0,o.w,o.h);c=RIB[n]=a}for(const [dx,dy] of solo?[[0,0]]:[[1,0],[-1,0],[0,1],[0,-1]])cx.drawImage(c,Math.round(x)+dx,Math.round(y)+dy)}
+// R272: en una pila, la de abajo va adelante y cada una de arriba asoma media por detrás (la lógica sigue en casilleros)
+function apilado(k,x,y){const drops=caidas(k);if(!drops.length)return 0;const de=(y)=>{if(y>=H||!'kbc'.includes(g[y][x]))return 0;const [ox,oy]=deDonde(g,x,y);return drops.some(p=>p.x==ox&&p.y==oy)?g[y][x]:0};
+ if(!de(y))return 0;let base=y;while(de(base+1))base++;const alto=(y)=>{const c=de(y);return c=='b'?18:c=='c'?14+(Math.ceil(tablas(k,deDonde(g,x,y))/4)-1)*7:14};
+ let dy=0;for(let j=base-1;j>=y;j--)dy+=AT-alto(j+1)+alto(j)/2;return Math.round(dy)}
 function drawTile(c,x,y){const X=x*AT,q=(c=='k'||c=='s')&&apoyado(c,x,y),Y=y*AT+(q?6:0),b=q?0:Math.round(Math.sin(fr/14+x)*1.6);
  if(c=='k'){halo(X+10,Y+9+b,13,'#fff0a0');if(SG!=act)ribete('llave',X+5,Y-2+b);pon('llave',X+5,Y-2+b);brillo(X+8,Y+1+b,x);brillo(X+15,Y+10+b,x+2);return}
  if(c=='b'){pon('bomba',X,Y-3);const f=(fr>>2)%3;D(X+15,Y+1-f%2,2,2,'#ffb52e');D(X+14+f,Y-1,1,1,'#ff7a3a');D(X+17-f,Y+2-f,1,1,'#fff3ae');return}
  if(c=='s'){halo(X+10,Y+9+b,15,'#eaffb0');if(SG!=act)ribete('semilla',X,Y-1+b);pon('semilla',X,Y-1+b);return}
  if(c=='p'){pon('brote',X,Y-1);return}
- if(c=='c'){for(let i=0,n=Math.ceil(tablas(SG,[x,y])/4);i<n;i++)pon('tablas',X-6+(i%2)*2,Y-1-i*8);return}// una pila por cada 4 tablones
+ if(c=='c'){for(let i=Math.ceil(tablas(SG,[x,y])/4)-1;i>=0;i--)pon('tablas',X-6+(i%2)*2,Y-1-i*7);return}// una pila por cada 4 tablones
  if(c=='X'){lapidaEn(x,y);return}
  if(c=='Z'){if(cayendoReja(SG,x))return;let n=0;while(tile(x,y+n+1)=='Z')n++;pon(n%4==3||(y>TY&&tile(x,y-1)!='Z')?'traba':'rejas',X,Y);if(tile(x,y+1)!='Z')pon('candado',X,Y-7);return}
  if(c=='H'&&tile(x,y+1)=='H'){drawHero({x:x*T+2,y:y*T+8,vx:0,vy:0,gr:1,fc:frente(x,y),gi:N-heroe(SG)},1,'piedra');return}
@@ -883,17 +887,18 @@ function manoDe(p,dx,fila){const x=Math.round((p.x+3)*A)+(p.fc>0?dx:-dx-3),y=Mat
 function lugares(e,m){const llaves=hasKey(m)?Math.max(1,Math.min(4,(e.nk||0)+(!e.used&&(e.key||e.vkey)?1:0))):0;return{llaves}}
 // lo que se lleva va apilado adelante, sobre las manos: abajo las tablas, encima la bomba y las llaves asomando por delante. Nada queda tapado por el cuerpo ni flota sobre la cabeza
 function cargaDraw(p,e,llaves){const mx=Math.round((p.x+3)*A),my=Math.round(p.y*A),d=p.fc>0?1:-1,n=e.planks?Math.ceil(e.planks/4):0,alto=n?n*5+1:0;
- for(let s=0;s<n;s++)pon('carga',d>0?mx-4:mx-18,my+4-s*5);
+ // de arriba hacia abajo: lo de abajo se dibuja al final y tapa media cosa de la que sigue
+ for(let q=llaves-1;q>=0;q--){const de=e.bomb?4:n?3:0;pon('mano',d>0?mx+5+de:mx-24-de,my-(e.bomb?9+Math.min(alto,4):0)-(n&&!e.bomb?alto+1:0)-q*7,d<0)}
  if(e.bomb){const x=d>0?mx+1:mx-21,y=my-9-Math.min(alto,4);pon('bomba',x,y,p.fc<0);const hx=d>0?x+15:x+4;D(hx,y+4-((fr>>2)&1),2,2,(fr>>2)&1?'#ffb52e':'#ff7a3a');D(hx+((fr>>3)%3)-1,y+1,1,1,'#fff3ae')}
- for(let q=0;q<llaves;q++){const de=e.bomb?9:n?6:0;pon('mano',d>0?mx+5+de:mx-24-de,my+(e.bomb?3:n?-6:0)-q*7,d<0)}
+ for(let s=n-1;s>=0;s--)pon('carga',d>0?mx-4:mx-18,my+4-s*5);
  if(n||e.bomb)manoDe(p,1,22)}
 // al festejar suelta lo que llevaba: salta de la mano, cae a sus pies y se desvanece. Solo se dibuja: no queda para nadie
 function suelta(p,e,m,t){const u=Math.max(0,Math.min(1,(t-6)/18)),a=1-Math.max(0,Math.min(1,(t-36)/24));if(!a)return;
  const mx=Math.round((p.x+3)*A),my=Math.round(p.y*A),pie=Math.round((p.y+8)*A),d=p.fc>0?1:-1,cae=(n,x,y,alto)=>pon(n,x+d*9*u,y+(pie-alto-y)*u*u-Math.sin(u*Math.PI)*8,d<0);
  cx.globalAlpha=a;const L=lugares(e,m);
- if(e.planks)for(let k=Math.ceil(e.planks/4)-1;k>=0;k--)cae('tablas',(d>0?mx-4:mx-18)+d*k*3,my+4-k*5,20+k*5)
- for(let q=0;q<L.llaves;q++)cae('llave',(d>0?mx+9:mx-19)+d*q*4,my-q*7,17)
- if(e.bomb)cae('bomba',d>0?mx+1:mx-21,my-9,20);cx.globalAlpha=1}
+ for(let q=L.llaves-1;q>=0;q--)cae('llave',(d>0?mx+9:mx-19)+d*q*4,my-q*7,17)
+ if(e.bomb)cae('bomba',d>0?mx+1:mx-21,my-9,20);
+ if(e.planks)for(let k=Math.ceil(e.planks/4)-1;k>=0;k--)cae('tablas',(d>0?mx-4:mx-18)+d*k*3,my+4-k*5,20+k*5);cx.globalAlpha=1}
 // quien muere: golpe, retroceso, pierde pie, cae en diagonal, toca el suelo, rebota y queda tendido. Después sube la lápida y el cuerpo se desvanece
 const CAIDO=[];
 // MUERE: hasta qué cuadro del juego (60 por segundo) se ve cada dibujo de la muerte; el último se queda. LAP0 y LAP1: cuando sube la lápida
@@ -907,7 +912,7 @@ function caidos(k){for(let m=1;m<=N;m++){const p=PL[m],q=tCaida(m),w=E[m].tomb;i
   if(q<72){cx.globalAlpha=q<60?1:1-(q-60)/12;const b={gi:N-m,x:p.x+(x1-p.x)*u,y:p.y+(y1-p.y)*u*u,fc:p.fc,caida:MUERE.find(c=>q<c[0])[1]};sepia(m,(b.x+3)*A,b.y*A,()=>drawHero(b,1,''));cx.globalAlpha=1}
   // lo que llevaba salta de la mano, cae al lado y termina arriba de la lápida hasta que lo recibe la época que sigue
   const o=E[m].away.find(a=>a.t=='drop');if(!o)continue;const l=solidC(tile(w[0]+d,w[1]))||!solidC(tile(w[0]+d,w[1]+1))?0:d*1.1,a=Math.min(1,q/20),b=k<m?0:Math.max(0,Math.min(1,(q-LAP0)/(LAP1-LAP0))),sx=(p.x+3)/T+d*.7-.5,sy=p.y/T-.4;
-  cx.globalAlpha=q<90||k>m?1:1-(q-90)/16;o.d.it.forEach((c,i)=>{const mx=w[0]+(c=='c'&&solidC(tile(w[0]+d*2,w[1]))?l*.3:l),my=w[1]-i*.35,X=(q<20?sx+(mx-sx)*a:mx+(w[0]-mx)*b)*AT,Y=(q<20?sy+(my-sy)*a*a-Math.sin(a*Math.PI)*.8:my+(w[1]-1-i-my)*b-Math.sin(b*Math.PI)*.5)*AT;for(let q=c=='c'?Math.ceil(E[m].plH/4):1;q--;)pon(c=='k'?'llave':c=='b'?'bomba':'tablas',X+(c=='k'?5:c=='c'?-6+(q%2)*2:0),Y-(c=='k'?2:c=='b'?3:1+q*8))});cx.globalAlpha=1}}
+  cx.globalAlpha=q<90||k>m?1:1-(q-90)/16;o.d.it.map((c,i)=>[c,i]).reverse().forEach(([c,i])=>{const mx=w[0]+(c=='c'&&solidC(tile(w[0]+d*2,w[1]))?l*.3:l),my=w[1]-i*.35,X=(q<20?sx+(mx-sx)*a:mx+(w[0]-mx)*b)*AT,Y=(q<20?sy+(my-sy)*a*a-Math.sin(a*Math.PI)*.8:my+(w[1]-1-i-my)*b-Math.sin(b*Math.PI)*.5)*AT;for(let q=c=='c'?Math.ceil(E[m].plH/4):1;q--;)pon(c=='k'?'llave':c=='b'?'bomba':'tablas',X+(c=='k'?5:c=='c'?-6+(q%2)*2:0),Y-(c=='k'?2:c=='b'?3:1+q*8))});cx.globalAlpha=1}}
 // la caída se ve: la lógica es instantánea y solo el dibujo baja acelerando. CAE recuerda dónde se dibujó cada cosa en cada franja
 const CAE=new Map();
 function bajada(k,c,x,y){const [ox,oy]=deDonde(g,x,y),id=k+c+ox+','+oy,t=y*AT;let a=CAE.get(id);
@@ -936,9 +941,9 @@ function trepando(p,p0,e,m){const h=(((1-Math.round((p0.y+8)*A)+1+TOP*A)%18)+18)
   cuelga=(n,dx,dy,giro)=>{const o=obj(n);cx.save();cx.translate(x+d*dx,y+dy);cx.rotate(d*giro);pon(n,-o.w/2,-o.h/2);cx.restore()};
  for(let i=-7;i<=7;i++){D(x+d*i-1,y+i*.8-1,3,3,PIEL.ox);D(x+d*i,y+Math.round(i*.8),2,1,'#b9773f')}
  const otras=!!(e.bomb||hasKey(m));
- if(e.planks)for(let i=Math.ceil(e.planks/4)-1;i>=0;i--)cuelga('carga',0,(otras?-9:3)-i*4,-.25);
+ if(hasKey(m)){const n=lugares(e,m).llaves;for(let q=n-1;q>=0;q--)cuelga('llave',(e.bomb?9:0)+q*8,1-q*2,.6)}
  if(e.bomb)cuelga('bomba',hasKey(m)?-10:0,2,0);
- if(hasKey(m)){const n=lugares(e,m).llaves;for(let q=n-1;q>=0;q--)cuelga('llave',(e.bomb?9:0)+q*8,1-q*2,.6)}}
+ if(e.planks)for(let i=Math.ceil(e.planks/4)-1;i>=0;i--)cuelga('carga',0,(otras?-9:3)-i*4,-.25);}
 // Solo el personaje que se maneja va a todo color. Los de otras generaciones, con lo que llevan, van en sepia en cualquier franja: conservan el contorno y un resto de su color
 const VIVO=[],SEP=[0,1].map(()=>{const c=document.createElement('canvas');c.width=c.height=150;return c.getContext('2d')});
 function avivar(){for(let m=1;m<=N;m++){const v=m==act||(state=='win'&&timer>=Math.abs(PL[m].at-act)*12)?1:0,d=v-(VIVO[m]??v);VIVO[m]=Math.abs(d)<.04?v:v-d*.86}}
@@ -993,7 +998,7 @@ function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-
  const keep=g;g=grids[k];SG=k;if(!TB[k]&&fr-GF[k]<3)cx.translate(0,1);if(TB[k]){const a=TB[k]*.19*A,s=fr&2?1:-1;cx.translate(Math.round((Math.random()-.5)*a),Math.round(s*a*(.6+Math.random()*.4)))}bg(k,k!=cur);statueFx(k);const mundo=()=>cx.translate(-cam,-TOP*A);
  for(let x=1;x<W-1;x++)if(g[H-1][x]!='#'){const X=x*AT-cam;if(X>-AT&&X<w)for(let i=0;i<8;i++){cx.fillStyle='rgba(70,100,190,'+(.07+i*.06)+')';cx.fillRect(X,(H-1)*AT-TOP*A-14+i*4+(x%2),AT,4)}}
  if(k==cur)cx.drawImage(colgantes(),VIS[k].x*A,VIS[k].y*A);if(lv.jefe){cx.save();mundo();jefeDibuja(k);cx.restore()}{if(CA.length&&cam>=0){cx.save();cx.translate(-cam,(TY*T-TOP)*A);arbolesCayendo(k);cx.restore()}const im=capaFija(k),Y=(TY*T-TOP)*A,iw=im.width/3,ih=im.height/3;if(cam<0){cx.drawImage(pisoIntro(k),-cam-(W-1)*AT,Y,iw,ih);cx.save();cx.beginPath();cx.rect(AT-cam,Y-99,iw,ih+198);cx.clip();cx.drawImage(im,-cam,Y,iw,ih);cx.restore()}else cx.drawImage(im,-cam,Y,iw,ih)}mundo();sogas();puertasDibuja(k);if(lv.eco)ecoDibuja(k);if(lv.h)pedestales(k);if(lv.jefe)jefeDelante(k)
- for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcspZHX1234'.includes(c)||(lv.jefe&&c>='1'&&c<='4')||('kbc'.includes(c)&&cayendo(k,...deDonde(g,x,y))))continue;if('kbcs'.includes(c)&&LV[li].r[y][x]==c&&!solidC(LV[li].r[y+1][x]))soga(g,x,y);cx.save();cx.translate(0,'kbcspXH'.includes(c)?bajada(k,c,x,y):0);if('kbc'.includes(c)&&lockd(k,deDonde(g,x,y),c)){cx.globalAlpha=.4;drawTile(c,x,y);cx.globalAlpha=1;if(c=='k')contorno('llave',x*AT+5,y*AT+(apoyado(c,x,y)?4:-2));if(c=='b')contorno('bomba',x*AT,y*AT-3);if(c=='c')contorno('tablas',x*AT-6,y*AT-1)}else drawTile(c,x,y);cx.restore()}
+ for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcspZHX1234'.includes(c)||(lv.jefe&&c>='1'&&c<='4')||('kbc'.includes(c)&&cayendo(k,...deDonde(g,x,y))))continue;if('kbcs'.includes(c)&&LV[li].r[y][x]==c&&!solidC(LV[li].r[y+1][x]))soga(g,x,y);cx.save();cx.translate(0,('kbcspXH'.includes(c)?bajada(k,c,x,y):0)+('kbc'.includes(c)?apilado(k,x,y):0));if('kbc'.includes(c)&&lockd(k,deDonde(g,x,y),c)){cx.globalAlpha=.4;drawTile(c,x,y);cx.globalAlpha=1;if(c=='k')contorno('llave',x*AT+5,y*AT+(apoyado(c,x,y)?4:-2));if(c=='b')contorno('bomba',x*AT,y*AT-3);if(c=='c')contorno('tablas',x*AT-6,y*AT-1)}else drawTile(c,x,y);cx.restore()}
  caenPerdidos(k);
  caidos(k);for(const act1 of [0,1])for(let m=1;m<=N;m++){const e=E[m];if((m==act)!=act1||e.dead||PL[m].at!=k)continue;if(m==act&&k!=act)continue;drawChar(m,k)}
  BQ.forEach(b=>{if(b.k==k&&b.fuse&&!b.done){const X=b.x*AT,Y=b.y*AT;pon('bomba',X,Y-8);D(X+15,Y-5,2,2,(fr>>1)%2?'#fff3ae':'#ff7a3a')}});
