@@ -443,23 +443,25 @@ function*obra(e){yield*espera(e.l?500:350);for(const s of e.f.split(';')){const 
   else{yield*elige(o);if(z)yield*lleva(celda(a),celda(z));else yield*toque(celda(a))}}
  yield*espera(500)}
 // ----- La ayuda del juego -----
-// La misma mano y el mismo motor: dos épocas se mueven, un toque reinicia la activa y otro lo deshace; apretado, todo el nivel
+// La misma mano y el mismo motor: tocar la franja de otra época cambia a ella; un toque reinicia la activa y otro lo deshace; apretado, todo el nivel
 const botonAyuda=()=>({x:innerWidth/2-39,y:innerHeight-102,w:78,h:74});
 function ayuda(){const volver=M.aparte();GU={ayuda:1,volver,H:[innerWidth*.72,innerHeight*.8],icono:'reset',dt:16};DEDOS.clear();G=null;document.body.classList.add('editor');lz.setAttribute('aria-label','Ayuda');GU.gen=obraAyuda();pedir()}
 function cierraAyuda(){if(GU.luz)GU.luz.soltar();const v=GU.volver;GU=null;document.body.classList.remove('editor');lz.setAttribute('aria-label','Editor de niveles');M.K.l=M.K.r=M.K.j=M.KP.j=0;v()}
 function*obraAyuda(){const n=muestra([2,'.........1./.........##/.........##/.E......2##'],'s 5,8'),dedo=()=>medio(botonAyuda());
  const hace=(f)=>{M.sigue('play');M.callado(f);M.frena()},pasa=d=>cine(d,null,1,1);
  function*toca(icono){yield*mano2(dedo());GU.baja=1;yield*espera(160);hace(()=>M.reiniciar(M.act));GU.baja=0;GU.icono=icono;yield*espera(250);yield*mano2([innerWidth*.72,innerHeight*.8]);yield*pasa('w1')}
+ function*cambia(k){const P=GU.peli,[y,h]=M.franja(k),p=[P.x+P.w*.62,P.y+P.h*(y+h*.55)];yield*mano2(p,700);GU.baja=1;GU.onda=p;GU.t0=ahora();yield*espera(220);hace(()=>M.setAct(k));GU.baja=0;yield*pasa('w1');GU.onda=null;yield*mano2([innerWidth*.72,innerHeight*.8])}
  GU.icono='reset';GU.cine=0;M.cargar(motor(n));M.arranca();M.frena();yield*espera(500);
- yield*pasa('w10 r60 w10 t2 w20 r35');yield*espera(300);
+ yield*pasa('w10 r60');yield*cambia(2);yield*pasa('r35');yield*cambia(1);yield*pasa('l20');yield*cambia(2);
  yield*toca('undo');yield*toca('reset');
  yield*mano2(dedo());GU.baja=1;GU.luz=M.chispas({getBoundingClientRect:()=>{const b=botonAyuda();return{left:b.x,top:b.y,width:b.w,height:b.h}}});
  // las chispas van por reloj: se espera por reloj
  for(const t=Date.now();Date.now()-t<1000;)yield;GU.luz.estallar();GU.luz=null;hace(()=>M.reiniciarNivel());GU.baja=0;GU.icono='undo';yield*espera(250);yield*mano2([innerWidth*.72,innerHeight*.8]);yield*pasa('w1');
  yield*toca('reset');yield*espera(900)}
 function pintaAyuda(w,h){const c=M.pinta(),k=Math.min((w-16)/c.width,(h-180)/c.height),W=c.width*k,H=c.height*k,b=botonAyuda();
- q.fillStyle='rgba(43,31,63,.55)';q.fillRect(0,0,w,h);q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(c,(w-W)/2,62+(h-180-H)/2,W,H);
- marco(0,12,10,44,44);icono('back',34,32,2);const y=b.y+(GU.baja?2:0);marco(GU.baja?'on':0,b.x,y,b.w,b.h,13);icono(GU.icono,w/2,y+b.h/2,3);dibMano(GU.H,GU.baja)}
+ q.fillStyle='rgba(43,31,63,.55)';q.fillRect(0,0,w,h);q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(c,(w-W)/2,62+(h-180-H)/2,W,H);GU.peli={x:(w-W)/2,y:62+(h-180-H)/2,w:W,h:H};
+ marco(0,12,10,44,44);icono('back',34,32,2);const y=b.y+(GU.baja?2:0);marco(GU.baja?'on':0,b.x,y,b.w,b.h,13);icono(GU.icono,w/2,y+b.h/2,3);
+ if(GU.onda){const u=Math.min(1,(ahora()-GU.t0)/600);for(const [f,g] of [['#2b1f3f',7],['#fff7e4',3]]){q.strokeStyle=f;q.lineWidth=g;q.globalAlpha=1-u;q.beginPath();q.arc(...GU.onda,10+34*u,0,7);q.stroke()}q.globalAlpha=1}dibMano(GU.H,GU.baja)}
 M.ayuda=ayuda;
 // ----- lo que se ve de más -----
 const llave=b=>b.id=='pieza'?b.c:b.id=='nivel'?b.s=='juego'?'juego':'mios':b.id;

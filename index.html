@@ -1281,6 +1281,7 @@ Object.defineProperties(MOTOR,Object.getOwnPropertyDescriptors({tramos:2,W,H,T,A
  con(c,f){const a=[cx,g,SG,camX];cx=c;g=grids[1];SG=1;camX=0;try{f()}finally{[cx,g,SG,camX]=a}},
  aparte(){const v={REC,INTRO,TB,TF,GF,OS,ISO,BOOM,FLS,HAZ,DESHACER,BT,BOT,HIST,JB,HSEEN,FL,BQ,li,lv,N,E,PL,act,GAPS,P,timer,parts,LH,camX,state,started,hold,mira},cae=[...CAE];started=false;
   return()=>{({REC,INTRO,TB,TF,GF,OS,ISO,BOOM,FLS,HAZ,DESHACER,BT,BOT,HIST,JB,HSEEN,FL,BQ,li,lv,N,E,PL,act,GAPS,P,timer,parts,LH,camX,state,started,hold,mira}=v);CAE.clear();for(const [a,b] of cae)CAE.set(a,b);if(!lv)return;cv.height=LH*3;ancho();recompute();g=grids[P.at];titulo();rsb();iconos();fit()}},
+ franja(k){const v=VIS[k],t=altoVista();return[v.dy/t,v.dh/t]},// dónde quedó cada época en la imagen, en partes del alto
  jugar(k){SR=null;started=true;ov.classList.add('hid');document.body.classList.remove('menu');entrar(-1);if(k)setAct(k)},
  // la guía del editor juega sin salir del editor: corre el motor de a pasos y copia lo que dibuja
  frena(){const v=state;state='pause';return v},sigue(v){state=v},pinta(){draw(1);return cv},
@@ -1290,6 +1291,6 @@ Object.defineProperties(MOTOR,Object.getOwnPropertyDescriptors({tramos:2,W,H,T,A
 window.__P={LV,load,entrar,showEnd,escenaFinal,get INTRO(){return INTRO},resetEra,setAct,recompute,hasKey,update,K,KP,get E(){return E},get PL(){return PL},get act(){return act},get state(){return state},get P(){return P},get g(){return g}};
 }
 </script>
-<script src="editor.js?v=9"></script>
+<script src="editor.js?v=10"></script>
 </body>
 </html>
