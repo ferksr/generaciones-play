@@ -1282,11 +1282,12 @@ Object.defineProperties(MOTOR,Object.getOwnPropertyDescriptors({tramos:2,W,H,T,A
  cargar(l){LV[-1]=l;if(Object.keys(BASE).length>4)for(const k in BASE){if(BASE[k].width)BASE[k].width=0;delete BASE[k]}load(-1);state='pause';return grids[1]},
  con(c,f){const a=[cx,g,SG,camX];cx=c;g=grids[1];SG=1;camX=0;try{f()}finally{[cx,g,SG,camX]=a}},
  jugar(k){SR=null;started=true;ov.classList.add('hid');document.body.classList.remove('menu');entrar(-1);if(k)setAct(k)},
+ alTocar(f){ALTOCAR=f},// un link con un nivel adentro: el play de la portada lo abre
  editar(){ov.classList.remove('hid');document.body.classList.add('menu')},
  salir(){load(0);state='end';showMenu()}}));
 window.__P={LV,load,entrar,showEnd,escenaFinal,get INTRO(){return INTRO},resetEra,setAct,recompute,hasKey,update,K,KP,get E(){return E},get PL(){return PL},get act(){return act},get state(){return state},get P(){return P},get g(){return g}};
 }
 </script>
-<script src="editor.js?v=3"></script>
+<script src="editor.js?v=4"></script>
 </body>
 </html>

@@ -104,14 +104,33 @@ const aRespaldo=()=>JSON.stringify({juego:'generaciones',v:1,todos:D.mios.map(({
 function deRespaldo(t){try{if(t.length>4e6)return null;const o=JSON.parse(t);if(!o||o.juego!='generaciones'||o.v!==1||!Array.isArray(o.todos)||!o.todos.length||o.todos.length>500)return null;const v=o.todos.map(limpio).filter(Boolean);
  for(const n of v){n.a=[];n.r=[];n.u=0;n.p.forEach((q,j)=>{if(ganado(n,j)&&q.r&&repetir(q,herencia(n,j),q.r))q.v=VERSION;else{q.w='';delete q.r;delete q.v}})}return v.length?v:null}catch(e){return null}}
 function nombre(n){let h=7;for(const c of clave(n,1))h=Math.imul(h,31)+c.charCodeAt(0)|0;return 'nivel-'+(h>>>0).toString(36)+'.txt'}
-function compartir(n){mandar(aTexto(n),nombre(n))}
+// ----- Link -----
+// El nivel viaja en la dirección, después de #n=, que el navegador no manda a ningún lado. Una letra de versión, los datos de a 6 bits y dos de control, siempre letra o número: así un mensaje no corta el final.
+// Por pantalla: épocas (2 bits) y tramos por filas. Tramo: 0, sigue igual que la fila de arriba (la primera, vacía; la última, piso), o 1 y la pieza (6 bits); después el largo, en Elias gamma.
+// Los links mandados tienen que abrir siempre: en ALFA solo se suma al final, y otro formato lleva otra letra
+const ALFA='.#^zWZLukbmsch1234ABCDEFGHIJKNOPQ',B64='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
+const control=t=>{let h=11;for(const c of t)h=Math.imul(h,31)+c.charCodeAt(0)|0;h=(h>>>0)%3844;return B64[h/62|0]+B64[h%62]};
+const arriba=(F,i)=>i<AN?'.':i>=AN*(AL-1)?'#':F[i-AN];
+function aCodigo(t){let b=String(t.p.length-1);const num=(v,n)=>{b+=v.toString(2).padStart(n,'0')};
+ for(const {g,d} of t.p){num(g-1,2);const F=d.join('');for(let i=0;i<F.length;){let a=0,c=0;while(i+a<F.length&&F[i+a]==arriba(F,i+a))a++;while(F[i+c]==F[i])c++;const l=Math.max(a,c);if(a>=c)b+='0';else{b+='1';num(ALFA.indexOf(F[i]),6)}const x=l.toString(2);b+='0'.repeat(x.length-1)+x;i+=l}}
+ let s='a';for(let i=0;i<b.length;i+=6)s+=B64[parseInt(b.slice(i,i+6).padEnd(6,'0'),2)];return s+control(s)}
+function deCodigo(s){try{if(typeof s!='string'||s.length>1200||s[0]!='a'||control(s.slice(0,-2))!=s.slice(-2))return null;let b='',k=0;for(const c of s.slice(1,-2)){const v=B64.indexOf(c);if(v<0)return null;b+=v.toString(2).padStart(6,'0')}
+ const num=n=>{if(k+n>b.length)throw 0;const v=parseInt(b.slice(k,k+n),2);k+=n;return v},p=[];for(let j=num(1);j>=0;j--){const g=num(2)+1,F=[];while(F.length<AN*AL){const c=num(1)?ALFA[num(6)]:'';let z=0;while(!num(1))z++;if(z>8)return null;let l=z?1<<z|num(z):1;if(F.length+l>AN*AL)return null;while(l--)F.push(c||arriba(F,F.length))}p.push({g,d:Array.from({length:AL},(_,y)=>F.slice(y*AN,y*AN+AN).join(''))})}
+ const n=limpio({p});return n&&n.p.every(conEstrella)?{p:n.p}:null}catch(e){return null}}
+const link=t=>location.href.split(/[?#]/)[0]+'#n='+aCodigo(t);
+// el menú del teléfono; donde no hay, queda copiado y el botón lo muestra un momento; si tampoco se puede, un archivo
+let COPIADO=0;function compartir(n){const url=link(n),archivo=()=>bajar(new File([aTexto(n)],nombre(n),{type:'text/plain'})),copia=()=>{const c=navigator.clipboard;if(!c||!c.writeText){archivo();return}c.writeText(url).then(()=>{COPIADO=ahora()+2000;pulsar('enviar',2000);M.suena('llave',1)},archivo)};
+ if(navigator.share)navigator.share({url}).catch(e=>{if(!e||e.name!='AbortError')copia()});else copia()}
+// abrir uno: entra derecho a jugarlo, también quien no terminó el juego; al salir, si todavía no tiene el editor, va al menú
+const enLink=()=>{const m=typeof location=='object'&&/#n=([\w-]+)/.exec(location.hash||'');return m&&deCodigo(m[1])};
+function recibido(n){let i=D.otros.findIndex(o=>clave(o,1)==clave(n,1));if(i<0){D.otros.unshift(n);i=0;guardar()}jugar('otros',i,0)}
 function mandar(t,como){const f=new File([t],como,{type:'text/plain'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(e=>{if(e&&e.name!='AbortError')bajar(f)});return}bajar(f)}
 function bajar(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9000)}
 const entrada=document.createElement('input');entrada.type='file';entrada.accept='.txt,text/plain';
 entrada.addEventListener('change',()=>{const f=entrada.files&&entrada.files[0];entrada.value='';if(!f)return;if(f.size>4e6){rechazo('traer');return}f.text().then(traer,()=>rechazo('traer'))});
 function traer(t){const R=deRespaldo(t);if(R){const n=R.filter(a=>!D.mios.some(b=>clave(a,1)==clave(b,1)));D.mios.push(...n);DEJADO=null;guardar();LISTA=0;M.suena('tabla',1);pedir();return true}
- const n=deTexto(t);if(!n){rechazo('traer');return false}let i=D.otros.findIndex(o=>clave(o,1)==clave(n,1));if(i<0){D.otros.unshift(n);i=0;guardar()}jugar('otros',i,0);return true}
+ const n=deTexto(t);if(!n){rechazo('traer');return false}recibido(n);return true}
 // ----- Pantalla -----
 const lz=document.createElement('canvas');lz.id='edc';lz.setAttribute('aria-label','Editor de niveles');let q=lz.getContext('2d');
 {const st=document.createElement('style');st.textContent='#edc{position:fixed;inset:0;width:100%;height:100%;z-index:5;display:none;touch-action:none}body.editor #edc{display:block}body.editor #ov,body.editor #end{display:none}#ov #bed{position:static;min-width:56px}#ov #bed.hid{display:none}';document.head.appendChild(st);document.body.appendChild(lz)}
@@ -225,7 +244,7 @@ function verDibujo(){const {c,lx,ly,lw,lh}=L,im=lamina(),s=60;q.imageSmoothingEn
   else if(b.id=='pantalla'){const t=T,n=t.p[b.j];if(n)ficha(b,b.j==J?'on':PULSO.pantalla&&!ganado(t,b.j)&&Math.sin(ahora()/140)>0?'hecho':0,n,b.j==J?1:.75);else boton(b,'mas',2);if(n&&ganado(t,b.j)&&t.p.length>1)dibEstrella(b.x+b.w-11,b.y-6,17);if(b.j)eslabon(b.x-4,b.y+b.h/2)}
   else if(b.id=='epoca')dibCabeza(b.gi,b.x+2,b.y+9,b.w-4,b.gi<N.g?1:.3);
   else if(b.id=='jugar'){q.globalAlpha=conEstrella(N)?1:.45;boton(b,'jugar',b.h>50?3:2,'vio');q.globalAlpha=1}
-  else if(b.id=='enviar'){const w=entero(D[Q][I]);q.globalAlpha=w?1:.45;const [x,y]=boton(b,'enviar',b.h>50?3:2);q.globalAlpha=1;if(w)dibEstrella(x+b.w-15,y-6,22)}
+  else if(b.id=='enviar'){const w=entero(D[Q][I]);q.globalAlpha=w?1:.45;const [x,y]=boton(b,COPIADO>ahora()?'copiar':'enviar',b.h>50?3:2);q.globalAlpha=1;if(w)dibEstrella(x+b.w-15,y-6,22)}
   else{const x=b.x+tiembla('p'+b.c),m=3;if(b.c==PZ||PULSO['p'+b.c]&&Math.sin(ahora()/140)>0){q.fillStyle=TINTA;q.fillRect(x+m,b.y+m,b.w-m*2,b.h-m*2);q.fillStyle='#dccbfa';q.fillRect(x+m+2,b.y+m+2,b.w-m*2-4,b.h-m*2-4)}q.imageSmoothingEnabled=true;const u=b.w-m*2-8;if(IC[b.c])icono(b.c,x+b.w/2,b.y+b.h/2,2);else q.drawImage(sello(b.c),x+m+4,b.y+m+4,u,u)}}
  if(CURSOR){const [x,y]=lugar(...CURSOR);q.lineWidth=5;q.strokeStyle='#2b1f3f';q.strokeRect(x+2,y+2,c-4,c-4);q.lineWidth=2;q.strokeStyle='#fff7e4';q.strokeRect(x+2,y+2,c-4,c-4)}
  if(!D.mano)mano()}
@@ -333,10 +352,13 @@ M.volver=gano=>{if(!JUEGA){atras();return}const t=D[Q][I],k=clave(t,0),p=P;P=nul
  if(p.ult&&Q=='mios')RASTRO={t:ahora(),v:M.E.map((e,k)=>e&&{gi:p.n.g-k,r:p.ras.get(e)||[],m:e.dead}).filter(Boolean)};
  // probar desde un punto o ver la partida ganada no cuenta
  if(p.desde||p.ve){mostrar();return}
+ const sale=()=>{if(M.abierto())mostrar();else{JUEGA=0;M.salir()}};
  // una visita en la que no quedó nada no borra lo anterior, igual que en el juego
  if(!J&&t.p[1]){const H=M.historia();if(H.t.length||H.s.length||H.b.length||H.g.length||!t.h||t.h.k!=k)t.h={k,H};guardar()}
  if(gano&&!ganado(t,J)&&(!J||herencia(t,1)&&ganado(t,0))){t.p[J].w=clave(t,J);const r=p.t.join('');delete t.p[J].r;if(r.length<30000&&repetir(p.n,p.H,r)){t.p[J].r=r;t.p[J].v=VERSION}guardar();if(Q=='mios')pulsar(entero(t)?'enviar':'pantalla',2600)}
- if(gano&&Q=='otros'&&!J&&t.p[1]){jugar(Q,I,1);return}mostrar()};
+ if(gano&&Q=='otros'&&!J&&t.p[1]){jugar(Q,I,1);return}sale()};
+{const n=enLink();if(n)M.alTocar(()=>{history.replaceState(null,'',location.href.split('#')[0]);V='lista';recibido(n)})}
+addEventListener('hashchange',()=>{if(enLink())location.reload()});
 const bed=document.createElement('button');bed.className='top hid';bed.id='bed';bed.setAttribute('aria-label','Crear niveles');
 {let r='';IC.lapiz.forEach((f,y)=>[...f].forEach((c,x)=>{if(c=='#')r+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>'}));bed.innerHTML='<svg viewBox="0 0 11 11" width="22" height="22" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">'+r+'</svg>'}
 document.getElementById('bo').after(bed);
@@ -356,5 +378,5 @@ addEventListener('keydown',e=>{if(JUEGA||V!='dibujo'||!L||!document.body.classLi
  else if(k==','||k=='.')usa(()=>{const v=L.B.filter(b=>b.id=='pieza').map(b=>b.c);PZ=v[(v.indexOf(PZ)+(k=='.'?1:v.length-1))%v.length];if(PZ!='area'){SEL=null;if(!suelta(PZ))LL=PZ}});
  else if(k=='+'||k=='-')usa(()=>{const x=L.lx+L.lw/2,y=L.ly+L.lh/2;acercar(L.c*(k=='+'?1.2:1/1.2),(x-L.lx)/L.c+SX,(y-L.ly)/L.c+SY,x,y)});
  else if(k=='p')usa(()=>accion({id:'jugar'}))});
-M.editor={valido,motor,copia,poner,borrar,avisos,repetir,comprobar,anotar(n,H,f){P=nueva(n,H);const g=f(),p=P;P=null;cierre(p);return g?p.t.join(''):''},llevar,espejar,llenar,vaciar,epocas,vacio,huella,ganado,entero,herencia,deTexto,aTexto,aRespaldo,deRespaldo,traer,ver:()=>({V,Q,I,J,N,T:D[Q]&&D[Q][I],D,SX,SY,PZ,SEL,CURSOR,AVISA,RASTRO,SOBRA,HIS:D[Q]&&D[Q][I]?D[Q][I].a||[]:[],JUEGA,L})};// para las pruebas
+M.editor={valido,motor,copia,poner,borrar,avisos,repetir,comprobar,anotar(n,H,f){P=nueva(n,H);const g=f(),p=P;P=null;cierre(p);return g?p.t.join(''):''},llevar,espejar,llenar,vaciar,epocas,vacio,huella,ganado,entero,herencia,deTexto,aTexto,aCodigo,deCodigo,link,recibido,JUEGO,aRespaldo,deRespaldo,traer,ver:()=>({V,Q,I,J,N,T:D[Q]&&D[Q][I],D,SX,SY,PZ,SEL,CURSOR,AVISA,RASTRO,SOBRA,HIS:D[Q]&&D[Q][I]?D[Q][I].a||[]:[],JUEGA,L})};// para las pruebas
 }
