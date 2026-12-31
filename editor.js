@@ -1,0 +1,357 @@
+// Editor de niveles. Dibuja sobre un solo lienzo con las piezas del juego (window.MOTOR) y prueba con el mismo motor.
+// Una pantalla es { g: épocas (1 a 4), d: 10 filas de 30 letras }: la parte que se ve, sin los bordes. Un nivel son una o dos pantallas. Ver docs/editor.md
+{
+const M=window.MOTOR,AN=30,AL=10,CLAVE='generaciones-editor';
+// ----- El nivel como dato -----
+// A a D: dónde arranca cada personaje (A, el más joven); las letras que siguen, varios en el mismo lugar. 1 a 4: la estrella de cada uno. m: bomba que explota sola
+const GRUPOS='ABCDEFGHIJKNOPQ',MASC=[1,2,4,8,3,5,6,7,9,10,11,12,13,14,15],quienes=c=>MASC[GRUPOS.indexOf(c)]||0,grupo=m=>m?GRUPOS[MASC.indexOf(m)]:'.';
+const LIBRES='.#^zWZLukbmsch1234'+GRUPOS,PISO='.#^zWuL',TRAMOS=M.tramos;
+const vacio=()=>({g:1,d:Array.from({length:AL},(_,y)=>y==AL-1?'#'.repeat(AN):y==AL-2?'..A'+'.'.repeat(AN-6)+'1..':'.'.repeat(AN))});
+const cara=c=>c>='A'&&c<='D',gi=c=>cara(c)?c.charCodeAt(0)-65:+c-1;// a qué personaje pertenece una pieza de arranque o una estrella
+const huella=n=>n.g+'|'+n.d.join('');
+const conEstrella=n=>/[1-4]/.test(n.d.join(''));
+const huecos=n=>n.d.flatMap((f,y)=>[...f.matchAll(/u+/g)].map(m=>[m.index,y,m[0].length]));
+function valido(n){if(!n||typeof n!='object'||![1,2,3,4].includes(n.g)||!Array.isArray(n.d)||n.d.length!=AL)return false;
+ for(let y=0;y<AL;y++){const f=n.d[y];if(typeof f!='string'||f.length!=AN)return false;for(const c of f)if(!(y==AL-1?PISO:LIBRES).includes(c))return false}
+ const t=n.d.join('');let q=0;for(const c of t){const m=quienes(c);if(q&m)return false;q|=m}if(!(q&1)||q>>n.g)return false;
+ for(const c of '1234'){const v=t.split(c).length-1;if(v>1||v&&+c>n.g)return false}
+ return huecos(n).length<=TRAMOS}
+// lo que recibe el motor: 32 x 18 con bordes. Lo macizo que toca el techo sigue hacia arriba. H: lo que dejó la pantalla anterior
+function motor(n,H){const mina=[],A=[];n.d.forEach((f,y)=>[...f].forEach((c,x)=>{for(let i=0;i<4;i++)if(quienes(c)>>i&1)A[i]=[x+1,y+8]}));
+ const F=n.d.map((f,y)=>[...f].map((c,x)=>{if(c=='m'){mina.push([x+1,y+8]);return 'b'}return quienes(c)?'.':c>='1'&&c<='4'?String(n.g-gi(c)):c}).join(''));
+ const alto='#'+[...F[0]].map(c=>'#ZW'.includes(c)?c:'.').join('')+'#',r=['#'.repeat(32)];while(r.length<8)r.push(alto);for(const f of F)r.push('#'+f+'#');
+ const l={id:'propio',n:' ',g:n.g,r,ini:[]};for(let k=1;k<=n.g;k++)l.ini[k]=A[n.g-k]||A[0];if(mina.length)l.mina=mina;if(H){l.h='previa';l.d=H}return l}
+// un nivel del juego, como pantalla del editor. Una tabla ya puesta es una repisa: se ve y se usa igual
+function copia(l){const t=l.r.join('');return{g:l.g,d:l.r.slice(8).map((f,j)=>[...f.slice(1,31)].map((c,x)=>{
+ if(c=='S'){let m=0;for(let k=1;k<=l.g;k++)if(!t.includes(4+k))m|=1<<l.g-k;return grupo(m)}
+ return c>='5'&&c<='8'?'ABCD'[l.g+4-c]:c>='1'&&c<='4'?String(l.g-c+1):c=='b'&&(l.mina||[]).some(m=>m[0]==x+1&&m[1]==j+8)?'m':c=='='?'z':c}).join(''))}}
+const JUEGO=M.niveles.map(copia);
+const letra=(n,x,y)=>n.d[y][x];
+function escribir(n,cs){const F=n.d.map(f=>[...f]);for(const [x,y,c] of cs)F[y][x]=c;return{g:n.g,d:F.map(f=>f.join(''))}}
+// si un puente se corta en más tramos de los que admite el juego, quedan los más largos
+function puentes(n){const q=[];for(const [x,y,l] of huecos(n).sort((a,b)=>b[2]-a[2]).slice(TRAMOS))for(let i=0;i<l;i++)q.push([x+i,y,'.']);return q.length?escribir(n,q):n}
+// pone una pieza. Devuelve la misma pantalla si ahí no puede ir
+function poner(n,c,x,y){const a=letra(n,x,y),m=quienes(c),q=[];if(a==c||!(y==AL-1?PISO:LIBRES).includes(c))return n;
+ if(m){if(quienes(a)&m)return n;n.d.forEach((f,j)=>[...f].forEach((e,i)=>{if(quienes(e)&m)q.push([i,j,grupo(quienes(e)&~m)])}));return puentes(escribir(n,[...q,[x,y,grupo(quienes(a)|m)]]))}
+ if(quienes(a)&1)return n;
+ if(c>='1'&&c<='4')n.d.forEach((f,j)=>{const i=f.indexOf(c);if(i>=0)q.push([i,j,'.'])});
+ if(c=='u'){const T=huecos(n),pega=T.some(([X,Y,l])=>Y==y&&(x==X-1||x==X+l));if(!pega&&T.length>=TRAMOS){const [X,Y,l]=T[0];for(let i=0;i<l;i++)q.push([X+i,Y,Y==AL-1?'#':'.'])}}
+ return puentes(escribir(n,[...q,[x,y,c]]))}
+const borrar=(n,x,y)=>{const a=letra(n,x,y);return '.A'.includes(a)?n:puentes(escribir(n,[[x,y,quienes(a)&1?'A':'.']]))};
+function epocas(n,g){const q=[];n.d.forEach((f,y)=>[...f].forEach((c,x)=>{const m=quienes(c);if(m>>g)q.push([x,y,grupo(m&(1<<g)-1)]);else if(c>='1'&&c<='4'&&+c>g)q.push([x,y,'.'])}));return{...escribir(n,q),g}}
+// ----- Un área: { x, y, w, h } -----
+const recorre=(S,f)=>{for(let j=0;j<S.h;j++)for(let i=0;i<S.w;i++)f(S.x+i,S.y+j,i,j)};
+const recorte=(n,S)=>n.d.slice(S.y,S.y+S.h).map(f=>f.slice(S.x,S.x+S.w));
+const unica=c=>quienes(c)||c>='1'&&c<='4';
+// lleva lo que hay en S a otro lugar; con copia, deja también el original (los personajes y sus estrellas no se repiten). Lo vacío no tapa nada. Null si ahí no entra
+function llevar(n,S,x,y,copia){const R=recorte(n,S),F=n.d.map(f=>[...f]);if(x<0||y<0||x+S.w>AN||y+S.h>AL)return null;if(!copia)recorre(S,(a,b)=>{F[b][a]='.'});let mal=0;
+ recorre({...S,x,y},(a,b,i,j)=>{const c=R[j][i],hay=F[b][a];if(c=='.'||copia&&unica(c))return;if(quienes(c)){F[b][a]=grupo(quienes(c)|quienes(hay));return}if(quienes(hay)&1)mal=1;F[b][a]=c});
+ const v=mal?null:puentes({g:n.g,d:F.map(f=>f.join(''))});return v&&valido(v)?v:null}
+const espejar=(n,S)=>{const R=recorte(n,S),q=[];recorre(S,(a,b,i,j)=>q.push([a,b,R[j][S.w-1-i]]));return puentes(escribir(n,q))};
+const llenar=(n,S,c)=>{recorre(S,(a,b)=>{n=poner(n,c,a,b)});return n},vaciar=(n,S)=>{recorre(S,(a,b)=>{n=borrar(n,a,b)});return n};
+// ----- Guardado: todo queda en este dispositivo -----
+let D={mios:[],otros:[],visto:0,mano:0};
+// un nivel guardado: { p: una o dos pantallas { g, d, w, r, v }, h: { k, H }, a y r: lo que se puede deshacer y rehacer, u: orden en que se abrió }. w: la pantalla tal como se ganó, r: la partida con la que se ganó y v: la versión del juego que la comprobó. h: lo que quedó de la primera, para la segunda
+const PARTIDA=/^([a-p]\d+|[TXN]\d)+$/;
+const limpio=v=>{const p=v&&Array.isArray(v.p)?v.p:[v];if(!p.length||p.length>2||!p.every(valido))return null;const n={p:p.map(({g,d,w,r,v})=>({g,d,w:typeof w=='string'?w:'',...typeof r=='string'&&PARTIDA.test(r)?{r,v:+v||0}:{}}))};if(v.h&&typeof v.h.k=='string'&&v.h.H&&['t','s','b','g'].every(q=>Array.isArray(v.h.H[q])))n.h=v.h;for(const q of ['a','r'])n[q]=(Array.isArray(v[q])?v[q]:[]).filter(e=>e&&Array.isArray(e.p)&&e.p.length<3&&e.p[e.J]&&e.p.every(valido));n.u=+v.u||0;return n};
+try{const v=JSON.parse(localStorage.getItem(CLAVE));if(v)for(const k of ['mios','otros'])D[k]=(Array.isArray(v[k])?v[k]:[]).map(limpio).filter(Boolean);D.visto=v&&v.visto?1:0;D.mano=v&&v.mano?1:0}catch(e){}
+// los últimos cuatro niveles que se abrieron recuerdan sus pasos aunque se cierre el juego
+function guardar(){const v=D.mios.map(t=>t.u||0).sort((a,b)=>b-a)[3]||0;for(const t of D.mios)if((t.u||0)<v){t.a=[];t.r=[]}try{localStorage.setItem(CLAVE,JSON.stringify(D))}catch(e){}}
+// cambiar una pantalla después de ganarla la vuelve a cerrar; la segunda depende también de la primera
+const clave=(t,j)=>t.p.slice(0,j+1).map(huella).join('/'),ganado=(t,j)=>t.p[j].w==clave(t,j),entero=t=>t.p.every((n,j)=>ganado(t,j));
+const herencia=(t,j)=>j&&t.h&&t.h.k==clave(t,0)?t.h.H:null;
+// ----- La partida -----
+// Se anota lo que se apretó en cada cuadro: una letra por combinación (a a p) y cuántos cuadros duró; T cambia de época, X la reinicia, N reinicia todo.
+// El motor da siempre lo mismo con lo mismo, así que alcanza para verla otra vez y para comprobarla
+let P=null;// { n, H: pantalla y herencia, t: la partida, desde, ve: repite una partida, ras: rastros }
+const nueva=(n,H,mas)=>({n,H,t:[],c:'',l:0,ras:new WeakMap(),inis:[],usado:new Set(),g:[],...mas});
+const cierre=p=>{if(p.l)p.t.push(p.c+p.l);p.l=0;p.c=''};
+M.anota=(e,k)=>{if(!P)return;if(P.ve){if(!P.dicta){P.ve=null;P.desde=1}return}cierre(P);P.t.push(e+k)};
+M.cuadro=()=>{if(!P)return;const {K,KP}=M;
+ if(P.ve){P.dicta=1;for(;;){if(P.quedan){P.quedan--;break}const m=P.ve[P.i++];if(!m){P.c='a';break}if(m[0]=='T')M.setAct(+m[1]);else if(m[0]=='X')M.reiniciar(+m[1]);else if(m[0]=='N')M.reiniciarNivel();else{P.c=m[0];P.quedan=+m.slice(1)}}P.dicta=0;const b=P.c.charCodeAt(0)-97;K.l=b&1;K.r=b>>1&1;K.j=b>>2&1;KP.j=b>>3&1}
+ else{const c=String.fromCharCode(97+(K.l?1:0)+(K.r?2:0)+(K.j?4:0)+(KP.j?8:0));if(c!=P.c)cierre(P);P.c=c;P.l++}
+ // por dónde anduvo cada uno en su último intento: reiniciar una época empieza otro
+ const e=M.E[M.act],b=M.PL[M.act];let r=P.ras.get(e);if(!r)P.ras.set(e,r=[]);const u=r[r.length-1];if(!u||Math.abs(u[0]-b.x)+Math.abs(u[1]-b.y)>=2)r.push([b.x,b.y]);P.ult=[M.E,M.PL];
+ // lo que en alguna época dejó de estar como se dibujó, se usó
+ M.grids.slice(0,P.n.g+1).forEach((g,k)=>{if(g&&g!=P.g[k]){P.g[k]=g;P.n.d.forEach((f,j)=>{for(let i=0;i<AN;i++)if('kbmscZu'.includes(f[i])&&g[j+8][i+1]!=(f[i]=='m'?'b':f[i]))P.usado.add(i+','+j)})}})};
+// lo que se dibujó y nunca se usó. Una reja o un puente usados en parte cuentan enteros
+function sobra(p){const q=[],R=p.n.d;R.forEach((f,j)=>[...f].forEach((c,i)=>{if('kbmsc'.includes(c)&&!p.usado.has(i+','+j))q.push([i,j])}));
+ for(let i=0;i<AN;i++){const v=[];R.forEach((f,j)=>{if(f[i]=='Z')v.push([i,j])});if(v.length&&!v.some(z=>p.usado.has(z+'')))q.push(...v)}
+ for(const [x,y,l] of huecos(p.n)){const v=Array.from({length:l},(_,i)=>[x+i,y]);if(!v.some(z=>p.usado.has(z+'')))q.push(...v)}return q}
+// repite una partida sin mostrarla. Devuelve lo que sobró, o null si no se gana
+function repetir(n,H,t){const a=P;P=nueva(n,H,{ve:t.match(/[a-zA-Z]\d+/g),i:0,quedan:0,c:'a'});try{return M.callado(()=>{M.cargar(motor(n,H));M.arranca();for(let f=0;f<90000&&M.state=='play'&&(P.i<P.ve.length||P.quedan||f%240);f++)M.update();return M.state=='win'?sobra(P):null})}finally{M.K.l=M.K.r=M.K.j=M.KP.j=0;P=a}}
+// si el juego cambió desde que se ganó, la partida se repite: si ya no alcanza, hay que volver a ganarlo
+const VERSION=(()=>{let h=7;for(const s of document.scripts||[])if(!s.src)for(const c of s.textContent)h=Math.imul(h,31)+c.charCodeAt(0)|0;return h})();
+function comprobar(){for(const s of ['mios','otros'])for(const t of D[s])for(let j=0;j<t.p.length;j++){const n=t.p[j];if(!n.r||n.v==VERSION||!ganado(t,j))continue;if(repetir(n,herencia(t,j),n.r))n.v=VERSION;else{n.w='';delete n.r;delete n.v}guardar();return true}return false}
+// ----- Avisos: lo que seguro no anda. Cada uno, dónde y qué le falta -----
+function avisos(n,H){const q=[],t=n.d.join(''),gr=M.cargar(motor(n,H)).map(f=>[...f]),hay=c=>t.includes(c),rompe=hay('b')||hay('m');// una reja sin llave ya avisa por sí sola: la estrella de atrás no repite el aviso
+ n.d.forEach((f,j)=>[...f].forEach((c,i)=>{const X=i+1,Y=j+8,g=gr[Y][X];
+  if(c=='Z'&&g=='Z'&&!hay('k')&&(j==AL-1||n.d[j+1][i]!='Z'))q.push([i,j,'k']);
+  if(c=='h'&&!M.solidC(gr[Y+1]&&gr[Y+1][X]))q.push([i,j,'#']);
+  if('kbcs'.includes(c)&&g!=c)q.push([i,j,'#']);
+  const m=quienes(c);if(m){let y=Y;while(y<17&&!M.solidC(gr[y+1][X])&&gr[y+1][X]!='^'&&gr[y+1][X]!='L')y++;if(y==17||gr[y+1][X]=='^')q.push([i,j,'#'])}}));
+ // un puente puede quedar a medias y pasarse de un salto (hasta 4 casilleros)
+ const tablas=4*(t.split('c').length-1);for(const [x,y,l] of huecos(n))if(!tablas||l-tablas*n.g>4)q.push([x+(l>>1),y,'c'])
+ // la estrella encerrada: ni rompiendo madera, abriendo rejas o esquivando se llega desde donde arranca
+ const ini=motor(n).ini;for(let k=1;k<=n.g;k++){const e=String(n.g-k+1),j=n.d.findIndex(f=>f.includes(e));if(j<0)continue;const V=new Set(),C=[ini[k]];while(C.length){const [x,y]=C.pop(),c=(gr[y]||[])[x];if(x<1||x>30||y<1||y>17||V.has(x+','+y)||c=='#'||(c=='W'||c=='z')&&!rompe)continue;V.add(x+','+y);C.push([x+1,y],[x-1,y],[x,y+1],[x,y-1])}
+  const i=n.d[j].indexOf(e);if(!V.has((i+1)+','+(j+8)))q.push([i,j,'ABCD'[n.g-k]])}
+ return q}
+// ----- Archivo -----
+const aTexto=t=>JSON.stringify({juego:'generaciones',v:1,p:t.p.map(({g,d})=>({g,d}))},null,1);
+function deTexto(t){try{if(typeof t!='string'||t.length>8000)return null;const o=JSON.parse(t);if(!o||o.juego!='generaciones'||o.v!==1||!Array.isArray(o.p))return null;const n=limpio({p:o.p.map(n=>n&&{g:n.g,d:n.d})});return n&&n.p.every(conEstrella)?{p:n.p}:null}catch(e){return null}}
+// todos los propios en un archivo. Al traerlo se suman los que falten; vuelven ganados solo si su partida todavía gana
+const aRespaldo=()=>JSON.stringify({juego:'generaciones',v:1,todos:D.mios.map(({p,h})=>({p,h}))});
+function deRespaldo(t){try{if(t.length>4e6)return null;const o=JSON.parse(t);if(!o||o.juego!='generaciones'||o.v!==1||!Array.isArray(o.todos)||!o.todos.length||o.todos.length>500)return null;const v=o.todos.map(limpio).filter(Boolean);
+ for(const n of v){n.a=[];n.r=[];n.u=0;n.p.forEach((q,j)=>{if(ganado(n,j)&&q.r&&repetir(q,herencia(n,j),q.r))q.v=VERSION;else{q.w='';delete q.r;delete q.v}})}return v.length?v:null}catch(e){return null}}
+function nombre(n){let h=7;for(const c of clave(n,1))h=Math.imul(h,31)+c.charCodeAt(0)|0;return 'nivel-'+(h>>>0).toString(36)+'.txt'}
+function compartir(n){mandar(aTexto(n),nombre(n))}
+function mandar(t,como){const f=new File([t],como,{type:'text/plain'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(e=>{if(e&&e.name!='AbortError')bajar(f)});return}bajar(f)}
+function bajar(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9000)}
+const entrada=document.createElement('input');entrada.type='file';entrada.accept='.txt,text/plain';
+entrada.addEventListener('change',()=>{const f=entrada.files&&entrada.files[0];entrada.value='';if(!f)return;if(f.size>4e6){rechazo('traer');return}f.text().then(traer,()=>rechazo('traer'))});
+function traer(t){const R=deRespaldo(t);if(R){const n=R.filter(a=>!D.mios.some(b=>clave(a,1)==clave(b,1)));D.mios.push(...n);DEJADO=null;guardar();LISTA=0;M.suena('tabla',1);pedir();return true}
+ const n=deTexto(t);if(!n){rechazo('traer');return false}let i=D.otros.findIndex(o=>clave(o,1)==clave(n,1));if(i<0){D.otros.unshift(n);i=0;guardar()}jugar('otros',i,0);return true}
+// ----- Pantalla -----
+const lz=document.createElement('canvas');lz.id='edc';lz.setAttribute('aria-label','Editor de niveles');let q=lz.getContext('2d');
+{const st=document.createElement('style');st.textContent='#edc{position:fixed;inset:0;width:100%;height:100%;z-index:5;display:none;touch-action:none}body.editor #edc{display:block}body.editor #ov,body.editor #end{display:none}#ov #bed{position:static;min-width:56px;height:44px}#ov #bed.hid{display:none}';document.head.appendChild(st);document.body.appendChild(lz)}
+const IC={...M.ICO,
+ lapiz:['........##.','.......####','......#.###','.....###.#.','....#####..','...#####...','..#####....','.#####.....','.####......','#.##.......','##.........'],
+ mas:['....###....','....###....','....###....','....###....','###########','###########','###########','....###....','....###....','....###....','....###....'],
+ enviar:['.....#.....','....###....','...#####...','..#######..','....###....','....###....','##..###..##','##.......##','##.......##','###########','###########'],
+ traer:['....###....','....###....','....###....','..#######..','...#####...','....###....','##...#...##','##.......##','##.......##','###########','###########'],
+ copiar:['#######....','#.....#....','#.....#....','#...#######','#...#.....#','#...#.....#','#####.....#','....#.....#','....#.....#','....#######'],
+ espejo:['.....#.....','.....#.....','..#..#..#..','.##.....##.','###..#..###','####.#.####','###..#..###','.##.....##.','..#..#..#..','.....#.....','.....#.....'],
+ area:['##.##.##.##','#.........#','...........','#.........#','#.........#','...........','#.........#','#.........#','...........','#.........#','##.##.##.##'],
+ ver:['...........','...#####...','.##.....##.','#...###...#','#..##.##..#','#..#####..#','#...###...#','.##.....##.','...#####...','...........'],
+ mano:['....##.....','...#..#....','...#..#....','...#..###..','...#..#..##','.###..#..#.#','#..#.......#','#..........#','.#.........#','..#.......#.','...#######..'],
+ jugar:['##.........','####.......','######.....','########...','##########.','###########','##########.','########...','######.....','####.......','##.........']};
+IC.rehacer=IC.undo.map(f=>[...f].reverse().join(''));
+const TINTA='#573187',ORO='#f2b632';
+let V='lista',Q='mios',I=0,J=0,N=null,PZ='#',LL='#',SEL=null,ZC=0,SX=0,SY=0,L=null,LISTA=0,DEJADO=null,PULSO={},NOPUEDE={},pide=0,JUEGA=0;
+const ahora=()=>performance.now(),pedir=()=>{if(!pide){pide=1;requestAnimationFrame(cuadro)}};
+const pulsar=(id,ms=1800)=>{PULSO[id]=ahora()+ms;pedir()},rechazo=id=>{NOPUEDE[id]=ahora()+350;M.suena('cerrada',1);pedir()};
+// marcos de pergamino, los mismos de los botones del juego
+const MARCO={};function marco(t,x,y,w,h,b=10){let im=MARCO[t];if(!im){im=MARCO[t]=new Image();im.onload=()=>pedir();im.src=M.perga(t)}if(!im.complete||!im.width)return;
+ q.imageSmoothingEnabled=false;const s=7,m=im.width-14,X=[x,x+b,x+w-b],Y=[y,y+b,y+h-b],W=[b,w-2*b,b],H=[b,h-2*b,b],a=[0,s,s+m],e=[s,m,s];for(let i=0;i<3;i++)for(let j=0;j<3;j++)q.drawImage(im,a[i],a[j],e[i],e[j],X[i],Y[j],W[i],H[j])}
+function icono(n,cx,cy,u,c=TINTA){const p=IC[n],w=p[0].length*u,h=p.length*u;q.fillStyle=c;const x=Math.round(cx-w/2),y=Math.round(cy-h/2);p.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]=='#')q.fillRect(x+i*u,y+j*u,u,u)})}
+const lienzo=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+// ----- Las piezas, dibujadas por el juego y guardadas en 60 x 60 -----
+const PIEZAS='#^zWZLukbmsch',ESTA={};let SELLOS={};
+function sello(c){if(SELLOS[c])return SELLOS[c];const s=lienzo(60,60),x=s.getContext('2d');if(M.listo())SELLOS[c]=s;x.setTransform(3,0,0,3,0,0);
+ if(cara(c)||c>='1'&&c<='4'){const i=gi(c);if(cara(c))M.con(x,()=>{x.save();x.translate(-10,-9);M.drawHero({x:7,y:10,vx:0,vy:0,gr:1,fc:1,gi:i},1,'quieto');x.restore()});else estrella(x,i,0,0,1);return s}
+ // una muestra mínima: la pieza sola, en el medio de un nivel vacío
+ const n=vacio(),m=escribir(n,c=='u'?[[13,5,'#'],[14,5,c],[15,5,c],[16,5,c],[17,5,'#']]:c=='#'?[[14,5,'#'],[15,5,'#'],[16,5,'#'],[14,6,'#'],[15,6,'#'],[16,6,'#']]:'ZL'.includes(c)?[[15,4,c],[15,5,c],[15,6,c]]:c=='W'?[[15,5,c]]:c=='z'?[[14,5,c],[15,5,c],[16,5,c]]:[[15,5,c],[15,6,'#']]);
+ const X=16,Y=13,AT=M.AT;if('kbmsc'.includes(c)){M.cargar(motor(m));const u=c=='m'?.62:.8;x.translate(c=='m'?4:2,c=='m'?7:c=='b'?4:0);x.scale(u,u);x.translate(-X*AT,-Y*AT);M.con(x,()=>{M.drawTile(c=='m'?'b':c,X,Y);M.minaDibuja(1)});return s}
+ const e=lienzo(1920,600),x0=X*60,y0=5*60;pintar(e,m,0);const [i,j,w]=c=='h'?[30,60,120]:c=='u'?[60,60,180]:c=='Z'?[60,30,180]:c=='z'?[6,18,72]:c=='#'?[6,12,72]:[6,6,72];x.drawImage(e,x0-i,y0-j,w,w,0,0,20,20);return s}
+function cabeza(x,gi,X,Y,u){const c=lienzo(120,114),z=c.getContext('2d');z.setTransform(3,0,0,3,0,0);M.con(z,()=>M.drawHero({x:7,y:9,vx:0,vy:0,gr:1,fc:1,gi},1,'quieto'));x.drawImage(c,18,6,78,57,X,Y,26*u,19*u)}
+function estrella(x,gi,X,Y,g){M.con(x,()=>M.pon('estrella',X-1,Y-2));if(g)cabeza(x,gi,X+8,Y+11,.5)}
+// ----- El nivel dibujado: 32 x 10 casilleros de 60 -----
+let CIELO=null;
+function cielo(){if(CIELO)return CIELO;const c=lienzo(1920,600),x=c.getContext('2d');x.setTransform(3,0,0,3,0,0);x.imageSmoothingEnabled=false;M.con(x,()=>M.bg(1,0));if(M.listo())CIELO=c;return c}
+function pintar(c,n,fondo=1,H=null){const de1=M.cargar(motor(n)).map(f=>[...f]),gr=H?M.cargar(motor(n,H)):de1,x=c.getContext('2d'),AT=M.AT;x.setTransform(3,0,0,3,0,0);x.clearRect(0,0,640,200);x.imageSmoothingEnabled=false;if(fondo)x.drawImage(cielo(),0,0,640,200);
+ const suave=(a,f)=>{x.save();x.globalAlpha=a;f();x.restore()};
+ x.save();x.translate(0,-8*AT);M.con(x,()=>{const piso=g=>{const t=M.terreno(g,8);x.drawImage(t,0,M.TY*AT,640,(M.H-M.TY)*AT);t.width=0};piso(de1);M.sogas();for(let y=8;y<M.H;y++)for(let i=1;i<31;i++)if('kbcsZ'.includes(de1[y][i]))suave(gr[y][i]==de1[y][i]?1:.35,()=>M.drawTile(de1[y][i],i,y));M.minaDibuja(1);
+  // lo que llega de la pantalla anterior, apenas marcado: árboles, tumbas y estatuas
+  if(H)suave(.6,()=>{piso(gr.map((f,y)=>f.map((e,i)=>e=='T'&&de1[y][i]!='T'?e:'.')));gr.forEach((f,y)=>{if(y>7)f.forEach((e,i)=>{if((e=='X'||e=='H')&&de1[y][i]!=e)M.drawTile(e,i,y)})})});
+  n.d.forEach((f,j)=>[...f].forEach((ch,i)=>{const X=i+1,Y=j+8;
+   if(ch=='h')suave(.6,()=>{M.pon('pedestal',X*AT-1,(Y+1)*AT-13);if(gr[Y][X]!='H')M.drawHero({x:X*M.T+2,y:(Y-1)*M.T+8,vx:0,vy:0,gr:1,fc:1,gi:0},1,'piedra')});
+   if(ch>='1'&&ch<='4')estrella(x,gi(ch),X*AT,Y*AT,n.g>1)}));
+  // los que comparten el lugar van uno detrás del otro. Quien no tiene lugar propio arranca con el más joven
+  let ya=0;for(const f of n.d)for(const e of f)ya|=quienes(e);const sin=(1<<n.g)-1&~ya;
+  n.d.forEach((f,j)=>[...f].forEach((ch,i)=>{let m=quienes(ch);if(!m)return;if(m&1)m|=sin;const v=[0,1,2,3].filter(a=>m>>a&1);for(let a=v.length-1;a>=0;a--)M.drawHero({x:(i+1)*M.T+2-4*a,y:(j+8)*M.T+2,vx:0,vy:0,gr:1,fc:1,gi:v[a]},1,'quieto')}))});x.restore()}
+const LAM=lienzo(1920,600);let LAMDE='';
+function lamina(){const H=herencia(D[Q][I],J),k=huella(N)+(H?JSON.stringify(H):'')+M.listo();if(LAMDE!=k){AVISA=avisos(N,H);pintar(LAM,N,1,H);LAMDE=k}return LAM}
+let AVISA=[],RASTRO=null,SOBRA={k:'',q:[]};
+// vistas chicas: se dibuja una nueva por cuadro, así la lista no se traba al correrla
+const MINI=new Map();let HECHAS=0;
+function mini(n){const k=huella(n);let c=MINI.get(k);if(c){MINI.delete(k);MINI.set(k,c);return c}if(HECHAS++){pedir();return null}pintar(LAM,n);LAMDE='';c=lienzo(480,150);const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(LAM,0,0,480,150);if(M.listo()){if(MINI.size>90)MINI.delete(MINI.keys().next().value);MINI.set(k,c)}return c}
+// ----- Disposición -----
+// de ver el nivel entero a casilleros de 72
+const zoom=c=>ZC?Math.max(Math.min(innerWidth/32,c),Math.min(72,ZC)):c;
+function medir(){const w=innerWidth,h=innerHeight,port=h>w,B=[],m=12,p={w,h,port,B};const b=(id,x,y,w,h)=>{const r={id,x,y,w,h};B.push(r);return r};
+ if(V=='lista'){b('volver',m,10,44,44);const cw=Math.min(300,(w-m*3)/2),ch=cw*10/32+12,cols=Math.max(2,Math.floor((w-m)/(cw+m))),x0=(w-cols*(cw+m)+m)/2;let y=70-LISTA;
+  for(const s of ['mios','otros','juego']){const el=s=='juego'?JUEGO.map((n,i)=>[i]):[...s=='mios'?D.mios.length?['nuevo','respaldo']:['nuevo']:['traer'],...D[s].map((n,i)=>n.p.map((_,j)=>[i,j]))].flat();if(DEJADO&&DEJADO.s==s){const k=el.findIndex(e=>e[0]===DEJADO.i);el.splice(k<0?el.length:k,0,'deshacer')}let j=0;
+   for(const e of el){if(e[1]===0&&j%cols==cols-1&&D[s][e[0]].p.length>1)j++;const solo=typeof e=='string',r=b(solo?e:'nivel',x0+(j%cols)*(cw+m),y+Math.floor(j/cols)*(ch+m),cw,ch);r.s=s;if(!solo){r.i=e[0];r.j=e[1]||0;if(s=='mios'&&r.j==D.mios[r.i].p.length-1)b('doble',r.x+cw-44,r.y+ch-40,44,40).i=r.i}j++}y+=Math.ceil(j/cols)*(ch+m)+20}
+  p.fin=Math.max(0,y+LISTA-h);return p}
+ // lo que va entre compartir y jugar: las dos pantallas, o lo que se le puede hacer al área elegida
+ const medio=(a,z,y)=>{const ids=SEL?['copiar','espejo','llenar']:['pantalla','pantalla',...N.r&&ganado(D[Q][I],J)?['ver']:[]],n=ids.length,l=n>2?44:Math.min(72,(z-a-32)/2),x=(a+z-n*l-(n-1)*8)/2;ids.forEach((id,i)=>{b(id,x+i*(l+8),y,l,44).j=i})};
+ const todas=PIEZAS.length+9,ps0=41;let y,ps,cols;
+ b('volver',m,10,44,44);
+ if(port){const hw=38,x=(56+w-104)/2-2*hw;for(let i=0;i<4;i++)b('epoca',x+i*hw,10,hw,44).gi=3-i;b('atras',w-m-92,10,44,44);b('rehacer',w-m-44,10,44,44);
+  cols=Math.min(8,Math.floor((w-m*2)/ps0));ps=(w-m*2-12)/cols;const filas=Math.ceil(todas/cols),hp=filas*Math.min(ps,48)+12;ps=Math.min(ps,48);
+  const yb=h-14-60;b('enviar',m,yb,64,60);b('jugar',w-m-104,yb,104,60);medio(m+64,w-m-104,yb+8);const yp=yb-12-hp;const libre=yp-12-66,mh=Math.min((w-m*2)*10/32,libre-252),mw=mh*3.2,c=zoom(Math.max(24,Math.min(44,Math.floor((libre-mh-12)/10))));
+  const chico=c*32>w+1,tope=libre-(chico?mh+12:0),lh=Math.min(c*10,tope),alto=lh+(chico?mh+12:0),y0=66+Math.max(0,(libre-alto)/2);p.c=c;p.lx=Math.max(0,(w-c*32)/2);p.ly=y0;p.lw=Math.min(w,c*32);p.lh=lh;if(chico)p.mapa={x:(w-mw)/2,y:y0+lh+12,w:mw,h:mh};p.pal={x:m,y:yp,w:w-m*2,h:hp}}
+ else{let x=w-m;const d=(id,a)=>{x-=a;b(id,x,10,a,44);x-=8};d('jugar',84);d('enviar',52);d('rehacer',44);d('atras',44);medio(m+44,m+196,10);const hw=38,x1=Math.max(m+194,(w-4*hw)/2);for(let i=0;i<4;i++)b('epoca',Math.min(x1,x-4*hw-8)+i*hw,10,hw,44).gi=3-i;
+  cols=(w-m*2-12)/todas>=34?todas:Math.ceil(todas/2);ps=Math.min(48,(w-m*2-12)/cols);const filas=Math.ceil(todas/cols),hp=filas*ps+12,yp=h-8-hp,libre=yp-8-62,c=zoom(Math.max(16,Math.min(44,Math.floor(Math.min(libre/10,(w-8)/32)))));
+  p.c=c;p.lx=Math.max(0,(w-c*32)/2);p.ly=62+Math.max(0,(libre-c*10)/2);p.lw=Math.min(w,c*32);p.lh=Math.min(c*10,libre);const pw=cols*ps+12;p.pal={x:(w-pw)/2,y:yp,w:pw,h:hp}}
+ const cs=['area',...PIEZAS];for(let gi=N.g-1;gi>=0;gi--)cs.push('ABCD'[gi]);for(let gi=N.g-1;gi>=0;gi--)cs.push(String(gi+1));
+ const px=p.pal.x+(p.pal.w-cols*ps)/2;cs.forEach((c,i)=>{b('pieza',px+(i%cols)*ps,p.pal.y+6+Math.floor(i/cols)*ps,ps,ps).c=c});
+ p.max=32-p.lw/p.c;p.maxY=10-p.lh/p.c;SX=Math.max(0,Math.min(p.max,SX));SY=Math.max(0,Math.min(p.maxY,SY));return p}
+// ----- Dibujo de la pantalla -----
+function cuadro(){pide=0;if(JUEGA||!document.body.classList.contains('editor'))return;const w=innerWidth,h=innerHeight,r=window.devicePixelRatio||1;if(lz.width!=Math.round(w*r)||lz.height!=Math.round(h*r)){lz.width=Math.round(w*r);lz.height=Math.round(h*r)}
+ q.setTransform(r,0,0,r,0,0);q.clearRect(0,0,w,h);HECHAS=0;L=medir();const t=ahora();let vivo=!M.listo();
+ for(const o of [PULSO,NOPUEDE])for(const k in o)if(o[k]<t)delete o[k];else vivo=true;
+ if(V=='lista'){verLista();if(comprobar())vivo=true}else verDibujo();if(G&&G.vivo){G.vivo();vivo=true}if(vivo)pedir()}
+const tiembla=id=>NOPUEDE[id]?Math.sin((NOPUEDE[id]-ahora())/18)*3:0;
+function boton(b,n,u,t=0){const x=b.x+tiembla(b.id),on=G&&G.b&&G.b.id==b.id&&G.b.x==b.x&&G.b.y==b.y,y=b.y+(on?2:0),late=PULSO[b.id]&&Math.sin(ahora()/140)>0;marco(on?'on':late?'hecho':t,x,y,b.w,b.h,b.h>50?13:10);if(n)icono(n,x+b.w/2,y+b.h/2,u,t=='vio'&&!on&&!late?'#fff7e4':TINTA);return[x,y]}
+function verLista(){for(const b of L.B){if(b.y>L.h||b.y+b.h<0)continue;if(b.id=='volver'||b.id=='doble')continue;
+  if(b.id!='nivel'){boton(b,{nuevo:'mas',traer:'traer',respaldo:'enviar'}[b.id]||'undo',3);continue}
+  if(b.s=='juego'){ficha(b,0,JUEGO[b.i]);const n=String(M.numero(b.i));q.font='19px Fell,serif';q.textAlign='left';q.textBaseline='alphabetic';q.lineWidth=4;q.lineJoin='round';q.strokeStyle='#fff7e4';q.fillStyle=TINTA;q.strokeText(n,b.x+11,b.y+23);q.fillText(n,b.x+11,b.y+23);continue}
+  const t=D[b.s][b.i],w=ganado(t,b.j);ficha(b,w||PULSO['doble'+b.i]&&Math.sin(ahora()/140)>0?'hecho':0,t.p[b.j],cerrada(b)?.45:1);if(w)dibEstrella(b.x+b.w-13,b.y-5,20);if(b.j)eslabon(b.x-6,b.y+b.h/2)}
+ for(const b of L.B)if(b.id=='doble'&&b.y<L.h&&b.y+b.h>0)boton({...b,x:b.x+13,y:b.y+9,w:28,h:28},'copiar',1);
+ const v=L.B[0];if(LISTA)q.clearRect(0,0,L.w,60);boton(v,'back',2)}
+// en un nivel recibido, la segunda pantalla se abre al ganar la primera, como en el juego
+const cerrada=b=>b.s=='otros'&&b.j>0&&!ganado(D.otros[b.i],0);
+function ficha(b,t,n,a=1){const x=b.x+tiembla(b.id+b.s+b.i+b.j);marco(t,x,b.y,b.w,b.h,8);const im=n===N?lamina():mini(n);if(!im)return;q.globalAlpha=a;q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(im,x+6,b.y+6,b.w-12,b.h-12);q.globalAlpha=1}
+// dos pantallas vinculadas van unidas por una cadena
+function eslabon(x,y){for(const [c,g] of [['#2b1f3f',6],['#f2b632',2.5]]){q.strokeStyle=c;q.lineWidth=g;for(const d of [-5,5]){q.beginPath();q.ellipse(x+d,y,7,4.5,0,0,7);q.stroke()}}}
+function dibEstrella(x,y,l){const s=EST||(EST=(()=>{const c=lienzo(72,72),x=c.getContext('2d');x.setTransform(3,0,0,3,0,0);M.con(x,()=>M.pon('estrella',0,0));return c})());if(!M.listo())EST=null;q.imageSmoothingEnabled=true;q.drawImage(s,x,y,l,l)}let EST=null;
+const CAB={};function dibCabeza(gi,x,y,w,a){let c=CAB[gi];if(!c){c=lienzo(78,57);const z=c.getContext('2d');cabeza(z,gi,0,0,3);if(M.listo())CAB[gi]=c}q.globalAlpha=a;q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(c,x,y,w,w*57/78);q.globalAlpha=1}
+function verDibujo(){const {c,lx,ly,lw,lh}=L,im=lamina(),s=60;q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(im,SX*s,SY*s,lw/c*s,lh/c*s,lx,ly,lw,lh);
+ // cuadrícula apenas marcada
+ q.fillStyle='rgba(43,31,63,.13)';for(let i=Math.ceil(SX);i<=SX+lw/c;i++)q.fillRect(Math.round(lx+(i-SX)*c),ly,1,lh);for(let j=Math.floor(SY)+1;j<SY+lh/c;j++)q.fillRect(lx,Math.round(ly+(j-SY)*c),lw,1);
+ q.fillStyle='#2b1f3f';q.fillRect(lx,ly-3,lw,3);q.fillRect(lx,ly+lh,lw,3);if(lw<L.w){q.fillRect(lx-3,ly-3,3,lh+6);q.fillRect(lx+lw,ly-3,3,lh+6)}
+ const mp=L.mapa;if(mp){q.drawImage(im,0,0,1920,600,mp.x,mp.y,mp.w,mp.h);const k=mp.w/32,x=mp.x+SX*k,w=L.w/c*k;y=mp.y+SY*k,h=lh/c*k;q.fillStyle='rgba(43,31,63,.42)';q.beginPath();q.rect(mp.x,mp.y,mp.w,mp.h);q.rect(x,y,w,h);q.fill('evenodd');q.strokeStyle='#fff7e4';q.lineWidth=3;q.strokeRect(x+1.5,y+1.5,w-3,h-3)}
+ q.save();q.beginPath();q.rect(lx,ly,lw,lh);q.clip();marcas();q.restore();
+ if(SEL){q.save();q.beginPath();q.rect(lx,ly,lw,lh);q.clip();q.lineWidth=3;const [x,y]=lugar(SEL.x,SEL.y);for(const [t,o] of [['#fff7e4',0],[TINTA,6]]){q.strokeStyle=t;q.setLineDash([6,6]);q.lineDashOffset=o;q.strokeRect(x+1.5,y+1.5,SEL.w*c-3,SEL.h*c-3)}q.restore()}
+ const p=L.pal,T=D[Q][I];marco(0,p.x,p.y,p.w,p.h,12);
+ for(const b of L.B){
+  if(b.id=='volver')boton(b,'back',2);
+  else if(b.id=='atras'||b.id=='rehacer'){q.globalAlpha=(b.id=='atras'?T.a:T.r).length?1:.45;boton(b,b.id=='atras'?'undo':b.id,2);q.globalAlpha=1}
+  else if(b.id=='copiar'||b.id=='espejo'||b.id=='ver')boton(b,b.id,2);
+  else if(b.id=='llenar'){const [x,y]=boton(b,null,0);q.imageSmoothingEnabled=true;q.drawImage(sello(LL),x+8,y+8,28,28)}
+  else if(b.id=='pantalla'){const t=T,n=t.p[b.j];if(n)ficha(b,b.j==J?'on':PULSO.pantalla&&!ganado(t,b.j)&&Math.sin(ahora()/140)>0?'hecho':0,n,b.j==J?1:.75);else boton(b,'mas',2);if(n&&ganado(t,b.j)&&t.p.length>1)dibEstrella(b.x+b.w-11,b.y-6,17);if(b.j)eslabon(b.x-4,b.y+b.h/2)}
+  else if(b.id=='epoca')dibCabeza(b.gi,b.x+2,b.y+9,b.w-4,b.gi<N.g?1:.3);
+  else if(b.id=='jugar'){q.globalAlpha=conEstrella(N)?1:.45;boton(b,'jugar',b.h>50?3:2,'vio');q.globalAlpha=1}
+  else if(b.id=='enviar'){const w=entero(D[Q][I]);q.globalAlpha=w?1:.45;const [x,y]=boton(b,'enviar',b.h>50?3:2);q.globalAlpha=1;if(w)dibEstrella(x+b.w-15,y-6,22)}
+  else{const x=b.x+tiembla('p'+b.c),m=3;if(b.c==PZ||PULSO['p'+b.c]&&Math.sin(ahora()/140)>0){q.fillStyle=TINTA;q.fillRect(x+m,b.y+m,b.w-m*2,b.h-m*2);q.fillStyle='#dccbfa';q.fillRect(x+m+2,b.y+m+2,b.w-m*2-4,b.h-m*2-4)}q.imageSmoothingEnabled=true;const u=b.w-m*2-8;if(b.c=='area')icono('area',x+b.w/2,b.y+b.h/2,2);else q.drawImage(sello(b.c),x+m+4,b.y+m+4,u,u)}}
+ if(CURSOR){const [x,y]=lugar(...CURSOR);q.lineWidth=5;q.strokeStyle='#2b1f3f';q.strokeRect(x+2,y+2,c-4,c-4);q.lineWidth=2;q.strokeStyle='#fff7e4';q.strokeRect(x+2,y+2,c-4,c-4)}
+ if(!D.mano)mano()}
+// el color de cada personaje en su rastro
+const COLOR=['#c9803f','#ff7448','#ffd84d','#a884ff'];
+// sobre el dibujo: lo que sobró al ganar, el rastro del último intento y los avisos
+function marcas(){const {c,lx,ly}=L,t=D[Q][I];
+ if(N.r&&ganado(t,J)){const k=clave(t,J);if(SOBRA.k!=k){SOBRA={k,q:repetir(N,herencia(t,J),N.r)||[]};LAMDE=''}for(const [i,j] of SOBRA.q){const [x,y]=lugar(i,j);q.fillStyle='rgba(224,216,236,.62)';q.fillRect(x,y,c,c)}}
+ if(RASTRO){const a=Math.max(.4,1-Math.max(0,ahora()-RASTRO.t-2500)/1500);if(a>.4)pedir();q.globalAlpha=a;const s=Math.max(3,Math.round(c/9));for(const {gi,r,m} of RASTRO.v){let l=null;for(const [px,py] of r){const x=lx+((px+3)/10-SX)*c,y=ly+((py+5)/10-8-SY)*c;if(l&&Math.hypot(x-l[0],y-l[1])<s*2.6)continue;l=[x,y];q.fillStyle='#2b1f3f';q.fillRect(x-s/2-1.5,y-s/2-1.5,s+3,s+3);q.fillStyle=COLOR[gi];q.fillRect(x-s/2,y-s/2,s,s)}
+   if(l)dibCabeza(gi,l[0]-9,l[1]-c*.5-15,18,a);q.globalAlpha=a;
+   if(m&&l){const [px,py]=r[r.length-1],x=lx+((px+3)/10-SX)*c,y=ly+((py+5)/10-8-SY)*c,h=c/5;for(const [o,g] of [['#2b1f3f',7],['#e5484d',4]]){q.strokeStyle=o;q.lineWidth=g;q.beginPath();q.moveTo(x-h,y-h);q.lineTo(x+h,y+h);q.moveTo(x+h,y-h);q.lineTo(x-h,y+h);q.stroke()}}}q.globalAlpha=1}
+ for(const [i,j,f] of AVISA){const l=Math.max(22,Math.min(34,c*.8)),[x,y]=lugar(i,j),X=x+(c-l)/2,Y=Math.max(ly+2,y-l*.72);q.strokeStyle='#e5484d';q.lineWidth=2.5;q.strokeRect(x+1,y+1,c-2,c-2);marco('no',X,Y,l,l,7);q.imageSmoothingEnabled=true;q.drawImage(sello(f),X+4,Y+4,l-8,l-8)}}
+// la primera vez, una mano muestra poner, borrar y probar. Con el primer toque se va y no vuelve
+function mano(){const t=(ahora()-(MANO||(MANO=ahora())))/1000%9,P=b=>[b.x+b.w/2,b.y+b.h/2],a=P(L.B.find(b=>b.c=='#')),x0=Math.ceil(SX)+Math.min(6,Math.floor(L.lw/L.c/2)),[X,Y]=lugar(x0,5),c=[X+L.c/2,Y+L.c/2],j=P(L.B.find(b=>b.id=='jugar')),va=(p,q,u)=>{u=Math.max(0,Math.min(1,u));u=u*u*(3-2*u);return[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u]};
+ // a la pieza, al casillero, un toque; después apretado hasta que se cierra el aro; al final, a jugar
+ const p=t<2?va(a,c,t-.8):t<5.6?c:va(c,j,t-5.6),baja=t<.6||t>2&&t<2.35||t>3.6&&t<4.9||t>6.9&&t<7.4;
+ if(t>2.15&&t<4.6){q.imageSmoothingEnabled=true;q.drawImage(sello('#'),X,Y,L.c,L.c)}
+ if(t>3.8&&t<4.6){const k=(4.6-t)/.8/2;for(const [f,g] of [['#fff7e4',5],['#e5484d',3]]){q.strokeStyle=f;q.lineWidth=g;q.strokeRect(X+L.c*(.5-k),Y+L.c*(.5-k),L.c*2*k,L.c*2*k)}}
+ const u=3,x=p[0]-15,y=p[1]-2+(baja?0:8);q.globalAlpha=t>8.5?(9-t)*2:1;const h=IC.mano;q.fillStyle='#fff7e4';h.forEach((f,j)=>{const i=f.indexOf('#'),z=f.lastIndexOf('#');q.fillRect(x+i*u,y+j*u,(z-i+1)*u,u)});q.fillStyle='#2b1f3f';h.forEach((f,j)=>[...f].forEach((e,i)=>{if(e=='#')q.fillRect(x+i*u,y+j*u,u,u)}));q.globalAlpha=1;pedir()}
+let MANO=0,CURSOR=null;
+// ----- Gestos: tocar pone o abre; mantener apretado borra. En el dibujo y en la lista por igual -----
+const DEDOS=new Map();let G=null;// G: el gesto en curso
+const toca=(x,y)=>{if(V=='lista'&&y<60&&LISTA)return x<62?L.B[0]:null;let r=null;for(const b of L.B)if(x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h)r=b;return r};
+const casilla=(x,y)=>{const i=Math.floor((x-L.lx)/L.c+SX)-1,j=Math.floor((y-L.ly)/L.c+SY);return y>=L.ly&&y<L.ly+L.lh&&i>=0&&i<AN&&j>=0&&j<AL?[i,j]:null};
+const lugar=(i,j)=>[L.lx+(i+1-SX)*L.c,L.ly+(j-SY)*L.c],dentro=([i,j])=>SEL&&i>=SEL.x&&i<SEL.x+SEL.w&&j>=SEL.y&&j<SEL.y+SEL.h;
+const entra=([i,j])=>!'#zWZu'.includes(letra(N,i,j));
+function cambiar(n){if(n===N)return false;N=D[Q][I].p[J]={...N,g:n.g,d:n.d};pedir();return true}
+const estado=()=>({J,p:D[Q][I].p.map(({g,d,w})=>({g,d,w}))}),igual=(a,b)=>a.p.length==b.p.length&&a.p.every((n,j)=>huella(n)==huella(b.p[j]));
+function anotar(antes){if(igual(antes,estado()))return;const t=D[Q][I];t.a.push(antes);if(t.a.length>60)t.a.shift();t.r=[];guardar()}
+// un paso para atrás o para adelante
+function paso(de,a){const t=D[Q][I];if(!t[de].length)return false;t[a].push(estado());const e=t[de].pop();t.p=e.p.map((n,j)=>({...t.p[j]||n,g:n.g,d:n.d}));ir(e.J);guardar();M.suena('deshacer');return true}
+// mantener apretado un segundo algo entero lo borra, con las chispas del juego
+function consumir(b,f){G.luz=M.chispas({getBoundingClientRect:()=>({left:b.x,top:b.y,width:b.w,height:b.h})});G.reloj=setTimeout(()=>{const g=G;if(!g)return;g.luz.estallar();g.hecho=1;f()},1000)}
+// el medio y la distancia entre los dos dedos
+const pinza=()=>{const [a,b]=[...DEDOS.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(20,Math.hypot(a[0]-b[0],a[1]-b[1]))]};
+function acercar(c,u,v,x,y){ZC=c;L=medir();SX=u-(x-L.lx)/L.c;SY=v-(y-L.ly)/L.c;pedir()}
+function bajo(e){if(e.preventDefault)e.preventDefault();if(!L)return;const x=e.clientX,y=e.clientY;DEDOS.set(e.pointerId,[x,y]);
+ if(DEDOS.size==2&&V=='dibujo'){if(G){clearTimeout(G.reloj);if(G.luz)G.luz.soltar();if(G.antes){cambiar(G.antes.p[J]);SEL=G.sel}}const [x,y,d]=pinza();G={dos:1,d,c:L.c,u:(x-L.lx)/L.c+SX,v:(y-L.ly)/L.c+SY};pedir();return}
+ if(DEDOS.size>1)return;const b=toca(x,y);if(!D.mano&&V=='dibujo'){D.mano=1;guardar()}CURSOR=null;G={id:e.pointerId,b,x0:x,y0:y,x,y,t0:ahora()};
+ if(V=='lista'){G.l0=LISTA;if(b&&b.id=='nivel'&&b.s!='juego')consumir(b,()=>quitar(b.s,b.i));pedir();return}
+ if(b){if(b.id=='pantalla'&&b.j&&D[Q][I].p[1])consumir(b,()=>{const a=estado();D[Q][I].p.length=1;ir(0);anotar(a);M.suena('todo',3)});if(b.id=='pieza'){PZ=b.c;if(PZ!='area'){SEL=null;if(!unica(PZ))LL=PZ}M.suena('epoca',1)}pedir();return}
+ const mp=L.mapa;if(mp&&x>=mp.x-6&&x<=mp.x+mp.w+6&&y>=mp.y-4&&y<=mp.y+mp.h+4){G.mapa=1;correr(x,y);return}
+ const c=casilla(x,y);if(!c)return;G.c=G.u=c;G.antes=estado();G.sel=SEL;G.modo='';G.area=PZ=='area'?SEL&&dentro(c)?'mueve':'marca':'';
+ // al rato de no moverse, un aro se cierra sobre el casillero y lo borra
+ const S=G.area=='mueve'?SEL:{x:c[0],y:c[1],w:1,h:1};if(vaciar(N,S)!==N)G.vivo=()=>{const u=(ahora()-G.t0-120)/300;if(G.modo||u<=0)return;const [X,Y]=lugar(S.x,S.y),k=Math.max(0,1-u)/2,a=S.w*L.c,h=S.h*L.c;for(const [t,g] of [['#fff7e4',5],['#e5484d',3]]){q.strokeStyle=t;q.lineWidth=g;q.strokeRect(X+a*(.5-k),Y+h*(.5-k),a*2*k,h*2*k)}};
+ const saca=()=>{if(!G||G.modo)return;G.modo='borra';G.vivo=null;if(G.area=='mueve'){if(cambiar(vaciar(N,S)))M.suena('caer',1);else rechazo('nada')}else{G.area='';trazo(G.c,G.c)}if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}pedir()};if(e.button==2)saca();else G.reloj=setTimeout(saca,420);pedir()}
+lz.addEventListener('contextmenu',e=>e.preventDefault());
+function correr(x,y){SX=Math.max(0,Math.min(L.max,(x-L.mapa.x)/L.mapa.w*32-L.w/L.c/2));SY=Math.max(0,Math.min(L.maxY,(y-L.mapa.y)/L.mapa.h*10-L.lh/L.c/2));pedir()}
+// con el área: marcarla de una punta a la otra, o llevarla de un lugar a otro
+function area(c){if(G.area=='marca'){const [a,b]=G.c;SEL={x:Math.min(a,c[0]),y:Math.min(b,c[1]),w:Math.abs(a-c[0])+1,h:Math.abs(b-c[1])+1};pedir();return}
+ if(G.modo=='borra')return;const S=G.sel,x=Math.max(0,Math.min(AN-S.w,S.x+c[0]-G.c[0])),y=Math.max(0,Math.min(AL-S.h,S.y+c[1]-G.c[1])),n=llevar(G.antes.p[J],S,x,y);if(n){SEL={...S,x,y};cambiar(n)}}
+const sigue=c=>{if(G.area)area(c);else trazo(G.u,c);G.u=c};
+// recorre los casilleros entre dos puntos, para no saltear ninguno si el dedo va rápido
+function trazo(a,b){const n=Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]),1);let m=N,no=0;for(let i=0;i<=n;i++){const x=Math.round(a[0]+(b[0]-a[0])*i/n);let y=Math.round(a[1]+(b[1]-a[1])*i/n);if(PZ=='u'&&G.modo=='pinta')y=G.c[1];const v=G.modo=='borra'?borrar(m,x,y):poner(m,PZ,x,y);if(v===m&&(G.modo=='borra'?letra(m,x,y)=='A':letra(m,x,y)!=PZ&&!(quienes(PZ)&quienes(letra(m,x,y)))))no=1;m=v}
+ if(cambiar(m))M.suena(G.modo=='borra'?'caer':'tabla',1);else if(no&&G.c===a&&a===b)rechazo('nada')}
+function mueve(e){if(!DEDOS.has(e.pointerId))return;const x=e.clientX,y=e.clientY;DEDOS.set(e.pointerId,[x,y]);if(!G)return;
+ if(G.dos){if(DEDOS.size<2)return;const [x,y,d]=pinza();if(Math.abs(d-G.d)>24)G.abre=1;acercar(G.abre?G.c*d/G.d:G.c,G.u,G.v,x,y);return}
+ if(e.pointerId!=G.id)return;G.x=x;G.y=y;const lejos=Math.hypot(x-G.x0,y-G.y0)>10;
+ // una cara llevada al dibujo prueba el nivel desde ahí, con ese personaje
+ if(G.b&&G.b.id=='epoca'&&G.b.gi<N.g&&lejos&&!G.lleva){G.lleva=1;G.vivo=()=>{const k=casilla(G.x,G.y);if(k){const [X,Y]=lugar(...k),p=entra(k);q.lineWidth=3;q.strokeStyle=p?'#fff7e4':'#e5484d';q.strokeRect(X+1.5,Y+1.5,L.c-3,L.c-3)}dibCabeza(G.b.gi,G.x-26,G.y-50,52,1)}}
+ if(V=='lista'){if(lejos&&!G.hecho){clearTimeout(G.reloj);if(G.luz){G.luz.soltar();G.luz=null}G.arrastra=1;G.b=null}if(G.arrastra){LISTA=Math.max(0,Math.min(L.fin,G.l0-(y-G.y0)));pedir()}return}
+ if(G.mapa){correr(x,y);return}if(!G.c)return;
+ const c=casilla(x,y);if(!c||c[0]==G.u[0]&&c[1]==G.u[1])return;if(!G.modo){if(!lejos)return;clearTimeout(G.reloj);G.modo='pinta';G.vivo=null;if(!G.area)trazo(G.c,G.c)}sigue(c);
+ // al llegar al borde, el nivel sigue
+ if((L.max>.01||L.maxY>.01)&&!G.borde){G.borde=1;const anda=()=>{if(!G||!G.modo)return;const d=G.x<24?-1:G.x>L.w-24?1:0,f=L.maxY<.01?0:G.y<L.ly+14?-1:G.y>L.ly+L.lh-14?1:0;if(d||f){SX=Math.max(0,Math.min(L.max,SX+d*.12));SY=Math.max(0,Math.min(L.maxY,SY+f*.08));const k=casilla(G.x,G.y);if(k&&(k[0]!=G.u[0]||k[1]!=G.u[1]))sigue(k);pedir()}requestAnimationFrame(anda)};anda()}}
+function sube(e){const fin=e.type=='pointercancel';if(!DEDOS.delete(e.pointerId)||!G)return;if(G.dos){if(!DEDOS.size)G=null;return}if(e.pointerId!=G.id)return;const g=G;clearTimeout(g.reloj);if(g.luz&&!g.hecho)g.luz.soltar();
+ if(g.c){if(!g.modo&&!fin){g.modo='pinta';if(!g.area)trazo(g.c,g.c);else if(g.area=='marca')SEL=SEL?null:{x:g.c[0],y:g.c[1],w:1,h:1}}G=null;anotar(g.antes);pedir();return}
+ if(g.lleva){G=null;pedir();const k=casilla(e.clientX,e.clientY);if(k&&!fin){if(entra(k))jugar(Q,I,J,{gi:g.b.gi,c:k});else M.suena('cerrada',1)}return}
+ G=null;pedir();if(fin||g.hecho||g.mapa||!g.b||g.luz&&ahora()-g.t0>350)return;const b=toca(e.clientX,e.clientY);if(b&&b.id==g.b.id&&b.x==g.b.x&&b.y==g.b.y)accion(b)}
+function accion(b){const s=()=>M.suena('epoca',1);
+ if(b.id=='deshacer'){D[DEJADO.s].splice(DEJADO.i,0,DEJADO.n);DEJADO=null;guardar();M.suena('deshacer');pedir();return}
+ if(b.id=='volver'){s();atras();return}
+ if(b.id=='respaldo'){s();mandar(aRespaldo(),'niveles.txt');return}
+ if(b.id=='traer'){DEJADO=null;entrada.click();return}
+ // duplicar: la copia queda al lado, igual en todo, también en si está ganada
+ if(b.id=='doble'){DEJADO=null;const t=D.mios[b.i];D.mios.splice(b.i+1,0,{...JSON.parse(JSON.stringify({p:t.p,h:t.h})),a:[],r:[],u:0});guardar();M.suena('tabla',1);pulsar('doble'+(b.i+1),1500);return}
+ if(b.id=='nuevo'){s();D.mios.unshift({p:[{...vacio(),w:''}]});guardar();abrir(0,0);return}
+ if(b.id=='nivel'){if(b.s=='juego'){s();const [p,j]=M.copiar(b.i);D.mios.unshift({p:p.map(l=>({...copia(l),w:''}))});guardar();LISTA=0;abrir(0,j);return}
+  if(b.s=='mios'){s();abrir(b.i,b.j);return}if(cerrada(b)){rechazo('nivel'+b.s+b.i+b.j);return}s();jugar('otros',b.i,b.j);return}
+ if(b.id=='pantalla'){const t=D[Q][I];s();if(!t.p[b.j]){const a=estado();t.p.push({...vacio(),g:N.g,w:''});ir(1);anotar(a)}else ir(b.j);return}
+ if(b.id=='epoca'){const g=b.gi+1;if(g==N.g)return;s();const a=estado();cambiar(epocas(N,g));pieza();anotar(a);return}
+ if(b.id=='atras'){if(!paso('a','r'))rechazo('atras');return}
+ if(b.id=='rehacer'){if(!paso('r','a'))rechazo('rehacer');return}
+ if(b.id=='espejo'||b.id=='llenar'){const a=estado();if(cambiar(b.id=='espejo'?espejar(N,SEL):llenar(N,SEL,LL)))M.suena('tabla',1);anotar(a);return}
+ // la copia queda al lado y elegida, lista para llevarla
+ if(b.id=='copiar'){const a=estado(),{x,y,w,h}=SEL;for(const [i,j] of [[x+w,y],[x-w,y],[x,y-h],[x,y+h],[x+1,y],[x-1,y],[x,y-1]]){const n=llevar(N,SEL,i,j,1);if(!n||huella(n)==huella(N))continue;cambiar(n);SEL={x:i,y:j,w,h};mirar(SEL);anotar(a);M.suena('tabla',1);return}rechazo('copiar');return}
+ if(b.id=='ver'){s();jugar(Q,I,J,null,N.r);return}
+ if(b.id=='jugar'){if(!conEstrella(N)){rechazo('jugar');for(let i=1;i<=N.g;i++)pulsar('p'+i);return}jugar(Q,I,J);return}
+ if(b.id=='enviar'){const t=D[Q][I];if(!entero(t)){rechazo('enviar');const j=t.p.findIndex((n,j)=>!ganado(t,j));if(j!=J)ir(j);pulsar('jugar');return}s();compartir(t)}}
+function quitar(s,i){DEJADO={s,i,n:D[s].splice(i,1)[0]};guardar();M.suena('todo',3);pedir()}
+// ----- Ir y volver -----
+const pieza=()=>{if((cara(PZ)||PZ>='1'&&PZ<='4')&&gi(PZ)>=N.g)PZ='#'};
+// corre la vista lo justo para que el área entre
+function mirar(S){const a=L.lw/L.c,h=L.lh/L.c;SX=Math.min(S.x+1,Math.max(SX,S.x+1+S.w-a));SY=Math.min(S.y,Math.max(SY,S.y+S.h-h))}
+function ir(j){J=j;SEL=null;N=D[Q][I].p[J];pieza();pedir()}
+// el último que se abrió queda primero en la lista
+function abrir(i,j){Q='mios';I=0;const t=D.mios.splice(i,1)[0];D.mios.unshift(t);t.a=t.a||[];t.r=t.r||[];t.u=Math.max(0,...D.mios.map(t=>t.u||0))+1;SX=SY=0;RASTRO=null;CURSOR=null;V='dibujo';DEJADO=null;ir(j)}
+function atras(){if(V=='dibujo'){V='lista';N=null;pedir();return}DEJADO=null;document.body.classList.remove('editor');M.salir()}
+function jugar(s,i,j,desde,ve){Q=s;I=i;J=j;const n=D[s][i].p[j],H=herencia(D[s][i],j),l=motor(n,H);if(desde)l.ini[n.g-desde.gi]=[desde.c[0]+1,desde.c[1]+8];P=nueva(n,H,{desde,...ve&&{ve:ve.match(/[a-zA-Z]\d+/g),i:0,quedan:0}});RASTRO=null;DEJADO=null;JUEGA=1;DEDOS.clear();G=null;document.body.classList.remove('editor');M.cargar(l);M.jugar(desde?n.g-desde.gi:0)}
+function mostrar(){JUEGA=0;M.editar();document.body.classList.add('editor');M.cargar(motor(V=='dibujo'?N:vacio()));pedir()}
+// el juego llama acá al salir de un nivel del jugador (o con Escape)
+M.volver=gano=>{if(!JUEGA){atras();return}const t=D[Q][I],k=clave(t,0),p=P;P=null;M.K.l=M.K.r=M.K.j=0;cierre(p);
+ if(p.ult&&Q=='mios')RASTRO={t:ahora(),v:M.E.map((e,k)=>e&&{gi:p.n.g-k,r:p.ras.get(e)||[],m:e.dead}).filter(Boolean)};
+ // probar desde un punto o ver la partida ganada no cuenta
+ if(p.desde||p.ve){mostrar();return}
+ // una visita en la que no quedó nada no borra lo anterior, igual que en el juego
+ if(!J&&t.p[1]){const H=M.historia();if(H.t.length||H.s.length||H.b.length||H.g.length||!t.h||t.h.k!=k)t.h={k,H};guardar()}
+ if(gano&&!ganado(t,J)&&(!J||herencia(t,1)&&ganado(t,0))){t.p[J].w=clave(t,J);const r=p.t.join('');delete t.p[J].r;if(r.length<30000&&repetir(p.n,p.H,r)){t.p[J].r=r;t.p[J].v=VERSION}guardar();if(Q=='mios')pulsar(entero(t)?'enviar':'pantalla',2600)}
+ if(gano&&Q=='otros'&&!J&&t.p[1]){jugar(Q,I,1);return}mostrar()};
+const bed=document.createElement('button');bed.className='top hid';bed.id='bed';bed.setAttribute('aria-label','Crear niveles');
+{let r='';IC.lapiz.forEach((f,y)=>[...f].forEach((c,x)=>{if(c=='#')r+='<rect x="'+x+'" y="'+y+'" width="1" height="1"/>'}));bed.innerHTML='<svg viewBox="0 0 11 11" width="22" height="22" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">'+r+'</svg>'}
+document.getElementById('bo').after(bed);
+bed.addEventListener('click',()=>{D.visto=1;guardar();V='lista';LISTA=0;mostrar();M.alMenu()});
+M.alMenu=()=>{bed.classList.toggle('hid',!M.abierto());bed.classList.toggle('pulse',!D.visto)};M.alMenu();
+lz.addEventListener('pointerdown',bajo);addEventListener('pointermove',mueve);for(const t of ['pointerup','pointercancel'])addEventListener(t,sube);lz.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+lz.addEventListener('wheel',e=>{if(V=='lista')LISTA=Math.max(0,Math.min(L.fin,LISTA+e.deltaY));else if(e.ctrlKey){if(e.preventDefault)e.preventDefault();acercar(L.c*Math.exp(-e.deltaY/200),(e.clientX-L.lx)/L.c+SX,(e.clientY-L.ly)/L.c+SY,e.clientX,e.clientY)}else SX=Math.max(0,Math.min(L.max,SX+(e.deltaX||e.deltaY)/60));pedir()},{passive:false});
+addEventListener('resize',pedir);
+// con teclado: flechas mueven el casillero (o el área), Enter o espacio pone, Suprimir borra, , y . cambian de pieza, + y - acercan, P prueba
+addEventListener('keydown',e=>{if(JUEGA||V!='dibujo'||!L||!document.body.classList.contains('editor'))return;const k=e.key.length>1?e.key:e.key.toLowerCase(),usa=f=>{e.preventDefault();if(!D.mano){D.mano=1;guardar()}f();pedir()};
+ if(e.ctrlKey||e.metaKey){if(k=='z'||k=='y')usa(()=>accion({id:e.shiftKey||k=='y'?'rehacer':'atras'}));return}
+ const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[k],hace=f=>usa(()=>{const a=estado();if(cambiar(f()))M.suena('tabla',1);else M.suena('cerrada',1);anotar(a)});
+ if(d&&SEL&&!CURSOR){usa(()=>{const a=estado(),n=llevar(N,SEL,SEL.x+d[0],SEL.y+d[1]);if(n){SEL={...SEL,x:SEL.x+d[0],y:SEL.y+d[1]};mirar(SEL);cambiar(n);anotar(a)}});return}
+ if(d){usa(()=>{CURSOR=CURSOR?[Math.max(0,Math.min(AN-1,CURSOR[0]+d[0])),Math.max(0,Math.min(AL-1,CURSOR[1]+d[1]))]:[Math.ceil(SX)+2,AL-2];mirar({x:CURSOR[0],y:CURSOR[1],w:1,h:1})});return}
+ if((k=='Enter'||k==' ')&&CURSOR&&PZ!='area')hace(()=>poner(N,PZ,...CURSOR));
+ else if((k=='Delete'||k=='Backspace')&&(CURSOR||SEL))hace(()=>SEL&&!CURSOR?vaciar(N,SEL):borrar(N,...CURSOR));
+ else if(k==','||k=='.')usa(()=>{const v=L.B.filter(b=>b.id=='pieza').map(b=>b.c);PZ=v[(v.indexOf(PZ)+(k=='.'?1:v.length-1))%v.length];if(PZ!='area'){SEL=null;if(!unica(PZ))LL=PZ}});
+ else if(k=='+'||k=='-')usa(()=>{const x=L.lx+L.lw/2,y=L.ly+L.lh/2;acercar(L.c*(k=='+'?1.2:1/1.2),(x-L.lx)/L.c+SX,(y-L.ly)/L.c+SY,x,y)});
+ else if(k=='p')usa(()=>accion({id:'jugar'}))});
+M.editor={valido,motor,copia,poner,borrar,avisos,repetir,comprobar,anotar(n,H,f){P=nueva(n,H);const g=f(),p=P;P=null;cierre(p);return g?p.t.join(''):''},llevar,espejar,llenar,vaciar,epocas,vacio,huella,ganado,entero,herencia,deTexto,aTexto,aRespaldo,deRespaldo,traer,ver:()=>({V,Q,I,J,N,T:D[Q]&&D[Q][I],D,SX,SY,PZ,SEL,CURSOR,AVISA,RASTRO,SOBRA,HIS:D[Q]&&D[Q][I]?D[Q][I].a||[]:[],JUEGA,L})};// para las pruebas
+}

@@ -200,7 +200,7 @@ function hit(x,y,b){if(over(x,y,b.w,b.h,c=>solidC(c)))return 1;if(y<TOP&&y<b.y&&
 function groundY(x,d){let y=Math.max(1,d);while(y<H-1&&!solidC(tile(x,y+1)))y++;if(y>=H-1)return null;if(g[y][x]=='.'||g[y][x]=='^')return[x,y];for(const X of[x-1,x+1])if(g[y][X]=='.'&&solidC(tile(X,y+1)))return[X,y];while(y>1&&g[y][x]!='.')y--;return[x,y]}
 let E=[],PL=[],act=1,grids=[],FL=[],BQ=[];
 function newE(){return{seeds:[],key:null,vkey:false,kO:null,nk:0,nkO:[],bO:null,used:false,gates:[],pile:false,planks:0,cO:[],bt:0,built:false,part:0,harm:false,bomb:false,bombT:false,blasts:[],tomb:null,dead:false,star:false,away:[],mt:{},boom:[],mv:false}}
-function startPos(k){const b=LV[li].r;let s=[2,16],d=null;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=b[y][x];if(c=='S')s=[x,y];if(c==String(4+k))d=[x,y]}return d||s}
+function startPos(k){if(LV[li].ini)return LV[li].ini[k];const b=LV[li].r;let s=[2,16],d=null;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=b[y][x];if(c=='S')s=[x,y];if(c==String(4+k))d=[x,y]}return d||s}
 function hasKey(k){if(k<1)return false;const e=E[k];return (!e.used&&(!!e.key||e.vkey))||e.nk>0}
 function starsAll(){const b=LV[li].r.join('');if(lv.jefe)return E.slice(1).every(e=>e.star);// al autómata hay que volarle todos los parches, tengan o no marca en el mapa
  for(let d=1;d<=4;d++)if(b.indexOf(String(d))>=0&&!E[d].star)return false;return true}
@@ -280,7 +280,7 @@ function cierra(antes){rehace();rejas().forEach((q,k)=>{for(const x in q)if(!ant
 function resetEra(k){const antes=rejas();GA=GA.filter(a=>a.h<k);BQ=BQ.filter(b=>b.by!=k);PREVIO=grids.slice();E[k]=newE();PL[k]=newP(k);cierra(antes);recompute();PREVIO=null;if(k==act)camX=Math.max(0,Math.min(320-LW,PL[k].x+3-LW/2))}
 // quien quedó en el aire sigue el salto como si no se hubiera soltado nada (sigue, pleno: lo último que hacía) hasta que el jugador lo dirija; a quien le sacaron el piso mientras estaba quieto no le queda margen para saltar
 // cambiar de época es una pausa: ni el personaje ni lo que dejó encendido avanzan hasta volver
-function setAct(k){if(k<1||k>N||k==act||INTRO!=null)return;if(REC&&!REC.m)anota('t'+k);olvidar();P.jb=JB;KP.j=0;act=k;P=PL[k];JB=P.jb||0;g=grids[P.at];{const v=!P.gr&&!P.cl&&!E[k].dead;P.sigue=v?P.ud:0;P.pleno=v&&P.uj&&!K.j?1:0}if(P.gr&&!hit(P.x,P.y+1,P))P.gr=P.co=0;suena('epoca',1);rsb()}
+function setAct(k){if(k<1||k>N||k==act||INTRO!=null)return;if(li<0)MOTOR.anota('T',k);if(REC&&!REC.m)anota('t'+k);olvidar();P.jb=JB;KP.j=0;act=k;P=PL[k];JB=P.jb||0;g=grids[P.at];{const v=!P.gr&&!P.cl&&!E[k].dead;P.sigue=v?P.ud:0;P.pleno=v&&P.uj&&!K.j?1:0}if(P.gr&&!hit(P.x,P.y+1,P))P.gr=P.co=0;suena('epoca',1);rsb()}
 let hold=false;
 // REC: lo que se toca en la partida en curso, para volver a verla en los créditos. Cada tramo es dirección (l, r, w), salto (j apretado y sostenido, k toque, h sigue sostenido) y cuadros;
 // tK cambia de época, XK es el botón de reiniciar. FILMA: el motor está pasando una escena de los créditos: no suena, no guarda y no toca la partida
@@ -316,7 +316,7 @@ let DESHACER=null;
 function olvidar(){if(!DESHACER)return;DESHACER=null;iconos()}
 function iconos(){const k=DESHACER&&DESHACER.k,t=DESHACER&&DESHACER.todo;RB.forEach((b,i)=>{b.innerHTML=ico(t||k==i+1?'undo':'reset',1.5)});document.getElementById('ba').innerHTML=ico(t||k&&k==act?'undo':'reset',3)}
 // mantener apretado cualquier botón de reiniciar reinicia todo el nivel; se deshace igual, tocando uno
-function reiniciarNivel(){if(state!='play'||INTRO!=null)return;const antes={todo:1,rec:REC,act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};DESHACER=null;if(REC)REC=cinta();BQ=[];for(let k=1;k<=N;k++){E[k]=newE();PL[k]=newP(k);FL[k]=10}recompute();act=1;P=PL[1];g=grids[P.at];camX=Math.max(0,Math.min(320-LW,P.x+3-LW/2));KP.j=JB=0;DESHACER=antes;rsb();iconos();suena('todo',3)}
+function reiniciarNivel(){if(state!='play'||INTRO!=null)return;if(li<0)MOTOR.anota('N',0);const antes={todo:1,rec:REC,act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};DESHACER=null;if(REC)REC=cinta();BQ=[];for(let k=1;k<=N;k++){E[k]=newE();PL[k]=newP(k);FL[k]=10}recompute();act=1;P=PL[1];g=grids[P.at];camX=Math.max(0,Math.min(320-LW,P.x+3-LW/2));KP.j=JB=0;DESHACER=antes;rsb();iconos();suena('todo',3)}
 // toque corto: esa época. Sostenido 1 s (una luz da la vuelta al botón y estalla): todo el nivel. Soltar a mitad no hace nada
 // mientras se mantiene apretado, una luz dorada en píxeles da la vuelta al botón soltando chispas; al cerrarla, estalla.
 // Empieza recién a los 0,35 s, para que un toque corto no la muestre
@@ -340,7 +340,7 @@ function manten(el,k){let t=0,t0=0,luz=null;const fin=()=>{clearTimeout(t);el.cl
  el.addEventListener('pointerdown',e=>{e.preventDefault();fin();if(state!='play')return;t0=Date.now();el.classList.add('manteniendo');luz=chispas(el);t=setTimeout(()=>{if(luz){luz.estallar();luz=null}fin();reiniciarNivel()},1000)});
  el.addEventListener('pointerup',()=>{if(t0&&fin()<350){el.blur();reiniciar(k())}});for(const n of ['pointercancel','pointerleave'])el.addEventListener(n,fin);
  el.addEventListener('click',e=>{if(!e.detail)reiniciar(k())});el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})}
-function reiniciar(k){if(state!='play'||INTRO!=null)return;const d=DESHACER;DESHACER=null;
+function reiniciar(k){if(state!='play'||INTRO!=null)return;if(li<0)MOTOR.anota('X',k);const d=DESHACER;DESHACER=null;
  if(d&&(d.k==k||d.todo)&&fr<d.hasta){if(REC){if(d.todo)REC=d.rec;else anota('X'+k)}E=d.E;PL=d.PL;BQ=d.BQ;act=d.act;P=PL[act];recompute();rsb();iconos();suena('deshacer');return}
  const antes={k,act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};if(REC){anota('X'+k);REC.m=1}resetEra(k);setAct(k);if(REC)REC.m=0;DESHACER=antes;rsb();iconos();FL[k]=Math.max(FL[k]||0,10);suena('reinicio')}
 // avanza de a un píxel; a quien está quieto se lo atraviesa de costado
@@ -393,8 +393,8 @@ function interact(k){const p=PL[k],e=E[k],h=p.at;let ch=false,ajeno=0;g=grids[h]
 function update(){fr++;for(let k=1;k<TB.length;k++)if(TB[k]>0)TB[k]--;for(let k=1;k<OS.length;k++)if(OS[k]>0)OS[k]--;for(let k=1;k<FLS.length;k++)if(FLS[k]>0)FLS[k]--;BOOM.forEach(b=>b.t++);BOOM=BOOM.filter(b=>b.t<22);parts=parts.filter(p=>(p.x+=p.vx,p.y+=p.vy,p.vy+=.05,--p.l>0));
  if(state=='win'){if(!E[act].dead){g=grids[P.at];step(P,0,0,0)}// los demás siguen paralizados donde quedaron
  
-  if(lv.jefe)derrumbe();if(++timer<(lv.jefe?220:35))KP.j=0;if(timer>(lv.jefe?270:100)||KP.j){KP.j=0;if(LV[li].boss&&(PROBAR||LV.every((l,i)=>ganado(i)))){state='end';showEnd()}else if((FIN=0,li<LV.length-1&&!cerrado(li+1))){if(SR||typeof actualizar!='function'||!actualizar(li+1))entrar(li+1)}else showMenu()}return}
- if(state!='play')return;if(INTRO!=null){intro();return}if(REC)graba();if(DESHACER&&(K.l||K.r||K.j||fr>=DESHACER.hasta))olvidar();if(mira){mira--;if(!hold&&(K.l||K.r||K.j))mira=0}
+  if(lv.jefe)derrumbe();if(++timer<(lv.jefe?220:35))KP.j=0;if(timer>(lv.jefe?270:100)||KP.j){KP.j=0;if(li<0)showMenu();else if(LV[li].boss&&(PROBAR||LV.every((l,i)=>ganado(i)))){state='end';showEnd()}else if((FIN=0,li<LV.length-1&&!cerrado(li+1))){if(SR||typeof actualizar!='function'||!actualizar(li+1))entrar(li+1)}else showMenu()}return}
+ if(state!='play')return;if(li<0)MOTOR.cuadro();if(INTRO!=null){intro();return}if(REC)graba();if(DESHACER&&(K.l||K.r||K.j||fr>=DESHACER.hasta))olvidar();if(mira){mira--;if(!hold&&(K.l||K.r||K.j))mira=0}
  if(hold&&!(K.l||K.r||K.j))hold=false;if(hold)KP.j=JB=0;let dir=hold?0:(K.r?1:0)-(K.l?1:0);if(dir||P.gr||P.cl)P.sigue=0;else if(P.sigue)dir=P.sigue;P.ud=dir;P.uj=K.j||P.pleno;const jp=JB>0||KP.j;if(KP.j)JB=6;else if(JB)JB--;KP.j=0;
  if(BQ.length){let any=false,desde=N+1;BQ.forEach(b=>{// la mecha es del tiempo de quien la encendió: fuera de él se frena, siempre
   if((b.jefe||b.by==act)&&--b.t<0&&!b.done){b.done=true;any=true;if(b.by==b.k){const e=E[b.k];e.blasts.push([b.x,b.y]);e.harm=true}else E[b.by].away.push({h:b.k,t:'blast',d:[b.x,b.y]});if(b.y<TOP/T)return;// la pared sigue arriba de lo que se ve: eso se rompe junto con la última caja visible, sin ruido, chispas ni destello
@@ -404,7 +404,7 @@ function update(){fr++;for(let k=1;k<TB.length;k++)if(TB[k]>0)TB[k]--;for(let k=
  if(state=='play'&&lv.jefe&&!starsAll()){BT++;jefeGolpea()}
  if(state=='play'&&lv.mina){if(dir||jp)E[PL[act].at].mv=true;minas()}
  P=PL[act];g=grids[P.at];
- if(state=='play'&&starsAll()){state='win';timer=0;KP.j=0;if(FILMA)return;if(REC)guardaCinta();prog[lv.id]=1;guardarHistoria();marcar();if(!PROBAR)try{localStorage.setItem('generaciones',JSON.stringify(prog))}catch(e){}for(let q=1;q<=N;q++){PL[q].vx=0;PL[q].cl=0}suena('ganar',4)}}
+ if(state=='play'&&starsAll()){state='win';timer=0;KP.j=0;if(FILMA)return;if(REC)guardaCinta();if(li>=0)prog[lv.id]=1;guardarHistoria();marcar();if(!PROBAR)try{localStorage.setItem('generaciones',JSON.stringify(prog))}catch(e){}for(let q=1;q<=N;q++){PL[q].vx=0;PL[q].cl=0}suena('ganar',4)}}
 // ===== MINAS =====
 // una bomba que, si no se la agarra a tiempo, se pone roja y explota. Cuenta solo mientras se juega en esa época, desde el primer movimiento
 const MT=480,MROJA=320;
@@ -780,12 +780,12 @@ function terreno(gr,sd){
   PO.push(...po.map(x=>[x,Y]));
   {let a=g0;while(a<=g1&&puesto(a))a++;if(a<=g1)soga(a*AT+(a==g0?0:-2),x1,Y-3,4)}}// soga baja: solo donde faltan tablones
  q.drawImage(p.cv(),0,0,c.width,c.height);
- cada((ch,tx,ty,X,Y)=>{if(ch=='W')pega(q,'cajon',X,Y);else if(ch=='T'&&!dibujoCaido(gr,tx,ty)&&!enAire(gr,tx,ty)){pega(q,'tronco',X+12,Y+6);if(gr[ty+1][tx]!='T')pega(q,'raiz',X-3,Y+C3-15)}});/* tronco y raíz hundidos en el pasto; la copa queda donde se pisa */
+ cada((ch,tx,ty,X,Y)=>{if(ch=='W')pega(q,'cajon',X,Y);else if(ch=='T'&&!dibujoCaido(gr,tx,ty)&&!enAire(gr,tx,ty)){pega(q,'tronco',X+12,Y+6);if((gr[ty+1]||[])[tx]!='T')pega(q,'raiz',X-3,Y+C3-15)}});/* tronco y raíz hundidos en el pasto; la copa queda donde se pisa */
  // copas: según la altura del árbol, sin tapar la piedra. Tablas, sogas y postes van delante de la hoja: nada la recorta
  const [cc,qc]=lienzo(c.width,c.height);let hay=0;
  cada((ch,tx,ty,X,Y)=>{if(ch!='T'||gr[ty-1][tx]=='T')return;let n=1;while(ty+n<H&&gr[ty+n][tx]=='T')n++;n=Math.min(4,n);if(enAire(gr,tx,ty))return;copa(qc,n,X,Y,dibujoCaido(gr,tx,ty));hay=1});
  if(hay){cada((ch,tx,ty,X,Y)=>{if(ch=='#'||ch=='W')qc.clearRect(X,Y,C3,C3)});q.drawImage(cc,0,0)}
- q.drawImage(ps.cv(),0,0,c.width,c.height);cada((ch,tx,ty,X,Y)=>{if(ch=='='||ch=='z')pega(q,'tabla',X,Y-3);else if(ch=='H'&&gr[ty+1][tx]!='H')pega(q,'pedestal',X-3,Y+C3-39)});for(const [x,Y] of PO)pega(q,'poste',(x-1)*3,(Y-18)*3);
+ q.drawImage(ps.cv(),0,0,c.width,c.height);cada((ch,tx,ty,X,Y)=>{if(ch=='='||ch=='z')pega(q,'tabla',X,Y-3);else if(ch=='H'&&(gr[ty+1]||[])[tx]!='H')pega(q,'pedestal',X-3,Y+C3-39)});for(const [x,Y] of PO)pega(q,'poste',(x-1)*3,(Y-18)*3);
  return c}
 const veta=(p,x,y,w,h,v,sd)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++){const u=v?i:j,t=v?j:i,n=h2(u,t>>(3+(u&1)),sd);const L=v?w:h;p.s(x+i,y+j,u==0?MAD.h:u==L-1?MAD.d:n>.82?MAD.m:n<.16?MAD.h:u<L*.4?MAD.l:MAD.b)}};
 function fijo(p,gr,tx,ty,sd){const c=gr[ty][tx],X=tx*AT,Y=(ty-TY)*AT,at=(x,y)=>y<0||y>=H||x<0||x>=W?'#':gr[y][x];
@@ -1221,10 +1221,11 @@ function escenaFinal(){const c=CINE,keep=cx;c.t++;
  for(let i=0;i<4;i++){const t=(fr+i*16)%64,fe=t<9?25:t<33?26:t<39?27:t<45?28:29,salto=t<9||t>=33?0:Math.sin((t-9)/24*Math.PI)*7;drawHero({x:42+i*24,y:31.5+dy/A-salto,vx:0,vy:0,gr:1,fc:1,fe,gi:3-i},1,'')}
  cx.translate(0,-BAJO);if(c.alza>0||c.t<150||c.t-c.fiesta<110)for(let i=0;i<34;i++){const y=(i*29+(fr>>1)*(1+i%3*.4))%188|0,x=(i*53+Math.round(Math.sin(fr/17+i)*3)+90)%300;cx.fillStyle=['#e76a7c','#7fd0d6','#b79ae8','#f7cf6b','#fff7ef'][i%5];cx.fillRect(x,y,2,1+i%2)}
  estrellas();cx=keep}
-function showEnd(){musica('creditos');document.body.classList.add('menu');document.getElementById('et').innerHTML=ico(FIN?'watch':'sand',2)+' '+reloj(FIN||TT);FIN=0;document.getElementById('estr').innerHTML=LV.filter((l,i)=>ganado(i)).map(()=>ico('star',3)).join('');const ec=document.getElementById('ecv');ec.width=900;ec.height=(120+BAJO)*3;estreno();ec.style.width=Math.min(900/(typeof devicePixelRatio=='number'&&devicePixelRatio||1),innerWidth*.96)+'px';escenaFinal();document.getElementById('end').classList.remove('hid')}
+function showEnd(){if(!PROBAR)guardar('generaciones-creditos',1);musica('creditos');document.body.classList.add('menu');document.getElementById('et').innerHTML=ico(FIN?'watch':'sand',2)+' '+reloj(FIN||TT);FIN=0;document.getElementById('estr').innerHTML=LV.filter((l,i)=>ganado(i)).map(()=>ico('star',3)).join('');const ec=document.getElementById('ecv');ec.width=900;ec.height=(120+BAJO)*3;estreno();ec.style.width=Math.min(900/(typeof devicePixelRatio=='number'&&devicePixelRatio||1),innerWidth*.96)+'px';escenaFinal();document.getElementById('end').classList.remove('hid')}
 document.getElementById('eb').addEventListener('click',()=>{document.getElementById('end').classList.add('hid');showMenu()});
-let started=false;function showMenu(){guardarHistoria();soltar();alMenu();opciones(false);document.getElementById('end').classList.add('hid');if(state=='win'||state=='end'){started=false;state='pause'}const nx=PROBAR?LV.length:ultimo()+3;// se ven los ganados, los 3 que siguen y un candado: nunca cuántos niveles hay
- grid.innerHTML=LV.slice(0,nx+2).map((l,i)=>{const lk=i>nx||cerrado(i);return '<button class="'+(ganado(i)?'done':lk?'lock':'')+(l.boss?' jefe':'')+'" data-i="'+i+'" '+(lk?'disabled aria-label="Nivel bloqueado">'+(l.boss?ico('robot',2):''):'aria-label="Nivel '+numero(i)+(ganado(i)?', con estrella':'')+'">'+(l.boss?ico('robot',2):'<b>'+numero(i)+'</b>')+'<i class="st'+(ganado(i)?' on':'')+'"></i>')+'</button>'}).join('');ov.classList.remove('hid');document.body.classList.add('menu');document.getElementById('go').setAttribute('aria-label',started?'Seguir':'Jugar');if(state=='play')state='pause';encajar()}
+const MOTOR=window.MOTOR={};// lo que usa editor.js; se completa al final
+let started=false;function showMenu(){if(li<0){soltar();const v=state=='win';state='pause';MOTOR.volver(v);return}guardarHistoria();soltar();alMenu();opciones(false);document.getElementById('end').classList.add('hid');if(state=='win'||state=='end'){started=false;state='pause'}const nx=PROBAR?LV.length:ultimo()+3;// se ven los ganados, los 3 que siguen y un candado: nunca cuántos niveles hay
+ grid.innerHTML=LV.slice(0,nx+2).map((l,i)=>{const lk=i>nx||cerrado(i);return '<button class="'+(ganado(i)?'done':lk?'lock':'')+(l.boss?' jefe':'')+'" data-i="'+i+'" '+(lk?'disabled aria-label="Nivel bloqueado">'+(l.boss?ico('robot',2):''):'aria-label="Nivel '+numero(i)+(ganado(i)?', con estrella':'')+'">'+(l.boss?ico('robot',2):'<b>'+numero(i)+'</b>')+'<i class="st'+(ganado(i)?' on':'')+'"></i>')+'</button>'}).join('');ov.classList.remove('hid');document.body.classList.add('menu');document.getElementById('go').setAttribute('aria-label',started?'Seguir':'Jugar');if(state=='play')state='pause';if(MOTOR.alMenu)MOTOR.alMenu();encajar()}
 // R280: el menú entra entero, sin desplazamiento; si no cabe, se achica parejo
 function encajar(){const o=document.getElementById('ov');if(!o.style.setProperty)return;o.style.setProperty('--z',1);for(let i=0,z=1;i<8&&o.scrollHeight>o.clientHeight+1;i++){z*=o.clientHeight/o.scrollHeight-.005;o.style.setProperty('--z',z)}}
 addEventListener('resize',encajar);if(typeof document=='object'&&document.fonts)document.fonts.ready.then(encajar);
@@ -1265,10 +1266,21 @@ try{const n=+sessionStorage.getItem('generaciones-seguir');sessionStorage.remove
 buscarVersion();document.addEventListener('visibilitychange',()=>{if(!document.hidden)buscarVersion()});
 let last=performance.now(),acc=0;
 function loop(t){const dt=Math.min(100,t-last);if(SR&&!document.hidden){const s0=Math.floor(SR.t/1000);SR.t+=t-last;if(Math.floor(SR.t/1000)!=s0)titulo()}
- if((state=='play'||state=='win')&&!document.hidden&&!LV.every((l,i)=>ganado(i))){const s0=Math.floor(TT/1000);TT+=dt;if(!PROBAR&&Math.floor(TT/1000)!=s0)guardar('generaciones-tiempo',Math.round(TT))}acc+=dt;last=t;let paso=false;while(acc>=1000/60-2){update();sonidoPaso();acc-=1000/60;paso=true}if(paso){draw();if(state=='end')escenaFinal()}requestAnimationFrame(loop)}
+ if((state=='play'||state=='win')&&li>=0&&!document.hidden&&!LV.every((l,i)=>ganado(i))){const s0=Math.floor(TT/1000);TT+=dt;if(!PROBAR&&Math.floor(TT/1000)!=s0)guardar('generaciones-tiempo',Math.round(TT))}acc+=dt;last=t;let paso=false;while(acc>=1000/60-2){update();sonidoPaso();acc-=1000/60;paso=true}if(paso){draw();if(state=='end')escenaFinal()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+// editor.js usa este mismo motor y estos dibujos. El nivel del jugador va en LV[-1], fuera de la lista
+{const v=LV.filter(l=>!l.jefe);MOTOR.niveles=v;MOTOR.numero=i=>LV.indexOf(v[i])+1;MOTOR.copiar=i=>{const a=v.find(l=>l.id==v[i].h),b=v.find(l=>l.h==v[i].id);return a?[[a,v[i]],1]:[b?[v[i],b]:[v[i]],0]}}// el editor abre copias; las vinculadas van juntas
+Object.defineProperties(MOTOR,Object.getOwnPropertyDescriptors({tramos:2,W,H,T,A,AT,TY,ICO,ico,pon,perga,bg,sogas,terreno,drawTile,drawHero,minaDibuja,chispas,suena,historia,K,KP,setAct,reiniciar,reiniciarNivel,update,solidC,get act(){return act},get PL(){return PL},get E(){return E},get grids(){return grids},get state(){return state},
+ arranca(){state='play'},callado(f){const a=VS;VS=0;try{return f()}finally{VS=a}},listo:()=>!FALTAN.size,
+ abierto:()=>PROBAR||!!leer('generaciones-creditos',0)||LV.every((l,i)=>ganado(i)),
+ cargar(l){LV[-1]=l;if(Object.keys(BASE).length>4)for(const k in BASE){if(BASE[k].width)BASE[k].width=0;delete BASE[k]}load(-1);state='pause';return grids[1]},
+ con(c,f){const a=[cx,g,SG,camX];cx=c;g=grids[1];SG=1;camX=0;try{f()}finally{[cx,g,SG,camX]=a}},
+ jugar(k){SR=null;started=true;ov.classList.add('hid');document.body.classList.remove('menu');entrar(-1);if(k)setAct(k)},
+ editar(){ov.classList.remove('hid');document.body.classList.add('menu')},
+ salir(){load(0);state='end';showMenu()}}));
 window.__P={LV,load,entrar,showEnd,escenaFinal,get INTRO(){return INTRO},resetEra,setAct,recompute,hasKey,update,K,KP,get E(){return E},get PL(){return PL},get act(){return act},get state(){return state},get P(){return P},get g(){return g}};
 }
 </script>
+<script src="editor.js?v=1"></script>
 </body>
 </html>
