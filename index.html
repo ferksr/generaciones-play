@@ -266,7 +266,8 @@ function reubica(p,v){const antes=(tx,ty)=>ty<0||tx<0||tx>=W||solidC(v[ty]&&v[ty
  const viejo=(x,y)=>over(x,y,p.w,p.h,(c,tx,ty)=>solidC(c)&&antes(tx,ty)&&!ya[tx+','+ty]),
  vuelve=over(p.x,p.y,p.w,p.h,(c,tx,ty)=>(c=='Z'||c=='z'||c=='W')&&!solidC(v[ty][tx])),alto=vuelve?0:p.gr||p.cl?40:3,
  sube=x=>{for(let n=0;n<=alto;n++){if(viejo(x,p.y-n))return-1;if(!hit(x,p.y-n,p))return n}return-1};
- for(let d=0;d<=12;d++)for(const s of d?[-1,1]:[1]){let libre=true;for(let i=1;i<=d;i++)if(viejo(p.x+s*i,p.y))libre=false;if(!libre)continue;const n=sube(p.x+s*d);if(n>=0){p.x+=s*d;p.y-=n;return 1}}
+ for(const arriba of [1,0])// primero arriba de lo que creció (apenas corrido); si no se puede, al costado
+ for(let d=0;d<=12;d++)for(const s of d?[-1,1]:[1]){let libre=true;for(let i=1;i<=d;i++)if(viejo(p.x+s*i,p.y))libre=false;if(!libre)continue;const n=sube(p.x+s*d);if(n>=arriba){p.x+=s*d;p.y-=n;return 1}}
  for(let d=1;d<=10&&!viejo(p.x,p.y+d);d++)if(!hit(p.x,p.y+d,p)){p.y+=d;return 1}
  return 0}
 function viejoModo(p){let n=0;while(hit(p.x,p.y,p)&&n<(p.gr||p.cl?40:3)){p.y-=1;n++}if(hit(p.x,p.y,p)){p.y+=n;for(let d=1;d<=40;d++){if(d<=10&&!hit(p.x,p.y+d,p)){p.y+=d;break}const q=[-d,d].find(v=>!hit(p.x+v,p.y,p));if(q){p.x+=q;break}}}}
