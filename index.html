@@ -1438,7 +1438,7 @@ function vela(){const c=CINE,V=VELA,R=(a,b,w,h,col)=>{cx.fillStyle=col;cx.fillRe
 // las estrellas ganadas cruzan por delante, una por nivel; si son pocas, vuelven a pasar
 function estrellas(){const c=CINE,cada=120,n=c.n*Math.max(1,Math.floor(64/Math.max(1,c.n)));for(let k=Math.max(0,Math.floor((c.t-840)/cada)),x;k<n&&(x=310-(c.t-150-k*cada)/2)<=310;k++)if(x>-30)star(x/A,(94+Math.sin(x/38)*4)/A,1)}
 function escenaFinal(){const c=CINE,keep=cx;c.t++;
- if(!c.fin&&c.t>150){if(!c.toma||c.paso>=c.dura)toma();if(!c.fin)proyecta()}if(c.fin&&c.alza<1)c.alza=Math.min(1,c.alza+1/90);if(c.t>CANCION&&c.fin)estreno();
+ if(!c.fin&&c.t>150){if(!c.toma||c.paso>=c.dura)toma();if(!c.fin)proyecta()}if(c.fin&&c.alza<1)c.alza=Math.min(1,c.alza+1/90);if(c.t>CANCION&&c.fin){showMenu();return}// terminan con la canción
  cx=document.getElementById('ecv').getContext('2d');cx.imageSmoothingEnabled=false;cx.setTransform(3,0,0,3,0,0);
  if(!LAGO)LAGO=lago();for(let i=0;i<10;i++){cx.fillStyle=['#7f9fe0','#84a3e1','#89a7e3','#8eabe4','#93afe6','#98b3e8','#9db7ea','#a2bbec','#a6bfed','#a9c4ee'][i];cx.fillRect(0,i*12,300,12)}
  cx.fillStyle='#e4ecfb';for(const [x,y,w] of [[4,26,20],[272,44,24],[2,78,24]]){cx.fillRect(x,y,w,5);cx.fillRect(x+4,y-3,w-10,3)}
@@ -1451,7 +1451,7 @@ function escenaFinal(){const c=CINE,keep=cx;c.t++;
  for(let i=0;i<4;i++){const t=(fr+i*16)%64,fe=t<9?25:t<33?26:t<39?27:t<45?28:29,salto=t<9||t>=33?0:Math.sin((t-9)/24*Math.PI)*7;drawHero({x:42+i*24,y:31.5+dy/A-salto,vx:0,vy:0,gr:1,fc:1,fe,gi:3-i},1,'')}
  cx.translate(0,-BAJO);if(c.alza>0||c.t<150||c.t-c.fiesta<110)for(let i=0;i<34;i++){const y=(i*29+(fr>>1)*(1+i%3*.4))%188|0,x=(i*53+Math.round(Math.sin(fr/17+i)*3)+90)%300;cx.fillStyle=['#e76a7c','#7fd0d6','#b79ae8','#f7cf6b','#fff7ef'][i%5];cx.fillRect(x,y,2,1+i%2)}
  estrellas();cx=keep}
-function showEnd(){if(!PROBAR)guardar('generaciones-creditos',1);musica('creditos');document.body.classList.add('menu');document.getElementById('et').innerHTML=ico(FIN?'watch':'sand',2)+' '+reloj(FIN||TT);FIN=0;document.getElementById('estr').innerHTML=LV.filter((l,i)=>ganado(i)).map(()=>ico('star',3)).join('');const ec=document.getElementById('ecv');ec.width=900;ec.height=(120+BAJO)*3;estreno();ec.style.width=Math.min(900/(typeof devicePixelRatio=='number'&&devicePixelRatio||1),innerWidth*.96)+'px';escenaFinal();document.getElementById('end').classList.remove('hid')}
+let VISTOS=0;function showEnd(){VISTOS=1;if(!PROBAR)guardar('generaciones-creditos',1);musica('creditos');document.body.classList.add('menu');document.getElementById('et').innerHTML=ico(FIN?'watch':'sand',2)+' '+reloj(FIN||TT);FIN=0;document.getElementById('estr').innerHTML=LV.filter((l,i)=>ganado(i)).map(()=>ico('star',3)).join('');const ec=document.getElementById('ecv');ec.width=900;ec.height=(120+BAJO)*3;estreno();ec.style.width=Math.min(900/(typeof devicePixelRatio=='number'&&devicePixelRatio||1),innerWidth*.96)+'px';escenaFinal();document.getElementById('end').classList.remove('hid')}
 document.getElementById('eb').addEventListener('click',()=>{document.getElementById('end').classList.add('hid');showMenu()});
 const MOTOR=window.MOTOR={};// lo que usa editor.js; se completa al final
 let started=false;function showMenu(){if(li<0){soltar();const v=state=='win';state='pause';MOTOR.volver(v);return}guardarHistoria();soltar();alMenu();opciones(false);document.getElementById('end').classList.add('hid');if(state=='win'||state=='end'){started=false;state='pause'}const nx=PROBAR?LV.length:ultimo()+3;// se ven los ganados, los 3 que siguen y un candado: nunca cuántos niveles hay
@@ -1502,6 +1502,7 @@ requestAnimationFrame(loop);
 {const v=LV.filter(l=>!l.jefe);MOTOR.niveles=v;MOTOR.numero=i=>LV.indexOf(v[i])+1;MOTOR.copiar=i=>{const a=v.find(l=>l.id==v[i].h),b=v.find(l=>l.h==v[i].id);return a?[[a,v[i]],1]:[b?[v[i],b]:[v[i]],0]}}// el editor abre copias; las vinculadas van juntas
 Object.defineProperties(MOTOR,Object.getOwnPropertyDescriptors({tramos:2,W,H,T,A,AT,TY,ICO,ico,dibIcono,dibMarco,muestraLimpia,fondoEntero,pon,perga,bg,sogas,terreno,drawTile,drawHero,bombaReloj,chispas,suena,historia,K,KP,setAct,reiniciar,deshacer,reiniciarNivel,update,solidC,get act(){return act},get PL(){return PL},get E(){return E},get grids(){return grids},get state(){return state},
  arranca(){state='play'},callado(f){const a=VS;VS=0;try{return f()}finally{VS=a}},listo:()=>!FALTAN.size,
+ recien:ya=>PROBAR?VISTOS&&2:!ya&&MOTOR.abierto()?1:0,// si hay que mostrar que el editor se habilitó; probando, cada vez que se ven los créditos (2)
  abierto:()=>PROBAR||!!leer('generaciones-creditos',0)||LV.every((l,i)=>ganado(i)),
  cargar(l){LV[-1]=l;if(Object.keys(BASE).length>4)for(const k in BASE){if(BASE[k].width)BASE[k].width=0;delete BASE[k]}load(-1);state='pause';return grids[1]},
  con(c,f){const a=[cx,g,SG,camX];cx=c;g=grids[1];SG=1;camX=0;try{f()}finally{[cx,g,SG,camX]=a}},
@@ -1517,6 +1518,6 @@ Object.defineProperties(MOTOR,Object.getOwnPropertyDescriptors({tramos:2,W,H,T,A
 window.__P={LV,load,entrar,showEnd,escenaFinal,get INTRO(){return INTRO},resetEra,setAct,recompute,hasKey,update,K,KP,get E(){return E},get PL(){return PL},get act(){return act},get state(){return state},get P(){return P},get g(){return g}};
 }
 </script>
-<script src="editor.js?v=21"></script>
+<script src="editor.js?v=22"></script>
 </body>
 </html>

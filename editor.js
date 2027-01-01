@@ -50,12 +50,12 @@ function llevar(n,S,x,y,copia){const R=recorte(n,S),F=n.d.map(f=>[...f]);if(x<0|
 const espejar=(n,S)=>{const R=recorte(n,S),q=[];recorre(S,(a,b,i,j)=>q.push([a,b,R[j][S.w-1-i]]));return puentes(escribir(n,q))};
 const llenar=(n,S,c)=>{recorre(S,(a,b)=>{n=poner(n,c,a,b)});return n},vaciar=(n,S)=>{recorre(S,(a,b)=>{n=borrar(n,a,b)});return n};
 // ----- Guardado: todo queda en este dispositivo -----
-let D={mios:[],otros:[],visto:0,mano:0,guia:0},GU=null;// GU: la guía en curso
+let D={mios:[],otros:[],visto:0,mano:0,guia:0,luz:0},GU=null;// GU: la guía en curso; luz: ya se mostró que el editor se habilitó
 const suena=(...a)=>{if(!GU)M.suena(...a)};
 // un nivel guardado: { p: una o dos pantallas { g, d, w, r, v }, h: { k, H }, a y r: lo que se puede deshacer y rehacer, u: orden en que se abrió }. w: la pantalla tal como se ganó, r: la partida con la que se ganó y v: la versión del juego que la comprobó. h: lo que quedó de la primera, para la segunda
 const PARTIDA=/^([a-p]\d+|[TXN]\d)+$/;
 const limpio=v=>{const p=v&&Array.isArray(v.p)?v.p:[v];if(!p.length||p.length>2||!p.every(valido))return null;const n={p:p.map(({g,d,w,r,v})=>({g,d,w:typeof w=='string'?w:'',...typeof r=='string'&&PARTIDA.test(r)?{r,v:+v||0}:{}}))};if(v.h&&typeof v.h.k=='string'&&v.h.H&&['t','s','b','g'].every(q=>Array.isArray(v.h.H[q])))n.h=v.h;for(const q of ['a','r'])n[q]=(Array.isArray(v[q])?v[q]:[]).filter(e=>e&&Array.isArray(e.p)&&e.p.length<3&&e.p[e.J]&&e.p.every(valido));n.u=+v.u||0;return n};
-try{const v=JSON.parse(localStorage.getItem(CLAVE));if(v)for(const k of ['mios','otros'])D[k]=(Array.isArray(v[k])?v[k]:[]).map(limpio).filter(Boolean);D.visto=v&&v.visto?1:0;D.mano=v&&v.mano?1:0;D.guia=v&&v.guia?1:0}catch(e){}
+try{const v=JSON.parse(localStorage.getItem(CLAVE));if(v)for(const k of ['mios','otros'])D[k]=(Array.isArray(v[k])?v[k]:[]).map(limpio).filter(Boolean);D.visto=v&&v.visto?1:0;D.luz=v&&v.luz?1:0;D.mano=v&&v.mano?1:0;D.guia=v&&v.guia?1:0}catch(e){}
 // los últimos cuatro niveles que se abrieron recuerdan sus pasos aunque se cierre el juego
 function guardar(){if(GU)return;const v=D.mios.map(t=>t.u||0).sort((a,b)=>b-a)[3]||0;for(const t of D.mios)if((t.u||0)<v){t.a=[];t.r=[]}try{localStorage.setItem(CLAVE,JSON.stringify(D))}catch(e){}}
 // cambiar una pantalla después de ganarla la vuelve a cerrar; la segunda depende también de la primera
@@ -535,7 +535,51 @@ const bed=document.createElement('button');bed.className='top hid';bed.id='bed';
 bed.innerHTML=M.ico('lapiz',2);
 document.getElementById('bo').after(bed);
 bed.addEventListener('click',()=>{D.visto=1;guardar();V='lista';LISTA=0;mostrar();M.alMenu()});
-M.alMenu=()=>{bed.classList.toggle('hid',!M.abierto());bed.classList.toggle('pulse',!D.visto)};M.alMenu();
+{
+M.alMenu=()=>{bed.classList.toggle('hid',!M.abierto());bed.classList.toggle('pulse',!D.visto);estrena()};
+// ----- Se habilita el editor -----
+// Al volver de los créditos, el lápiz dibuja un nivel, el nivel se achica y se vuelve el botón del menú. Una sola vez; un toque lo adelanta.
+const ov=document.getElementById('ov'),CALMA=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches,
+ // lo que dibuja, en orden: dónde va, cuántos casilleros, cuánto tarda, cómo suena y qué pieza es
+ TRAZOS=[[4,8,1,1,.3,'tabla','#'],[5,7,1,2,.3,'tabla','#'],[9,7,5,2,.3,'tabla','#'],[11,6,3,1,.3,'tabla','#'],[6,8,3,1,.3,'tabla','^'],[11,5,1,1,.42,'estrella','1'],[2,8,1,1,.42,'epoca','A']],T1=.5;
+let fila=T1;for(const t of TRAZOS){t.t=fila;fila+=t[4]}
+const T2=fila,T3=T2+.4,T4=T3+.7,T5=T4+2.4;
+let ES=null,LAPIZ=null;
+// el lápiz grande, con la misma grilla de píxeles que los objetos; la punta queda abajo a la izquierda
+function lapizGrande(){if(LAPIZ)return LAPIZ;const n=32,u=4,c=lienzo(n*u,n*u),x=c.getContext('2d'),P={},col=(i,j)=>{const s=(i+j-2)/1.414,d=(i-j)/1.414,l=s<8?s*.47:3.8;if(s<0||s>37||Math.abs(d)>l)return'';
+  const k=d<-1.3?0:d<1.4?1:2;return s<2.8?'#3b2147':s<8?['#ffe7bd','#f0c78c','#cf9a63'][k]:s<30?['#a88be6','#7c5fc4','#57409a'][k]:s<32.5?['#ffe08a','#e9b13c','#b57a24'][k]:['#f9b9c0','#e88a98','#b95f74'][k]};
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++){const v=col(i-1,j-1);if(v)P[i+','+j]=v}
+ for(const k in P){const [i,j]=k.split(',').map(Number);for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])if(!P[(i+a)+','+(j+b)]){x.fillStyle='#2b1830';x.fillRect((i+a)*u,(n-1-j-b)*u,u,u)}}
+ for(const k in P){const [i,j]=k.split(',').map(Number);x.fillStyle=P[k];x.fillRect(i*u,(n-1-j)*u,u,u)}return LAPIZ=c}
+// el nivel con las primeras k piezas; el personaje y la estrella que todavía no están quedan fuera del recorte
+function etapa(k){const d=vacio().d.map((f,y)=>[...f].map(()=>y==9?'#':'.')),vuelve=M.aparte(),f=lienzo(1920,600),c=lienzo(960,600);TRAZOS.slice(0,k).forEach(([x,y,a,b,,,p])=>{for(let i=x;i<x+a;i++)for(let j=y;j<y+b;j++)d[j][i-1]=p});
+ for(const [p,x] of [['A',20],['1',25]])if(!d.some(f=>f.includes(p)))d[8][x]=p;pintar(f,{g:1,d:d.map(f=>f.join('')),w:''});vuelve();c.getContext('2d').drawImage(f,0,0);return c}
+function estrena(){if(ES||!M.listo()||ov.classList.contains('portada')||ov.classList.contains('hid')||document.body.classList.contains('editor')||!M.recien(D.luz||D.visto))return;
+ const c=lienzo(1,1);c.id='edl';c.setAttribute('aria-hidden','true');c.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:25;touch-action:none';document.body.appendChild(c);
+ ES={c,f:[],t:CALMA?T4:0,de:0,n:0,polvo:[],cae:0};bed.style.visibility='hidden';c.addEventListener('click',e=>{const m=bed.getBoundingClientRect();if(ES.t<T4){ES.t=T4;ES.polvo=[]}else{const dentro=e.clientX>=m.left-8&&e.clientX<=m.right+8&&e.clientY>=m.top-8&&e.clientY<=m.bottom+8;fin();if(dentro)bed.click()}});
+ if(M.recien(0)!=2){D.luz=1;guardar()}requestAnimationFrame(estrenando)}
+const fin=()=>{bed.style.visibility='';ES.c.remove();ES=null},suave=u=>u<=0?0:u>=1?1:u*u*(3-2*u),rebota=u=>u<=0?0:u>=1?1:1+2.2*(u-1)**3+1.2*(u-1)**2;
+function estrenando(t){if(!ES)return;ES.t+=ES.de?Math.min(100,t-ES.de)/1000:0;ES.de=t;if(!CALMA&&ES.f.length<=TRAZOS.length)ES.f.push(etapa(ES.f.length));if(ES.t>=T5||ov.classList.contains('hid')){fin();return}const qq=q;q=ES.c.getContext('2d');try{verEstreno(ES.t)}finally{q=qq}requestAnimationFrame(estrenando)}
+// el panel va centrado, sin rozar los botones del menú: al lado del de jugar si están en fila, debajo de las opciones si están en columna
+function panel(w,h){const g=document.getElementById('go').getBoundingClientRect(),o=document.getElementById('bo').getBoundingClientRect(),fila=g.right<w/2,cel=Math.max(12,Math.min((w-(fila?2*(g.right+14):24)-20)/16,(h-40)/10,34)),P={cel,w:cel*16+20,h:cel*10+20};P.x=(w-P.w)/2;P.y=(h-P.h)/2;if(!fila)P.y=Math.max(P.y,Math.min(o.bottom+14,h-P.h-14));return P}
+function verEstreno(t){const w=innerWidth,h=innerHeight,dp=Math.min(2,window.devicePixelRatio||1),c=ES.c;if(c.width!=Math.round(w*dp)||c.height!=Math.round(h*dp)){c.width=Math.round(w*dp);c.height=Math.round(h*dp)}
+ q.setTransform(dp,0,0,dp,0,0);q.clearRect(0,0,w,h);const m=bed.getBoundingClientRect(),B={x:m.left,y:m.top,w:m.width,h:m.height},ub=B.h/18,X=B.x+B.w/2,Y=B.y+B.h/2;
+ q.fillStyle='rgba(43,31,63,'+.8*Math.min(1,t/.3)*(1-suave((t-T5+.5)/.5))+')';q.fillRect(0,0,w,h);
+ if(t<T4&&ES.f.length){const P=panel(w,h),v=suave((t-T3)/(T4-T3)),en=suave(t/.3),L2=(a,b,k=v)=>a+(b-a)*k,R={w:L2(P.w,B.w)*en,h:L2(P.h,B.h)*en},mx=L2(P.x+P.w/2,X),my=L2(P.y+P.h/2,Y)-Math.sin(v*Math.PI)*Math.min(50,h*.05);R.x=mx-R.w/2;R.y=my-R.h/2;
+  if(en>.02){marco(0,R.x,R.y,R.w,R.h,12);const k=R.w/P.w,ix=R.x+10*k,iy=R.y+10*k,iw=R.w-20*k,ih=R.h-20*k,S=iw/960,V=ih/600;q.save();q.globalAlpha=1-suave((v-.3)/.6);q.beginPath();q.rect(ix,iy,iw,ih);q.clip();q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';const hay=TRAZOS.filter(T=>t>=T.t+T[4]*.55).length,u=hay?(t-TRAZOS[hay-1].t)/TRAZOS[hay-1][4]-.55:1,ya=u<.45&&ES.f[hay];q.drawImage(ES.f[Math.min(ES.f.length-1,ya?hay-1:hay)],ix,iy,iw,ih);
+   if(ya){const [x,y,a,b]=TRAZOS[hay-1],g=.6+.4*rebota(u/.45),ab=y+b>8?28:0,A=b*60+34+ab;q.drawImage(ya,x*60-10,y*60-34,a*60+20,A,ix+(x+a/2)*60*S-(a*30+10)*S*g,iy+(y+b)*60*V-(b*60+34)*V*g,(a*60+20)*S*g,A*V*g)}q.restore();
+   // la punta llega a cada lugar y recién ahí aparece la pieza; al final, el lápiz se acomoda y es el dibujo del botón
+   const en2=T=>[ix+(T[0]+T[2]*.55)*60*S,iy+(T[1]+T[3]*.5)*60*V],medio=[ix+iw*.44,iy+ih*.58];let p0=medio,p1=medio,f=1;for(const T of TRAZOS)if(t>=T.t){p0=p1;p1=en2(T);f=suave((t-T.t)/T[4]/.55)}if(t>=T2){p0=p1;p1=medio;f=suave((t-T2)/.35)}
+   TRAZOS.forEach((T,i)=>{if(ES.cae==i&&t>=T.t+T[4]*.55){ES.cae++;suena(T[5],1);const [x,y]=en2(T);polvo(x,y,8,P.cel*3)}});
+   const tiembla=t>T1&&t<T2&&f>=1?Math.sin(t*50)*P.cel*.07:0,k2=suave(v*1.5),l=L2(P.cel*1.9,ub*11,k2)*rebota((t-.15)/.3),x=L2(p0[0]+(p1[0]-p0[0])*f+tiembla,mx-4.5*ub,k2),y=L2(p0[1]+(p1[1]-p0[1])*f-tiembla,my+4.5*ub,k2),z=suave((v-.75)/.25);
+   if(l>0){q.globalAlpha=1-z;q.drawImage(lapizGrande(),x-l*.06,y-l*.94,l,l);q.globalAlpha=z;if(z)icono('lapiz',x+4.5*ub,y-4.5*ub,ub);q.globalAlpha=1}}}
+ else if(t>=T4){const u=t-T4,g=CALMA?1:u<.4?1+.1*Math.sin(u/.4*Math.PI*2)*(1-u/.4):1+.07*Math.max(0,Math.sin((u-.5)/.6*Math.PI*2))*(u>.5&&u<1.7?1:0);if(!ES.llego){ES.llego=1;suena('llave',1);if(!CALMA)polvo(X,Y,22,150,B.w/2+6,B.h/2+6)}
+  // brillo en escalones, sin llegar al botón de al lado
+  q.save();q.translate(X,Y);q.scale(g,g);q.translate(-X,-Y);const al=Math.min(1,u/.15)*(1-suave((t-T5+.5)/.5));for(const [d,a] of [[10,.28],[6,.5],[3,.95]]){q.fillStyle='rgba(255,224,138,'+a*al+')';const x=B.x-d,y=B.y-d,W=B.w+2*d,H=B.h+2*d,r=4+d;q.beginPath();q.moveTo(x+r,y);q.arcTo(x+W,y,x+W,y+H,r);q.arcTo(x+W,y+H,x,y+H,r);q.arcTo(x,y+H,x,y,r);q.arcTo(x,y,x+W,y,r);q.closePath();q.fill()}
+  marco(0,B.x,B.y,B.w,B.h,10);icono('lapiz',X,Y,ub);q.restore()}
+ const dt=1/60;ES.polvo=ES.polvo.filter(o=>(o.v-=dt*1.25)>0);for(const o of ES.polvo){o.x+=o.a*dt;o.y+=o.b*dt;o.b+=160*dt;q.globalAlpha=Math.min(1,o.v*2);q.fillStyle=o.c;const l=Math.round(o.l*(.5+o.v/2));q.fillRect(Math.round(o.x-l/2),Math.round(o.y-l/2),l,l)}q.globalAlpha=1}
+function polvo(x,y,n,f,rx=0,ry=0){for(let i=0;i<n;i++){const k=++ES.n,a=rx?i/n*Math.PI*2:i/n*Math.PI*2+k,v=f*(.5+.5*((k*7)%10)/10),C=Math.cos(a),S=Math.sin(a);ES.polvo.push({x:x+C*rx,y:y+S*ry,a:C*v,b:S*v-f*.3,v:1,l:3+(k*5)%4,c:['#fff7e4',ORO,'#b79ae8','#ffe9a0'][k%4]})}}
+ov.addEventListener('click',()=>setTimeout(M.alMenu));M.alMenu();}
 lz.addEventListener('pointerdown',bajo);addEventListener('pointermove',mueve);for(const t of ['pointerup','pointercancel'])addEventListener(t,sube);lz.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 lz.addEventListener('wheel',e=>{if(GU)return;if(V=='lista')LISTA=Math.max(0,Math.min(L.fin,LISTA+e.deltaY));else if(e.ctrlKey){if(e.preventDefault)e.preventDefault();acercar(L.c*Math.exp(-e.deltaY/200),(e.clientX-L.lx)/L.c+SX,(e.clientY-L.ly)/L.c+SY,e.clientX,e.clientY)}else SX=Math.max(0,Math.min(L.max,SX+(e.deltaX||e.deltaY)/60));pedir()},{passive:false});
 addEventListener('resize',pedir);
