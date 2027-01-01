@@ -492,8 +492,8 @@ function tira(q,k,ciclo,v,x){if(!gasto(k))return largaBomba(q,ciclo,v,x);
  let c=130;for(let w=70;w<130&&w<=v;w++)if(toca(en(w))){c=w;break}
  if(v<c){const [X,y]=en(v);q.dina2={x:X,y};q.mata=q.mata.concat([[X-5,y-3,10,9]])}else{const [X,y]=c<130?en(c):[x,162];if(v==c){q.estalla2=X;q.ey=y}if(v<c+12)q.mata=q.mata.concat([c<130?[X-12,y-12,24,22]:[X-14,148,28,22]])}}
 // el otro brazo: un puño a la derecha que baja derecho, en la época del pecho y después en la de abajo
-function puñoDerecho(u){if(u<220||u>=360)return null;const y=u<260?lerp(140,132,(u-220)/40):u<274?lerp(132,154,Math.pow((u-260)/14,2)):u<330?154:lerp(154,140,(u-330)/30);
- return{x:130,y,w:Math.min(1,(u-220)/16,(360-u)/16),clavado:y==154,pega:u>=260&&u<276,golpe:u==274}}
+function puñoDerecho(u){if(u<220||u>=360)return null;const y=u<245?lerp(140,126,(u-220)/25):u<262?126+((u>>1)%2)*3:u<284?lerp(126,154,Math.pow((u-262)/22,2)):u<330?154:lerp(154,140,(u-330)/30);
+ return{x:130,y,w:Math.min(1,(u-220)/16,(360-u)/16),clavado:u>=284&&u<330,pega:u>=262&&u<286,golpe:u==284,tiembla:u>=245&&u<262}}
 // el cañón del brazo izquierdo apunta antes de tirar. Con el brazo bajo, la bala pega en la época del pecho.
 // Para llegar a la de abajo levanta el codo y gira el antebrazo hacia abajo: la bala cruza una época y explota en la otra
 const SCA=390/1106,HOMBRO_C=[326,294],CODO_C=[333,468],LARGO=211,REPOSO=2.9244,DESCANSO=3.42,LEVANTA=1.83,TIROS=[[2,130],[3,230],[2,130],[3,230]];// [época, dónde cae]
@@ -521,10 +521,10 @@ function jefePose(k,t){const q={mata:[]};if(INTRO!=null)return q;// en la intro 
   tira(q,2,'2:'+((t+40)/640|0),v,95);return q}/* del pecho sale la bomba de reloj o, si ya usó la suya, dinamita */
  if(k==3){if(sano(2)){const br=brazo(t);if(br&&br.era==3){const P3=br.p;q.puno=P3;q.clavado=P3.clavado;q.golpe=P3.golpe;q.gx=246+CORRE;q.aplasta=golpeAbajo(P3)}q.balas=balas(t,3);q.mata=q.mata.concat(tocaBalas(q.balas))}return q}
  // pie de adelante: quieto hasta que el cuarto sale de su lugar (nace debajo); desde ahí se levanta, queda un momento y pisa
- let alza=0;const desde=E[4]&&E[4].pie,f=desde!=null&&t>=desde?(t-desde+PASO_PIE)%600:-1;if(sano(4)&&f>=0){if(f<60)alza=f/60;else if(f<180)alza=1;else if(f<192)alza=1-Math.pow((f-180)/12,2);
-  q.golpe=f==192;q.gx=74;if(f>=180&&f<194)q.aplasta=[[32-23*alza,166-alza*25,84,4]]}q.alza=alza;
- const g=(t+400)%600;let dy2=0;if(sano(4)){if(g>=80&&g<140)dy2=lerp(0,-26,(g-80)/60);else if(g>=140&&g<180)dy2=-26+(g>150?(g>>1)%2:0);else if(g>=180&&g<192)dy2=lerp(-26,0,Math.pow((g-180)/12,2));
-  if(g==192)q.golpe=true,q.gx=240+CORRE;if(g>=180&&g<194)q.aplasta=(q.aplasta||[]).concat([[203+CORRE,166+dy2,75,4]])}q.dy2=dy2;return q}
+ let alza=0;const desde=E[4]&&E[4].pie,f=desde!=null&&t>=desde?(t-desde+PASO_PIE)%600:-1;if(sano(4)&&f>=0){if(f<60)alza=f/60;else if(f<140)alza=1;else if(f<166)alza=1+((f>>1)%2)*.14;else if(f<192)alza=1-Math.pow((f-166)/26,2);q.tiembla=f>=140&&f<166;
+  q.golpe=f==192;q.gx=74;if(f>=166&&f<194)q.aplasta=[[32-23*alza,166-alza*25,84,4]]}q.alza=alza;
+ const g=(t+400)%600;let dy2=0;if(sano(4)){if(g>=80&&g<130)dy2=lerp(0,-26,(g-80)/50);else if(g>=130&&g<140)dy2=-26;else if(g>=140&&g<166)dy2=-26-((g>>1)%2)*4;else if(g>=166&&g<192)dy2=lerp(-26,0,Math.pow((g-166)/26,2));q.tiembla2=g>=140&&g<166;
+  if(g==192)q.golpe=true,q.gx=240+CORRE;if(g>=166&&g<194)q.aplasta=(q.aplasta||[]).concat([[203+CORRE,166+dy2,75,4]])}q.dy2=dy2;return q}
 // al destruirlo: explosiones por todo el cuerpo y el autómata se viene abajo, de la cabeza a los pies
 function derrumbe(){if(timer>210||timer%5)return;
  const k=1+Math.floor(Math.random()*N),x=110+Math.random()*170,y=92+Math.random()*68;estallido(k,x,y);temblar(k,5);if(timer%10==0)explota(k);
@@ -533,10 +533,11 @@ function derrumbe(){if(timer>210||timer%5)return;
 function jefeAvisa(t){const k=PL[act].at,g=turno(t);let n=0;if(k==1)n=sano(1)&&g==380&&'carga';else if(k==4)n=sano(4)&&(E[4].pie!=null&&(t-E[4].pie)%600==0||(t+400)%600==80)&&'pierna';
  else{if(sano(2)){if(t%150==50&&(k==2||TIROS[(t/150|0)%4][0]==3))n='canon';if(k==2&&(t+40)%640==350)n='suelta';if(k==2&&(t+40)%640==280)n='compuerta';if(g==(k==2?420:700))n='brazo'}}
  if(n)suena(n,3,k)}
-function jefeGolpea(){if(lv.jefe&&N>3&&E[4].pie==null){const s=startPos(4);if(PL[4].x!=s[0]*T+2||PL[4].y!=s[1]*T+2)E[4].pie=BT+1}if(EN_ESPERA.length&&!EN_ESPERA.some(([h,x,y])=>PL.some((p,m)=>p&&m&&!E[m].dead&&p.at==h&&pisa(m,x,y))))recompute();jefeLleva();jefeAvisa(BT);for(let k=1;k<=N;k++){// una parte sin vida no ataca (lo decide jefePose)
+function jefeGolpea(){if(lv.jefe&&N>3&&E[4].pie==null){const s=startPos(4);if(Math.abs(PL[4].x-(s[0]*T+2))>T)E[4].pie=BT+1/* caminó: caer en el lugar no cuenta */}if(EN_ESPERA.length&&!EN_ESPERA.some(([h,x,y])=>PL.some((p,m)=>p&&m&&!E[m].dead&&p.at==h&&pisa(m,x,y))))recompute();jefeLleva();jefeAvisa(BT);for(let k=1;k<=N;k++){// una parte sin vida no ataca (lo decide jefePose)
   const q=jefePose(k,BT),veo=PL[act].at==k;
   if(q.bomba&&q.bomba.e=='negra'){const p=PL[act],e=E[act],B=q.bomba;if(p.at==k&&act==k&&!gasto(k)&&!e.dead&&!e.bomb&&p.x<B.x+6&&p.x+p.w>B.x-6&&p.y+p.h>B.y-6){e.bomb=true;e.bO=null;BOT[q.ciclo]=1;suena('bomba')}}
   if(veo&&q.balas&&q.balas.some(b=>b.boom!=null&&b.boom<1&&b.boom>=0))suena('bala',3,k);if(veo&&q.va)suena('rayo',2,k)
+  if(veo&&BT%2==0){const chorro=(x,y,w,n)=>{for(let i=0;i<n;i++){const X=x+w*i/(n-1);for(let j=0;j<5;j++)parts.push({x:X+(Math.random()-.5)*5,y:y+Math.random()*4,vx:0,vy:.4+Math.random()*.5,l:18+(j%3)*4,c:['#8a6f52','#5d4634','#b39470'][j%3],s:k})}};if(q.tiembla)chorro(40+CORRE,170-25*q.alza,72,8);if(q.tiembla2)chorro(209+CORRE,170+q.dy2,64,8);if(q.puno&&q.puno.tiembla)chorro(q.puno.x-12,q.puno.y+14,24,3)}
   if(q.golpe){const x=q.gx||200;temblar(k,6);if(veo)suena('golpe',3,k);for(let i=0;i<10;i++)parts.push({x:x+(i-5)*6,y:168,vx:(Math.random()-.5)*2,vy:-Math.random()*1.5,l:18,c:'#cdbfa8',s:k})}
   if(q.explota!=null){const x=q.explota;temblar(k,8);estallido(k,x,162);if(veo)explota(k);for(let i=0;i<26;i++)parts.push({x,y:162,vx:(Math.random()-.5)*4,vy:(Math.random()-.8)*4,l:18,c:i%3?'#ff2e3e':'#ffd0d0',s:k});
    // si cae junto a madera, la prende como cualquier bomba
