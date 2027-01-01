@@ -353,25 +353,30 @@ function reiniciarNivel(){if(state!='play'||INTRO!=null)return;if(li<0)MOTOR.ano
 function sigueEnAire(p){if(p.gr||p.cl||E[act].dead)return;p.sigue=p.ud||(Math.abs(p.vx)>.3?Math.sign(p.vx):0);p.pleno=p.uj&&p.vy<0?1:0}
 // mientras se aprieta un botón de reiniciar el juego espera: lo que se deshace es el instante en que se tocó, no el de soltar
 let APRIETA=false;
-// toque corto: esa época. Sostenido 1 s (una luz da la vuelta al botón y estalla): todo el nivel. Soltar a mitad no hace nada
-// mientras se mantiene apretado, una luz dorada en píxeles da la vuelta al botón soltando chispas; al cerrarla, estalla.
+// toque corto: esa época. Sostenido 1 s (la luz da la vuelta y estalla): todo el nivel. Soltar a mitad no hace nada
+// mientras se mantiene apretado, una luz recorre el contorno redondeado del botón; al cerrarlo, estalla.
 // Empieza recién a los 0,35 s, para que un toque corto no la muestre
-function chispas(el){if(!document.body.appendChild||!window.requestAnimationFrame)return{soltar(){},estallar(){}};
- const r=el.getBoundingClientRect(),P2=3,M=8,w=Math.round(r.width/P2),h=Math.round(r.height/P2),c=document.createElement('canvas');if(!c.getContext||!w)return{soltar(){},estallar(){}};
- const D=Math.max(1,window.devicePixelRatio||1);c.width=(w+2*M)*P2*D;c.height=(h+2*M)*P2*D;c.className='chispas';c.style.left=r.left-M*P2+'px';c.style.top=r.top-M*P2+'px';c.style.width=(w+2*M)*P2+'px';c.style.height=(h+2*M)*P2+'px';document.body.appendChild(c);
+function chispas(el){const NADA={soltar(){},estallar(){}};if(!document.body.appendChild||!window.requestAnimationFrame)return NADA;
+ const r=el.getBoundingClientRect(),M=24,W=r.width,H=r.height,c=document.createElement('canvas');if(!c.getContext||!W)return NADA;
+ // el mismo redondeo que el marco dibujado: el de los botones de la página sale del ancho de su borde
+ const radio=el.radio||(window.getComputedStyle&&parseFloat(getComputedStyle(el).borderTopWidth)||14)*27/28;
+ const D=Math.max(1,window.devicePixelRatio||1);c.width=(W+2*M)*D;c.height=(H+2*M)*D;c.className='chispas';c.style.left=r.left-M+'px';c.style.top=r.top-M+'px';c.style.width=W+2*M+'px';c.style.height=H+2*M+'px';document.body.appendChild(c);
  // el contorno, punto por punto, en el sentido del reloj desde arriba al medio
- const borde=[];for(let x=w>>1;x<w;x++)borde.push([x,0]);for(let y=1;y<h;y++)borde.push([w-1,y]);for(let x=w-2;x>=0;x--)borde.push([x,h-1]);for(let y=h-2;y>=0;y--)borde.push([0,y]);for(let x=1;x<w>>1;x++)borde.push([x,0]);
- const q=c.getContext('2d'),ini=Date.now(),ch=[],px=(x,y,col,n=1)=>{q.fillStyle=col;q.beginPath();q.arc(x+n/2,y+n/2,n*.6,0,7);q.fill()};if(q.setTransform)q.setTransform(P2*D,0,0,P2*D,0,0);
- const linea=(n,col,g)=>{q.strokeStyle=col;q.lineWidth=g;q.lineCap=q.lineJoin='round';q.beginPath();for(let i=0;i<n;i++){const [x,y]=borde[i];q[i?'lineTo':'moveTo'](x+M+.5,y+M+.5)}q.stroke()};
- const chispa=(x,y,v,vida)=>{const a=Math.random()*6.283;ch.push({x,y,vx:Math.cos(a)*v*Math.random(),vy:Math.sin(a)*v*Math.random()-.15,t:vida*(.5+Math.random()*.5),c:['#fff7d1','#ffd95a','#ffab2e','#c79bff'][Math.random()*4|0]})};
- let fin=0,vivo=true,avance=0;const paso=()=>{if(!vivo)return;const ahora=Date.now();q.clearRect(0,0,w+2*M,h+2*M);
-  if(!fin)avance=Math.max(0,Math.min(1,(ahora-ini-350)/650));const n=Math.round(avance*borde.length);
-  if(n&&(!fin||ahora-fin<120)){linea(n,'#7a3f12',2.4);linea(n,fin?'#ffffff':(ahora>>7)%2?'#ffd95a':'#ffc93c',1.3)
-   if(!fin){const [x,y]=borde[n-1],X=x+M,Y=y+M;px(X-1,Y-1,'#fff7d1',3);px(X-3,Y,'#ffd95a');px(X+3,Y,'#ffd95a');px(X,Y-3,'#ffd95a');px(X,Y+3,'#ffd95a');px(X,Y,'#ffffff');chispa(X,Y,.9,22);chispa(X,Y,.5,16)}}
-  for(let i=ch.length-1;i>=0;i--){const s=ch[i];s.x+=s.vx;s.y+=s.vy;s.vy+=.05;if(--s.t<0){ch.splice(i,1);continue}px(s.x,s.y,s.c,s.t>12?2:1)}
+ const borde=[],I=1.5,R=Math.max(0,Math.min(radio-I,W/2-I,H/2-I)),x0=M+I,y0=M+I,x1=M+W-I,y1=M+H-I;
+ const recta=(a,b,d,e)=>{const n=Math.max(1,Math.round(Math.hypot(d-a,e-b)/2));for(let i=0;i<n;i++)borde.push([a+(d-a)*i/n,b+(e-b)*i/n])},arco=(x,y,de)=>{const n=Math.max(1,Math.round(R*1.5708/2));for(let i=0;i<n;i++){const a=de+1.5708*i/n;borde.push([x+R*Math.cos(a),y+R*Math.sin(a)])}};
+ recta((x0+x1)/2,y0,x1-R,y0);arco(x1-R,y0+R,-1.5708);recta(x1,y0+R,x1,y1-R);arco(x1-R,y1-R,0);recta(x1-R,y1,x0+R,y1);arco(x0+R,y1-R,1.5708);recta(x0,y1-R,x0,y0+R);arco(x0+R,y0+R,3.1416);recta(x0+R,y0,(x0+x1)/2,y0);borde.push([(x0+x1)/2,y0]);
+ const q=c.getContext('2d'),ini=Date.now(),ch=[];if(q.setTransform)q.setTransform(D,0,0,D,0,0);
+ const linea=(n,col,g,brillo)=>{q.strokeStyle=col;q.lineWidth=g;q.lineCap=q.lineJoin='round';q.shadowColor='#ffc23d';q.shadowBlur=brillo*D;q.beginPath();for(let i=0;i<n;i++){const [x,y]=borde[i];q[i?'lineTo':'moveTo'](x,y)}q.stroke()};
+ const punto=(x,y,rad,col,brillo)=>{q.fillStyle=col;q.shadowColor='#ffc23d';q.shadowBlur=brillo*D;q.beginPath();q.arc(x,y,rad,0,7);q.fill()};
+ const chispa=(x,y,v,vida)=>{const a=Math.random()*6.283;ch.push({x,y,vx:Math.cos(a)*v*Math.random()*2,vy:Math.sin(a)*v*Math.random()*2-.3,t:vida*(.5+Math.random()*.5),c:['#fff7d1','#ffe07a','#ffc23d','#fff4c2'][Math.random()*4|0]})};
+ let fin=0,vivo=true,avance=0;const paso=()=>{if(!vivo)return;const ahora=Date.now();q.clearRect(0,0,W+2*M,H+2*M);
+  if(!fin)avance=Math.max(0,Math.min(1,(ahora-ini-350)/650));const n=Math.round(avance*(borde.length-1))+(avance?1:0);
+  if(n>1&&(!fin||ahora-fin<160)){linea(n,'#ffd95a',4,12);linea(n,fin?'#ffffff':'#fff4c2',1.8,6)
+   if(!fin){const [x,y]=borde[n-1];if(q.createRadialGradient){const g=q.createRadialGradient(x,y,0,x,y,11);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,236,160,.75)');g.addColorStop(1,'rgba(255,214,90,0)');q.shadowBlur=0;q.fillStyle=g;q.beginPath();q.arc(x,y,11,0,7);q.fill()}chispa(x,y,.7,20)}}
+  for(let i=ch.length-1;i>=0;i--){const s=ch[i];s.x+=s.vx;s.y+=s.vy;s.vy+=.08;if(--s.t<0){ch.splice(i,1);continue}punto(s.x,s.y,s.t>12?2:1.2,s.c,5)}
   if(fin&&!ch.length){quitar();return}requestAnimationFrame(paso)};
  const quitar=()=>{vivo=false;if(c.remove)c.remove()};paso();
- return{soltar(){if(!fin)quitar()},estallar(){fin=Date.now();avance=1;for(let i=0;i<borde.length;i+=2){const [x,y]=borde[i];chispa(x+M,y+M,1.3,30)}}}}
+ return{soltar(){if(!fin)quitar()},estallar(){fin=Date.now();avance=1;for(let i=0;i<borde.length;i+=4){const [x,y]=borde[i];chispa(x,y,1.2,28)}}}}
 function manten(el,k){let t=0,t0=0,luz=null;const fin=()=>{APRIETA=false;clearTimeout(t);el.classList.remove('manteniendo');if(luz){luz.soltar();luz=null}const d=t0?Date.now()-t0:0;t0=0;return d};
  el.addEventListener('pointerdown',e=>{e.preventDefault();fin();if(state!='play')return;APRIETA=true;t0=Date.now();el.classList.add('manteniendo');luz=chispas(el);t=setTimeout(()=>{if(luz){luz.estallar();luz=null}fin();reiniciarNivel()},1000)});
  el.addEventListener('pointerup',()=>{if(t0&&fin()<350){el.blur();reiniciar(k())}});for(const n of ['pointercancel','pointerleave'])el.addEventListener(n,fin);
@@ -1515,6 +1520,6 @@ Object.defineProperties(MOTOR,Object.getOwnPropertyDescriptors({tramos:2,W,H,T,A
 window.__P={LV,load,entrar,showEnd,escenaFinal,get INTRO(){return INTRO},resetEra,setAct,recompute,hasKey,update,K,KP,get E(){return E},get PL(){return PL},get act(){return act},get state(){return state},get P(){return P},get g(){return g}};
 }
 </script>
-<script src="editor.js?v=20"></script>
+<script src="editor.js?v=21"></script>
 </body>
 </html>

@@ -289,7 +289,7 @@ function anotar(antes){if(igual(antes,estado()))return;const t=D[Q][I];t.a.push(
 function paso(de,a){const t=D[Q][I];if(!t[de].length)return false;t[a].push(estado());const e=t[de].pop();t.p=e.p.map((n,j)=>({...t.p[j]||n,g:n.g,d:n.d}));ir(e.J);guardar();suena('deshacer');return true}
 // mantener apretado un segundo algo entero lo borra, con las chispas del juego
 const SINLUZ={soltar(){},estallar(){}};
-function consumir(b,f){G.luz=GU&&GU.ff?SINLUZ:M.chispas({getBoundingClientRect:()=>({left:b.x,top:b.y,width:b.w,height:b.h})});G.reloj=reloj(()=>{const g=G;if(!g)return;g.luz.estallar();g.hecho=1;f()},1000)}
+function consumir(b,f){G.luz=GU&&GU.ff?SINLUZ:M.chispas({radio:10.6,getBoundingClientRect:()=>({left:b.x,top:b.y,width:b.w,height:b.h})});G.reloj=reloj(()=>{const g=G;if(!g)return;g.luz.estallar();g.hecho=1;f()},1000)}
 // el medio y la distancia entre los dos dedos
 const pinza=()=>{const [a,b]=[...DEDOS.values()];return[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(20,Math.hypot(a[0]-b[0],a[1]-b[1]))]};
 function acercar(c,u,v,x,y){ZC=c;L=medir();SX=u-(x-L.lx)/L.c;SY=v-(y-L.ly)/L.c;pedir()}
@@ -494,7 +494,7 @@ function*obraAyuda(parte){const n=muestra([2,'.........1./.........##/.........#
  function*cambia(k){encuadre(innerWidth,innerHeight);const P=GU.peli,[y,h]=M.franja(k),p=[P.x+P.w*.62,P.y+P.h*(y+h*.55)];yield*mano2(p,700);GU.baja=1;GU.onda=p;GU.t0=ahora();yield*espera(220);hace(()=>M.setAct(k));GU.baja=0;yield*pasa('w1');GU.onda=null;yield*mano2(reposo())}
  // lo que ya pasó antes de esta explicación, de un tirón
  const ya=dsl=>{for(const t of dsl.split(' ')){const c=t.replace(/\d+$/,''),m=+t.slice(c.length);if(c=='t'){hace(()=>M.setAct(m));continue}for(let i=0;i<m;i++){M.K.l=+(c=='l');M.K.r=+(c=='r');hace(()=>M.update())}M.K.l=M.K.r=0}};
- const sparks=()=>GU.ff?{soltar(){},estallar(){}}:M.chispas({getBoundingClientRect:()=>{const b=botonAyuda();return{left:b.x,top:b.y,width:b.w,height:b.h}}});
+ const sparks=()=>GU.ff?{soltar(){},estallar(){}}:M.chispas({radio:11.7,getBoundingClientRect:()=>{const b=botonAyuda();return{left:b.x,top:b.y,width:b.w,height:b.h}}});
  GU.undo=0;GU.cine=0;M.cargar(motor(n));M.arranca();M.frena();
  if(parte==0){yield*espera(500);yield*pasa('w10 j30 w30 r60');yield*cambia(2);yield*pasa('r35');yield*cambia(1);yield*pasa('l20');yield*cambia(2)}
  else{ya('w10 r60 t2 r35');
