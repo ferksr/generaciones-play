@@ -262,9 +262,9 @@ function rehace(){for(let k=1;k<=N;k++){const v=grids[k];grids[k]=gridFor(k);if(
 let PREVIO=null;// cómo estaba el mundo antes de reiniciar una época: la reja ya volvió cuando se acomoda a cada uno
 function reubica(p,v){const antes=(tx,ty)=>ty<0||tx<0||tx>=W||solidC(v[ty]&&v[ty][tx]),ya={},nuevo=over(p.x,p.y,p.w,p.h,(c,tx,ty)=>{if(!solidC(c))return 0;if(!antes(tx,ty))return 1;ya[tx+','+ty]=1;return 0});over(p.x,p.y,p.w,p.h,(c,tx,ty)=>{if(solidC(c)&&antes(tx,ty))ya[tx+','+ty]=1;return 0});if(!nuevo){viejoModo(p);return 1}
  const viejo=(x,y)=>over(x,y,p.w,p.h,(c,tx,ty)=>solidC(c)&&antes(tx,ty)&&!ya[tx+','+ty]),
- vuelve=over(p.x,p.y,p.w,p.h,(c,tx,ty)=>(c=='Z'||c=='z'||c=='W')&&!solidC(v[ty][tx])),
+ vuelve=over(p.x,p.y,p.w,p.h,(c,tx,ty)=>(c=='Z'||c=='z'||c=='W'||c=='='&&LV[li].r[ty][tx]=='=')&&!solidC(v[ty][tx])),
  // lo que se arma o crece sube a cualquiera, esté parado o en el aire, y nunca lo pasa por debajo (R298)
- armado=over(p.x,p.y,p.w,p.h,(c,tx,ty)=>(c=='='||c=='T'||c=='H'||c=='X')&&!antes(tx,ty)),alto=vuelve?0:armado||p.gr||p.cl?40:3,
+ armado=over(p.x,p.y,p.w,p.h,(c,tx,ty)=>(c=='='&&LV[li].r[ty][tx]!='='||c=='T'||c=='H'||c=='X')&&!antes(tx,ty)),alto=vuelve?0:armado||p.gr||p.cl?40:3,
  sube=x=>{for(let n=0;n<=alto;n++){if(viejo(x,p.y-n))return-1;if(!hit(x,p.y-n,p))return n}return-1};
  for(const arriba of [1,0])// primero arriba de lo que creció (apenas corrido); si no se puede, al costado
  for(let d=0;d<=12;d++)for(const s of d?[-1,1]:[1]){let libre=true;for(let i=1;i<=d;i++)if(viejo(p.x+s*i,p.y))libre=false;if(!libre)continue;const n=sube(p.x+s*d);if(n>=arriba){p.x+=s*d;p.y-=n;return 1}}
@@ -306,7 +306,11 @@ function intro(){INTRO++;const d=lejos(),anda=INTRO<LLEGA;camX=-d;
  if(INTRO>=DESPIERTA)finIntro()}
 function finIntro(){INTRO=null;camX=0;hold=true;for(let k=1;k<=N;k++)PL[k]=newP(k);P=PL[act]}// quedan igual que al cargar el nivel
 function pisoIntro(k){return PISOI||(PISOI=terreno(grids[k].map((r,y)=>[...r].map(()=>y==H-1?'#':'.')),5))}
-function load(i){REC=!FILMA&&!PROBAR&&PELI[LV[i].id]!=null?cinta():null;INTRO=null;TB=[];TF=[];GF=[];OS=[];ISO=[];BOOM=[];FLS=[];HAZ=[];guardarHistoria();CAE.clear();hold=true;olvidar();BT=0;BOT={};OJOS_HASTA=0;if(started&&!FILMA)musica(LV[i].jefe?'boss':'juego');HIST=null;if(LV[i].h){HIST=leerHistoria(LV[i].h)||LV[i].d}JB=0;HSEEN={};FL=[];BQ=[];li=i;lv=LV[i];N=lv.g;E=[null];PL=[null];for(let k=1;k<=N;k++){E[k]=newE();PL[k]=newP(k)}act=1;GAPS=[];/* cada tramo de 'u' es un puente aparte */{const b=LV[i].r;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(b[y][x]=='u'){if(b[y][x-1]!='u')GAPS.push([x,x,y]);GAPS[GAPS.length-1][1]=x}}recompute();P=PL[1];state='play';timer=0;parts=[];LH=N*BH+(N-1)*GAP;cv.height=LH*3;ancho();camX=Math.max(0,Math.min(320-LW,P.x+3-LW/2));titulo();rsb();fit();mirar()}
+// una tabla acostada con algo firme en una punta o debajo es un puente de tablas; en el aire queda como repisa fija
+function tender(r){const F=r.map(f=>[...f]),z=(x,y)=>!!r[y]&&r[y][x]=='z',suelta=(x,y)=>z(x,y)&&!z(x,y-1)&&!z(x,y+1);
+ for(let y=1;y<H;y++)for(let x=0;x<W;x++){if(!suelta(x,y))continue;let b=x,ok=x==0||solidC(r[y][x-1]);while(b<W&&suelta(b,y)){if(r[y+1]&&solidC(r[y+1][b]))ok=true;b++}if(b==W||solidC(r[y][b]))ok=true;if(ok)for(let q=x;q<b;q++)F[y][q]='=';x=b-1}
+ F.forEach((f,y)=>r[y]=f.join(''))}
+function load(i){REC=!FILMA&&!PROBAR&&PELI[LV[i].id]!=null?cinta():null;INTRO=null;TB=[];TF=[];GF=[];OS=[];ISO=[];BOOM=[];FLS=[];HAZ=[];guardarHistoria();CAE.clear();hold=true;olvidar();BT=0;BOT={};OJOS_HASTA=0;if(started&&!FILMA)musica(LV[i].jefe?'boss':'juego');HIST=null;if(LV[i].h){HIST=leerHistoria(LV[i].h)||LV[i].d}JB=0;HSEEN={};FL=[];BQ=[];li=i;lv=LV[i];tender(lv.r);N=lv.g;E=[null];PL=[null];for(let k=1;k<=N;k++){E[k]=newE();PL[k]=newP(k)}act=1;GAPS=[];/* cada tramo de 'u' es un puente aparte */{const b=LV[i].r;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(b[y][x]=='u'){if(b[y][x-1]!='u')GAPS.push([x,x,y]);GAPS[GAPS.length-1][1]=x}}recompute();P=PL[1];state='play';timer=0;parts=[];LH=N*BH+(N-1)*GAP;cv.height=LH*3;ancho();camX=Math.max(0,Math.min(320-LW,P.x+3-LW/2));titulo();rsb();fit();mirar()}
 let mira=0,miraX=0;const quieto=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 function mirar(){mira=0;if(LV[li].jefe)return;let x=-1;const sw=LW/ZOOM,izq=Math.max(0,Math.min(320-sw,P.x+3-sw/2));LV[li].r.forEach(f=>{for(let i=0;i<W;i++)if(f[i]>='1'&&f[i]<='4'&&(i*T+10>izq+sw||i*T<izq)&&(x<0||Math.abs(i*T-P.x)>Math.abs(x*T-P.x)))x=i});if(x>=0&&!quieto){miraX=x*T+5;mira=110}}
 // íconos dibujados a trazo, con el mismo tratamiento que los personajes: [ancho, alto, relleno, trazo, grosor, espejado]
@@ -913,15 +917,18 @@ function arbolesCayendo(k){CA=CA.filter(c=>c.li==li&&fr-c.t<cuadrosCaida(c));con
  if(c.semilla){const u=(fr-c.t)/cuadrosCaida(c);pon('semilla',c.x*AT,Math.round((c.y0+(c.y1-c.y0)*u*u-TY)*AT-1+6*u));continue}
  let n=0;while(n<4&&gr[a.gy-n][a.x]=='T')n++;if(!n)continue;const u=(fr-c.t)/cuadrosCaida(c),d=(1-u*u)*(c.y1-c.y0)*C3,X=a.x*C3,Y=(a.gy-n+1-TY)*C3-d;if(fr-c.t==cuadrosCaida(c)-1&&!c.toco){c.toco=1;temblar(k,3);suena('caer',1,k)}
  cx.save();cx.scale(1/3,1/3);const cd=a.caido&&SPR.cosas.caido1;if(!cd)for(let i=0;i<n;i++){pega(cx,'tronco',X+12,Y+i*C3+6);if(i==n-1)pega(cx,'raiz',X-3,Y+i*C3+C3-15)}copa(cx,n,X,Y,cd);cx.restore()}}
+// los puentes que ya vienen armados llevan los mismos postes y sogas, mientras les queden tablas: solo donde arriba
+// no hay pared, cajón ni pinchos, y desde dos casilleros; los postes de las puntas quedan dentro del puente
+function puestas(gr){const r=LV[li]&&LV[li].r,o=[];const va=(x,y)=>r[y][x]=='='&&gr[y][x]=='='&&y>TY&&!'#MWzZ^'.includes(gr[y-1][x]);if(r)for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!va(x,y))continue;let b=x;while(b+1<W&&va(b+1,y))b++;if(b>x)o.push([x,b,y,1]);x=b}return o}
 function terreno(gr,sd){
  let key=sd+':';for(let y=TY-1;y<H;y++)for(let x=0;x<W;x++)key+=esSuelo(gr[y][x])?'1':gr[y][x]=='^'?'2':'0';
  const b0=BASE[key]||(BASE.k!==sd&&(Object.keys(BASE).forEach(k=>delete BASE[k]),BASE.k=sd),BASE[key]=suelo(gr,sd));
  const [c,q]=lienzo(b0.width,b0.height),w=W*AT,h=(H-TY)*AT,p=PX(w,h),cada=f=>{for(let ty=TY;ty<H;ty++)for(let tx=0;tx<W;tx++)f(gr[ty][tx],tx,ty,tx*C3,(ty-TY)*C3)};q.drawImage(b0,0,0);
  cada((ch,tx,ty)=>{if(!'#.WQHTM'.includes(ch))fijo(p,gr,tx,ty,sd)});
- const PO=[],ps=PX(w,h);for(const [g0,g1,G2] of GAPS)if(gr[G2][g0]!='#'){// soga del puente: marca dónde van los tablones (solo en la época que tiene el pozo)
+ const PO=[],ps=PX(w,h);for(const [g0,g1,G2,hecho] of [...GAPS.filter(([a,,y])=>gr[y][a]!='#'),...puestas(gr)]){// soga del puente: marca dónde van los tablones (solo en la época que tiene el pozo)
   const x0=g0*AT-1,x1=(g1+1)*AT,Y=(G2-TY)*AT,puesto=x=>gr[G2][x]=='=';
   const soga=(a,b,ya,s)=>{for(let i=0;i<=b-a;i++){const y=ya+Math.round(Math.sin(Math.PI*i/(b-a))*s);ps.s(a+i,y-1,MAD.o);ps.s(a+i,y,(i>>1)%2?'#cfa06a':'#9c6a40');ps.s(a+i,y+1,MAD.o)}};
-  const po=[x0-3];for(let x=g0+3;x<g1-1;x+=4)if(puesto(x)&&puesto(x-1)){po.push(x*AT-3);const q=x*AT-3;p.r(q,Y+9,6,8,MAD.o);p.r(q+1,Y+10,4,6,MAD.m);p.r(q+1,Y+10,1,6,MAD.b)}po.push(x1-2);for(let i=1;i<po.length;i++){const d=po[i]-po[i-1];soga(po[i-1]+3,po[i]+2,Y-12,Math.min(7,Math.max(3,d/22)))}
+  const po=[hecho?x0+3:x0-3];for(let x=g0+3;x<g1-1;x+=4)if(puesto(x)&&puesto(x-1)){po.push(x*AT-3);const q=x*AT-3;if(![x-1,x].some(i=>'#MWz'.includes((gr[G2+1]||[])[i]||'.'))){p.r(q,Y+9,6,8,MAD.o);p.r(q+1,Y+10,4,6,MAD.m);p.r(q+1,Y+10,1,6,MAD.b)}}po.push(hecho?x1-7:x1-2);for(let i=1;i<po.length;i++){const d=po[i]-po[i-1];soga(po[i-1]+3,po[i]+2,Y-12,Math.min(7,Math.max(3,d/22)))}
   PO.push(...po.map(x=>[x,Y]));
   {let a=g0;while(a<=g1&&puesto(a))a++;if(a<=g1)soga(a*AT+(a==g0?0:-2),x1,Y-3,4)}}// soga baja: solo donde faltan tablones
  q.drawImage(p.cv(),0,0,c.width,c.height);
@@ -935,7 +942,7 @@ function terreno(gr,sd){
 const veta=(p,x,y,w,h,v,sd)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++){const u=v?i:j,t=v?j:i,n=h2(u,t>>(3+(u&1)),sd);const L=v?w:h;p.s(x+i,y+j,u==0?MAD.h:u==L-1?MAD.d:n>.82?MAD.m:n<.16?MAD.h:u<L*.4?MAD.l:MAD.b)}};
 function fijo(p,gr,tx,ty,sd){const c=gr[ty][tx],X=tx*AT,Y=(ty-TY)*AT,at=(x,y)=>y<0||y>=H||x<0||x>=W?'#':gr[y][x];
  if(c=='='||c=='z'&&!pilaMad(tx,ty)){const fin=c=='='&&(at(tx+1,ty)=='.'||at(tx+1,ty)=='u');p.r(X,Y-1,AT,12,MAD.o);for(let i=0;i<3;i++){const x=X+[0,7,14][i],w=i==2?6:6,k=h2(tx*3+i,1,8),C=k>.66?[MAD.h,MAD.l,MAD.b]:k>.3?[MAD.h,MAD.b,MAD.b]:[MAD.l,MAD.b,MAD.m],L=fin&&i==2?6+(tx&1):8;p.r(x,Y,w,L,C[1]);p.r(x,Y,w,1,C[0]);p.r(x,Y,1,L,C[0]);p.r(x+w-1,Y+1,1,L-1,C[2]);p.s(x+2,Y+2,MAD.o);if(k>.5)p.r(x+3,Y+4,1,3,C[2])}
-  p.r(X,Y+9,AT,2,MAD.d);p.r(X,Y+9,AT,1,MAD.m);if(c=='z'){for(const [q,d] of [[-1,1],[1,-1]])if(at(tx+q,ty)!='z')for(let j=0;j<8;j++)p.r((d>0?X+1:X+16)+d*j,Y+11+j,4,1,j==7||j%4==3?MAD.o:MAD.m)}else if(tx%3==0&&!GAPS.some(([a,b,y])=>y==ty&&tx>=a&&tx<=b)){p.r(X+7,Y+9,6,8,MAD.o);p.r(X+8,Y+10,4,6,MAD.m);p.r(X+8,Y+10,1,6,MAD.b)}if(h2(tx,ty,14)>.6){p.r(X+3,Y+8,5,2,PAS[2]);p.r(X+4,Y+10,2,2,PAS[3]);p.s(X+4,Y+8,PAS[1])}return}
+  p.r(X,Y+9,AT,2,MAD.d);p.r(X,Y+9,AT,1,MAD.m);if(c=='z'){for(const [q,d] of [[-1,1],[1,-1]])if(at(tx+q,ty)!='z')for(let j=0;j<8;j++)p.r((d>0?X+1:X+16)+d*j,Y+11+j,4,1,j==7||j%4==3?MAD.o:MAD.m)}if(c=='='&&'#MWz'.includes(at(tx,ty+1))&&ty<H-1){const m=X+(AT>>1)-3;p.r(m,Y+9,6,AT-9,MAD.o);p.r(m+1,Y+10,4,AT-10,MAD.m);p.r(m+1,Y+10,1,AT-10,MAD.b)}/* el puente se apoya: nada de aire entre las tablas y el cajón */if(h2(tx,ty,14)>.6){p.r(X+3,Y+8,5,2,PAS[2]);p.r(X+4,Y+10,2,2,PAS[3]);p.s(X+4,Y+8,PAS[1])}return}
  if(c=='z'){p.r(X,Y,AT,AT,MAD.o);return}// solo llegan las apiladas: el dibujo es la caja, que se pega después
  if(c=='W'){// pared de tablones con flejes de hierro: maciza, para no confundirla con la escalera
   p.r(X,Y,AT,AT,MAD.o);for(let i=0;i<3;i++){const x=X+1+i*6+(i==2?1:0);for(let j=0;j<AT;j++)for(let q=0;q<5;q++){const n=h2(q+i*7+tx*31,(ty*AT+j)>>3,51),m=h2(q+i*7,(ty*AT+j)>>1,52);p.s(x+q,Y+j,q==0?(n>.7?MAD.b:MAD.l):q==4?MAD.d:m>.9?MAD.d:n>.72?MAD.m:MAD.b)}}

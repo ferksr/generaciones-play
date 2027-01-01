@@ -21,7 +21,7 @@ function motor(n,H){const mina=[],A=[];n.d.forEach((f,y)=>[...f].forEach((c,x)=>
  const F=n.d.map((f,y)=>[...f].map((c,x)=>{if(c=='m'){mina.push([x+1,y+8]);return 'b'}return quienes(c)?'.':c>='1'&&c<='4'?String(n.g-gi(c)):c}).join(''));
  const alto='#'+[...F[0]].map(c=>'#ZW'.includes(c)?c:'.').join('')+'#',r=['#'.repeat(32)];while(r.length<8)r.push(alto);for(const f of F)r.push('#'+f+'#');
  const l={id:'propio',n:' ',g:n.g,r,ini:[]};for(let k=1;k<=n.g;k++)l.ini[k]=A[n.g-k]||A[0];if(mina.length)l.mina=mina;if(H){l.h='previa';l.d=H}return l}
-// un nivel del juego, como pantalla del editor. Una tabla ya puesta es una repisa: se ve y se usa igual
+// un nivel del juego, como pantalla del editor. Un puente armado se escribe como tabla: el juego lo vuelve a tender
 function copia(l){const t=l.r.join('');return{g:l.g,d:l.r.slice(8).map((f,j)=>[...f.slice(1,31)].map((c,x)=>{
  if(c=='S'){let m=0;for(let k=1;k<=l.g;k++)if(!t.includes(4+k))m|=1<<l.g-k;return grupo(m)}
  return c>='5'&&c<='8'?'ABCD'[l.g+4-c]:c>='1'&&c<='4'?String(l.g-c+1):c=='b'&&(l.mina||[]).some(m=>m[0]==x+1&&m[1]==j+8)?'m':c=='='?'z':c}).join(''))}}
@@ -167,7 +167,7 @@ const PIEZAS='#^zWZLukbmsch',ESTA={};let SELLOS={};
 function sello(c){if(SELLOS[c])return SELLOS[c];const s=lienzo(60,60),x=s.getContext('2d');if(M.listo())SELLOS[c]=s;x.setTransform(3,0,0,3,0,0);
  if(cara(c)||c>='1'&&c<='4'){const i=gi(c);if(cara(c))M.con(x,()=>{x.save();x.translate(-10,-9);M.drawHero({x:7,y:10,vx:0,vy:0,gr:1,fc:1,gi:i},1,'quieto');x.restore()});else estrella(x,i,0,0,1);return s}
  // una muestra mínima: la pieza sola, en el medio de un nivel vacío
- const n=vacio(),m=escribir(n,c=='u'?[[13,5,'#'],[14,5,c],[15,5,c],[16,5,c],[17,5,'#']]:c=='#'?[[14,5,'#'],[15,5,'#'],[16,5,'#'],[14,6,'#'],[15,6,'#'],[16,6,'#']]:'ZL'.includes(c)?[[15,4,c],[15,5,c],[15,6,c]]:c=='W'?[[15,5,c]]:c=='z'?[[14,5,c],[15,5,c],[16,5,c]]:[[15,5,c],[15,6,'#']]);
+ const n=vacio(),m=escribir(n,c=='u'?[[13,5,'#'],[14,5,c],[15,5,c],[16,5,c],[17,5,'#']]:c=='#'?[[14,5,'#'],[15,5,'#'],[16,5,'#'],[14,6,'#'],[15,6,'#'],[16,6,'#']]:'ZL'.includes(c)?[[15,4,c],[15,5,c],[15,6,c]]:c=='W'?[[15,5,c]]:c=='z'?[[13,5,'#'],[14,5,c],[15,5,c],[16,5,c],[17,5,'#']]:[[15,5,c],[15,6,'#']]);
  const X=16,Y=13,AT=M.AT;if('kbmsc'.includes(c)){M.cargar(motor(c=='m'?escribir(vacio(),[[15,5,'b'],[15,6,'#']]):m));const u=.8;x.translate(2,'bm'.includes(c)?4:0);x.scale(u,u);x.translate(-X*AT,-Y*AT);M.con(x,()=>M.muestraLimpia(()=>c=='m'?M.bombaReloj(X*AT,Y*AT-3,.3):M.drawTile(c,X,Y)));return s}
  const e=lienzo(1920,600),x0=X*60,y0=5*60;pintar(e,m,0);const [i,j,w]=c=='h'?[30,60,120]:c=='u'?[60,60,180]:c=='Z'?[60,30,180]:c=='z'?[6,18,72]:c=='#'?[6,12,72]:[6,6,72];x.drawImage(e,x0-i,y0-j,w,w,0,0,20,20);return s}
 function cabeza(x,gi,X,Y,u){const c=lienzo(120,114),z=c.getContext('2d');z.setTransform(3,0,0,3,0,0);M.con(z,()=>M.drawHero({x:7,y:9,vx:0,vy:0,gr:1,fc:1,gi},1,'quieto'));x.drawImage(c,18,6,78,57,X,Y,26*u,19*u)}
