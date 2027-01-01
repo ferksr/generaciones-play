@@ -834,14 +834,14 @@ function puertasDibuja(k){GC=GC.filter(c=>fr-c.t<CAEREJA);for(const c of GC){if(
  for(const a of GA){const dt=fr-a.t;if(a.k!=k||a.li!=li||dt>=50)continue;const u=Math.max(0,dt)/50,X=a.x*AT,Y=a.y0*AT,alto=a.n*AT,sube=Math.round(u*u*alto);
  cx.save();cx.beginPath();cx.rect(X-AT/2,Y,AT*2,alto);cx.clip();for(let i=0;i<a.n;i++)pon((a.n-1-i)%4==3||(!i&&a.y0>TY)?'traba':'rejas',X,Y+i*AT-sube);cx.restore();
  if(dt>=0)for(let i=0;i<10;i++)D(X-4+((fr*3+i*11)%(AT+8)),Y+alto-3-((dt+i*5)%14),2,2,i%2?'#fff3ae':'#ffd35a')}}
-function heroFrame(b,tint){if(b.paso)return b.paso;if(b.caida)return b.caida;if(b.fe)return b.fe;if(b.tr)return 16+b.tr.n;const t=tint?0:fr*50/3+(b.gi||0)*370;
+function heroFrame(b,tint){if(b.paso)return b.paso;if(b.caida)return b.caida;if(b.fe)return b.fe;if(b.tr)return(b.tr.s?65:16)+b.tr.n;const t=tint?0:fr*50/3+(b.gi||0)*370;
  if(tint!='quieto'&&!b.gr&&b.vy<0&&fr-b.sal<4)return 38;// impulso: solo dibujo, la física ya está subiendo
  if(!b.gr&&(b.wa||b.vy<-.3||b.vy>.8))return b.vy<-.6?12:b.vy<=.6?13:14;// en el aire: subir, punto alto y caer, nunca el paso
  if(b.lt!=null&&fr-b.lt<6&&tint!='quieto'&&Math.abs(b.vx)<=.2)return 15;// aterrizaje: caminar o volver a saltar lo corta
  if(tint!='quieto'&&Math.abs(b.vx)>.2)return 4+Math.floor(t/(250/3))%8;// sin control, nunca corre: queda parado o en pose de salto
  const m=t%3130;return m<500?0:m<750?1:m<1150?2:m<1400?1:m<2300?0:m<2430?3:0}
 // --- Dibujos de Fer: se arman desde arte/ con herramientas/arte.py (3 px por punto). Filas de cada personaje: cuadros y estatua. Lo que carga se dibuja encima, así mide siempre igual
-const SPR={"v":"5403b569","coronas":[11,11,12,11],"trepa":[0],"tendido":[11,12,11,9],"cosas":{"copa4":[0,0,192,144],"copa3":[194,0,180,126],"piedra":[376,0,240,120],"copa2":[618,0,156,93],"copa1":[776,0,150,84],"candado":[928,0,60,81],"brote":[0,146,60,72],"estrella":[62,146,69,69],"punteada":[133,146,69,69],"lapida":[204,146,72,69],"bomba":[278,146,60,66],"bomba_c":[340,146,60,66],"poste":[402,146,21,66],"tablas":[425,146,96,66],"tablas_c":[523,146,96,66],"semilla":[621,146,60,60],"cajon":[683,146,60,60],"tronco":[745,146,36,60],"llave":[783,146,30,57],"llave_c":[815,146,30,57],"liana":[847,146,26,52],"mataI":[875,146,48,42],"mataD":[925,146,48,40],"pedestal":[0,220,66,39],"tabla":[68,220,60,36],"mano":[130,220,57,30],"carga":[189,220,66,30],"pasto":[257,220,244,30],"bajo":[503,220,109,28],"raiz":[614,220,66,21]}};
+const SPR={"v":"8943e6b3","coronas":[11,11,11,11],"trepa":[0],"trepa6":[0,1,2,3],"tendido":[0,12,11,9],"cosas":{"copa4":[0,0,192,144],"copa3":[194,0,180,126],"piedra":[376,0,240,120],"copa2":[618,0,156,93],"copa1":[776,0,150,84],"candado":[928,0,60,81],"brote":[0,146,60,72],"estrella":[62,146,69,69],"punteada":[133,146,69,69],"lapida":[204,146,72,69],"bomba":[278,146,60,66],"bomba_c":[340,146,60,66],"poste":[402,146,21,66],"tablas":[425,146,96,66],"tablas_c":[523,146,96,66],"semilla":[621,146,60,60],"cajon":[683,146,60,60],"tronco":[745,146,36,60],"llave":[783,146,30,57],"llave_c":[815,146,30,57],"liana":[847,146,26,52],"mataI":[875,146,48,42],"mataD":[925,146,48,40],"pedestal":[0,220,66,39],"tabla":[68,220,60,36],"mano":[130,220,57,30],"carga":[189,220,66,30],"pasto":[257,220,244,30],"bajo":[503,220,109,28],"raiz":[614,220,66,21]}};
 const IMG={},fino=()=>3;
 const FALTAN=new Set(typeof Image=='function'?['logo','p0','p1','p2','p3','cosas',...CAPASJ.map(n=>'jefe/'+n)]:[]),TOTAL=FALTAN.size;
 for(const n of FALTAN){const im=new Image();im.onload=()=>{IMG[n]=im;for(const k in OB)delete OB[k];for(const k in BASE)delete BASE[k];CAPA.length=0;if(FALTAN.delete(n))cargado()};im.onerror=()=>setTimeout(()=>{im.src='sprites/'+n+'.png?v='+SPR.v+'&r='+Date.now()},2000);im.src='sprites/'+n+'.png?v='+SPR.v}
@@ -942,8 +942,9 @@ function alzaDe(m,n){const p=PL[m];let t=0;for(let f=1;f<=N;f++){const q=PL[f];i
 // la escalera de la que se agarra: puede tocarla solo con un borde, y entonces el dibujo se corre hasta ella
 function columnaL(p){const fila=[p.y+4,p.y+.5,p.y+p.h-.5].map(y=>Math.floor(y/T));for(const x of [p.x+3,p.x+1,p.x+5]){const c=Math.floor(x/T);if(fila.some(f=>tile(c,f)=='L'))return c}return Math.floor((p.x+3)/T)}
 function trepando(p,p0,e,m){const h=(((1-Math.round((p0.y+8)*A)+1+TOP*A)%18)+18)%18,c=columnaL(p0)*T+2-p0.x;p0.des=(p0.des||0)+((Math.abs(p0.vx)<.35?c:0)-(p0.des||0))*.35;
- const dib=SPR.trepa.includes(p.gi);// trepar dibujado: un cuadro cada 12 de altura (unos 180 ms subiendo)
- p.tr={n:dib?((Math.floor(-p0.y/12)%4)+4)%4:h>>1};p.y=p0.y+(dib?0:(h&1)/A);p.x=p0.x+p0.des;p.cg=0;drawHero(p,1,m!=act?'quieto':'');
+ // con las manos libres, el trepar nuevo (6 cuadros, 65 a 70); con algo encima sigue el dibujo anterior
+ const s=!e.planks&&!e.bomb&&!hasKey(m)&&SPR.trepa6.includes(p.gi),dib=s||SPR.trepa.includes(p.gi),nc=s?6:4;// trepar dibujado: un cuadro cada 12 de altura
+ p.tr={n:dib?((Math.floor(-p0.y*nc/48)%nc)+nc)%nc:h>>1,s};p.y=p0.y+(dib?0:(h&1)/A);p.x=p0.x+p0.des;p.cg=0;drawHero(p,1,m!=act?'quieto':'');
  // lo que carga va enganchado a la espalda, con una correa, y se hamaca con ella
  if(!e.planks&&!e.bomb&&!hasKey(m))return;
  const x=Math.round((p.x+3)*A)+(dib?[0,-1,-1,1][p.tr.n]*(p.fc<0?-1:1):0),y=Math.round((p.y+8)*A)-PIE_Y+(dib?21:23+(p.tr.n&1)),d=p.fc<0?-1:1,
