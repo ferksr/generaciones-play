@@ -929,6 +929,7 @@ function poli(p,pts,f){let y0=1e9,y1=-1e9;pts.forEach(q=>{y0=Math.min(y0,q[1]);y
 function dib(rows,pal){const p=PX(Math.max(...rows.map(r=>r.length)),rows.length);rows.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(pal[r[i]])p.s(i,j,pal[r[i]])});return p}
 const OB={};
 function obj(n){if(OB[n])return OB[n];let p;if(SPR.cosas[n]){const s=SPR.cosas[n];return OB[n]={w:s[2]/3,h:s[3]/3,dx:0,de:n}}
+ if(n=='tope'){p=PX(20,8);p.r(0,0,20,7,'#2b2833');p.r(1,7,18,1,'#2e2c40');p.r(1,1,18,2,'#e6e1f0');p.r(1,3,18,2,'#aeaab4');p.r(1,5,18,1,'#726e7b');for(const x of [3,15]){p.r(x,3,2,2,'#4c4854');p.r(x,3,1,1,'#e6e1f0')}return OB[n]={w:20,h:8,dx:0,im:p.cv()}}
  if(n=='rejas'||n=='traba'){p=PX(20,20);for(const x of [1,7,13]){p.r(x,0,6,20,'#2b2833');p.r(x+1,0,1,20,'#aeaab4');p.r(x+2,0,2,20,'#726e7b');p.r(x+4,0,1,20,'#4c4854')}if(n=='traba'){p.r(0,7,20,6,'#2b2833');p.r(0,8,20,1,'#aeaab4');p.r(0,9,20,2,'#726e7b');p.r(0,11,20,1,'#4c4854');for(const x of [3,9,15])p.r(x,9,2,2,'#d9d3e6')}}
  return OB[n]={w:p.w,h:p.h,dx:0,im:p.cv()}}
 const FW=40,FH=38,PIE_Y=34;// PIE_Y: última fila de la suela
@@ -942,9 +943,11 @@ function abrePuerta(h,x){for(let q=h;q<=N;q++){const ys=[];for(let y=TY;y<H;y++)
 let GC=[];const CAEREJA=9;// una puerta que vuelve cae desde arriba
 const rejas=()=>grids.map(g=>{const q={};if(g)for(let x=0;x<W;x++){const ys=[];for(let y=TY;y<H;y++)if(g[y][x]=='Z')ys.push(y);if(ys.length)q[x]=ys}return q});
 const cayendoReja=(k,x)=>GC.find(c=>c.k==k&&c.x==x&&c.li==li&&fr-c.t<CAEREJA&&fr>=c.t);
-function puertasDibuja(k){GC=GC.filter(c=>fr-c.t<CAEREJA);for(const c of GC){if(c.k!=k||c.li!=li)continue;const u=(fr-c.t)/CAEREJA,X=c.x*AT,Y=c.y0*AT,alto=c.n*AT,d=Math.round((1-u*u)*alto);cx.save();cx.beginPath();cx.rect(X-AT/2,Y,AT*2,alto);cx.clip();for(let i=0;i<c.n;i++)pon((c.n-1-i)%4==3||(!i&&c.y0>TY)?'traba':'rejas',X,Y+i*AT-d);pon('candado',X,Y+alto-AT-7-d);cx.restore()}
+// un tramo de reja: el de arriba lleva el tope, donde se puede pisar; cada cuatro, un travesaño
+function reja(desdeAbajo,arriba,X,Y){pon(arriba||desdeAbajo%4==3?'traba':'rejas',X,Y);if(arriba)pon('tope',X,Y-2)}
+function puertasDibuja(k){GC=GC.filter(c=>fr-c.t<CAEREJA);for(const c of GC){if(c.k!=k||c.li!=li)continue;const u=(fr-c.t)/CAEREJA,X=c.x*AT,Y=c.y0*AT,alto=c.n*AT,d=Math.round((1-u*u)*alto);cx.save();cx.beginPath();cx.rect(X-AT/2,Y,AT*2,alto);cx.clip();for(let i=0;i<c.n;i++)reja(c.n-1-i,!i&&c.y0>TY,X,Y+i*AT-d);pon('candado',X,Y+alto-AT-7-d);cx.restore()}
  for(const a of GA){const dt=fr-a.t;if(a.k!=k||a.li!=li||dt>=50)continue;const u=Math.max(0,dt)/50,X=a.x*AT,Y=a.y0*AT,alto=a.n*AT,sube=Math.round(u*u*alto);
- cx.save();cx.beginPath();cx.rect(X-AT/2,Y,AT*2,alto);cx.clip();for(let i=0;i<a.n;i++)pon((a.n-1-i)%4==3||(!i&&a.y0>TY)?'traba':'rejas',X,Y+i*AT-sube);cx.restore();
+ cx.save();cx.beginPath();cx.rect(X-AT/2,Y,AT*2,alto);cx.clip();for(let i=0;i<a.n;i++)reja(a.n-1-i,!i&&a.y0>TY,X,Y+i*AT-sube);cx.restore();
  if(dt>=0)for(let i=0;i<10;i++)D(X-4+((fr*3+i*11)%(AT+8)),Y+alto-3-((dt+i*5)%14),2,2,i%2?'#fff3ae':'#ffd35a')}}
 function heroFrame(b,tint){if(b.paso)return b.paso;if(b.caida)return b.caida;if(b.fe)return b.fe;if(b.tr)return(b.tr.s?65:16)+b.tr.n;const t=tint?0:fr*50/3+(b.gi||0)*370;
  if(tint!='quieto'&&!b.gr&&b.vy<0&&fr-b.sal<4)return 38;// impulso: solo dibujo, la física ya está subiendo
@@ -955,11 +958,12 @@ function heroFrame(b,tint){if(b.paso)return b.paso;if(b.caida)return b.caida;if(
 // --- Dibujos de Fer: se arman desde arte/ con herramientas/arte.py (3 px por punto). Filas de cada personaje: cuadros y estatua. Lo que carga se dibuja encima, así mide siempre igual
 const SPR={"v":"8943e6b3","coronas":[11,11,11,11],"trepa":[0],"trepa6":[0,1,2,3],"tendido":[0,12,11,9],"cosas":{"copa4":[0,0,192,144],"copa3":[194,0,180,126],"piedra":[376,0,240,120],"copa2":[618,0,156,93],"copa1":[776,0,150,84],"candado":[928,0,60,81],"brote":[0,146,60,72],"estrella":[62,146,69,69],"punteada":[133,146,69,69],"lapida":[204,146,72,69],"bomba":[278,146,60,66],"bomba_c":[340,146,60,66],"poste":[402,146,21,66],"tablas":[425,146,96,66],"tablas_c":[523,146,96,66],"semilla":[621,146,60,60],"cajon":[683,146,60,60],"tronco":[745,146,36,60],"llave":[783,146,30,57],"llave_c":[815,146,30,57],"liana":[847,146,26,52],"mataI":[875,146,48,42],"mataD":[925,146,48,40],"pedestal":[0,220,66,39],"tabla":[68,220,60,36],"mano":[130,220,57,30],"carga":[189,220,66,30],"pasto":[257,220,244,30],"bajo":[503,220,109,28],"raiz":[614,220,66,21]}};
 const IMG={},fino=()=>3;
-// flores, enredaderas y rejas: sprites/adornos.png (herramientas/adornos.py)
-const ADORNOS={"fleco":[64,0,240,66],"flor1":[186,92,48,33],"flor2":[236,92,48,33],"flor3":[286,92,48,33],"hiedra1":[62,92,60,54],"hiedra2":[306,0,60,66],"hiedra3":[0,0,30,90],"hiedra4":[124,92,60,54],"hiedra5":[368,0,60,66],"hiedra6":[32,0,30,90],"rejas":[430,0,60,60],"traba":[0,92,60,60]};
+// flores y enredaderas: sprites/adornos.png (herramientas/adornos.py)
+const ADORNOS_V='7df88e74';
+const ADORNOS={"fleco":[64,0,240,66],"flor1":[62,92,48,33],"flor2":[112,92,48,33],"flor3":[162,92,48,33],"hiedra1":[430,0,60,54],"hiedra2":[306,0,60,66],"hiedra3":[0,0,30,90],"hiedra4":[0,92,60,54],"hiedra5":[368,0,60,66],"hiedra6":[32,0,30,90]};
 for(const [n,v] of Object.entries(ADORNOS))SPR.cosas[n]=[...v,'adornos'];
 const FALTAN=new Set(typeof Image=='function'?['logo','p0','p1','p2','p3','cosas','adornos','cielo','ciudad','arboles',...['muelle','torre','invernadero','castillo','isla-bosque','cupulas','isla-arco','isla-racimo','palacio1','palacio2','arbol2','isla-alta','isla-ancha','galeon','velero','barcaza','balandro','globo','nube1','nube2','nube-chica','nube-grande','nube-mar'].map(n=>'fondo/'+n),...CAPASJ.map(n=>'jefe/'+n)]:[]),TOTAL=FALTAN.size;
-for(const n of FALTAN){const im=new Image();im.onload=()=>{IMG[n]=im;for(const k in OB)delete OB[k];for(const k in BASE)delete BASE[k];for(const k in TEN)delete TEN[k];for(const k in LUZ)delete LUZ[k];for(const k in RAYOS)delete RAYOS[k];for(const k in FONK)delete FONK[k];AFX=null;ESC&&(ESC.de=null);COLG=BARRA=null;CAPA.length=0;if(FALTAN.delete(n))cargado()};im.onerror=()=>setTimeout(()=>{im.src='sprites/'+n+'.png?v='+SPR.v+'&r='+Date.now()},2000);im.src='sprites/'+n+'.png?v='+SPR.v}
+for(const n of FALTAN){const im=new Image();im.onload=()=>{IMG[n]=im;for(const k in OB)delete OB[k];for(const k in BASE)delete BASE[k];for(const k in TEN)delete TEN[k];for(const k in LUZ)delete LUZ[k];for(const k in RAYOS)delete RAYOS[k];for(const k in FONK)delete FONK[k];AFX=null;ESC&&(ESC.de=null);COLG=BARRA=null;CAPA.length=0;if(FALTAN.delete(n))cargado()};im.onerror=()=>setTimeout(()=>{im.src='sprites/'+n+'.png?v='+SPR.v+'&r='+Date.now()},2000);im.src='sprites/'+n+'.png?v='+SPR.v+(n=='adornos'?ADORNOS_V:'')}
 // madera apilada (dos o más, una arriba de otra): se ve como pila de cajas, no como tramos de puente; se comporta igual (R296)
 function pilaMad(x,y){const r=LV[li].r,z=j=>r[j]&&r[j][x]=='z';return z(y)&&(z(y-1)||z(y+1))}
 function pega(q,n,x,y,w,h){const s=SPR.cosas[n],hoja=s&&IMG[s[4]||'cosas'];if(hoja)q.drawImage(hoja,s[0],s[1],s[2],s[3],x,y,w??s[2],h??s[3])}
@@ -994,7 +998,7 @@ function drawTile(c,x,y){const X=x*AT,q=(c=='k'||c=='s')&&apoyado(c,x,y),Y=y*AT+
  if(c=='p'){const [ox,oy]=deDonde(g,x,y),a=CAE.get(SG+'p'+ox+','+oy);pon(a&&fr-a.f<2&&a.y<y*AT?'semilla':'brote',X,Y-1);return}/* mientras cae es semilla */
  if(c=='c'){for(let i=Math.ceil(tablas(SG,[x,y])/4)-1;i>=0;i--)pon('tablas',X-6+(i%2)*2,Y-1-i*7);return}// una pila por cada 4 tablones
  if(c=='X'){lapidaEn(x,y);return}
- if(c=='Z'){if(cayendoReja(SG,x))return;let n=0;while(tile(x,y+n+1)=='Z')n++;pon(n%4==3||(y>TY&&tile(x,y-1)!='Z')?'traba':'rejas',X,Y);if(tile(x,y+1)!='Z')pon('candado',X,Y-7);return}
+ if(c=='Z'){if(cayendoReja(SG,x))return;let n=0;while(tile(x,y+n+1)=='Z')n++;reja(n,y>TY&&tile(x,y-1)!='Z',X,Y);if(tile(x,y+1)!='Z')pon('candado',X,Y-7);return}
  if(c=='H'&&tile(x,y+1)=='H'){drawHero({x:x*T+2,y:y*T+8,vx:0,vy:0,gr:1,fc:frente(x,y),gi:N-heroe(SG)},1,'piedra');return}
  if(c>='1'&&c<='4')star(x*T,y*T,true,false,!(c==String(act)&&SG==act))}
 // hiedra: hojas en racimo que cuelgan y se afinan hacia abajo
