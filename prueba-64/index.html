@@ -495,11 +495,11 @@ function ecoDibuja(k){const [x,y]=lv.eco;if(grids[k][y][x]=='X')return;const u=A
  for(let i=3;i<10;i+=2){punto(1,i);punto(8,i)}for(const [px,py] of [[2,1.5],[3.5,.5],[5.5,.5],[7,1.5]])punto(px,py);cx.restore()}
 // al destruirlo el cuerpo entero (uno solo para las cuatro franjas) cae hasta irse de la pantalla
 function jefeSacude(k){if(state=='win'){const d=timer-40;cx.translate((timer%4<2?1:-1)*A*2,d>0?Math.min(480,d*d*.019)*A:0)}}
-// borde oscuro alrededor de cada pieza, para que el autómata se separe del fondo (se arma una vez por pieza)
-const FILO={};function filo(n){const im=IMG['jefe/'+n];if(!im)return null;if(FILO[n]&&FILO[n].de==im)return FILO[n].c;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const q=c.getContext('2d');for(const [x,y] of [[-3,0],[3,0],[0,-3],[0,3],[-2,-2],[2,-2],[-2,2],[2,2]])q.drawImage(im,x,y);q.globalCompositeOperation='source-in';q.fillStyle='#1d0f16';q.fillRect(0,0,c.width,c.height);FILO[n]={de:im,c};return c}
+// borde oscuro alrededor de cada pieza, para que el autómata se separe del fondo (cada pieza se arma una vez, con el borde ya pegado)
+const FILO={};function filo(n){const im=IMG['jefe/'+n];if(!im)return null;if(FILO[n]&&FILO[n].de==im)return FILO[n].c;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const q=c.getContext('2d');for(const [x,y] of [[-3,0],[3,0],[0,-3],[0,3],[-2,-2],[2,-2],[-2,2],[2,2]])q.drawImage(im,x,y);q.globalCompositeOperation='source-in';q.fillStyle='#1d0f16';q.fillRect(0,0,c.width,c.height);q.globalCompositeOperation='source-over';q.drawImage(im,0,0);FILO[n]={de:im,c};return c}
 // el cuerpo, atrás de todo: cada capa se mueve según el ataque que se está viendo en esa franja
 function jefeDibuja(k){const q=[0,1,2,3,4].map(n=>n&&jefePose(n,BT)),alto=TOP-(k-1)*100,win=state=='win',
- capa=n=>{const im=IMG['jefe/'+n],o=filo(n);if(o)cx.drawImage(o,24*A,(alto-27*SJ)*A,864*SJ*A,1152*SJ*A);if(im)cx.drawImage(im,24*A,(alto-27*SJ)*A,864*SJ*A,1152*SJ*A)},
+ capa=n=>{const im=filo(n);if(im)cx.drawImage(im,24*A,(alto-27*SJ)*A,864*SJ*A,1152*SJ*A)},
  pieza=(n,p,a,g)=>{cx.save();articula(k,p,a,g);capa(n);cx.restore()},
  // la bola de bronce de la articulación, para que no se vea ningún hueco al flexionar
  bola=(v,r)=>{const x=(24+v[0]*SJ)*A,y=(alto+(v[1]-27)*SJ)*A,R=r*A,c=cx.createRadialGradient(x-R*.35,y-R*.35,R*.1,x,y,R);c.addColorStop(0,'#c99a52');c.addColorStop(.6,'#7a542a');c.addColorStop(1,'#34201c');cx.fillStyle=c;cx.beginPath();cx.arc(x,y,R,0,6.2832);cx.fill()},
