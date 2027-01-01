@@ -444,7 +444,7 @@ function*obra(e){yield*espera(e.l?500:350);for(const s of e.f.split(';')){const 
  yield*espera(500)}
 // ----- La ayuda del juego -----
 // La misma mano y el mismo motor: tocar la franja de otra época cambia a ella; un toque reinicia la activa y otro lo deshace; apretado, todo el nivel
-const botonAyuda=()=>({x:innerWidth/2-39,y:innerHeight-102,w:78,h:74});
+const botonAyuda=()=>({x:innerWidth/2-54,y:innerHeight-102,w:108,h:74});
 function ayuda(){const volver=M.aparte();GU={ayuda:1,volver,H:[innerWidth*.72,innerHeight*.8],icono:'reset',dt:16};DEDOS.clear();G=null;document.body.classList.add('editor');lz.setAttribute('aria-label','Ayuda');GU.gen=obraAyuda();pedir()}
 function cierraAyuda(){if(GU.luz)GU.luz.soltar();const v=GU.volver;GU=null;document.body.classList.remove('editor');lz.setAttribute('aria-label','Editor de niveles');M.K.l=M.K.r=M.K.j=M.KP.j=0;v()}
 function*obraAyuda(){const n=muestra([2,'.........1./.........##/.........##/.E......2##'],'s 5,8'),dedo=()=>medio(botonAyuda());
@@ -460,8 +460,8 @@ function*obraAyuda(){const n=muestra([2,'.........1./.........##/.........##/.E.
  yield*toca('reset');yield*espera(900)}
 function pintaAyuda(w,h){const c=M.pinta(),k=Math.min((w-16)/c.width,(h-180)/c.height),W=c.width*k,H=c.height*k,b=botonAyuda();
  q.fillStyle='rgba(43,31,63,.55)';q.fillRect(0,0,w,h);q.imageSmoothingEnabled=true;q.imageSmoothingQuality='high';q.drawImage(c,(w-W)/2,62+(h-180-H)/2,W,H);GU.peli={x:(w-W)/2,y:62+(h-180-H)/2,w:W,h:H};
- marco(0,12,10,44,44);icono('back',34,32,2);const y=b.y+(GU.baja?2:0);const u=GU.icono=='undo';marco(u?'vio':GU.baja&&!GU.onda?'on':0,b.x,y,b.w,b.h,13);icono(GU.icono,b.x+22,y+b.h/2,3,u?'#fff7e4':TINTA);dibCabeza(2-M.act,b.x+40,y+b.h/2-13,35,1);
- if(u){q.fillStyle='#fff7e4';q.fillRect(b.x,y+b.h+2,b.w*Math.max(0,1-(ahora()-GU.t1)/4000),5)}
+ marco(0,12,10,44,44);icono('back',34,32,2);const y=b.y+(GU.baja?2:0);const u=GU.icono=='undo';marco(u?'vio':GU.baja&&!GU.onda?'on':0,b.x,y,b.w,b.h,13);const m=y+b.h/2-(u?3:0);icono(GU.icono,b.x+34,m,3,u?'#fff7e4':TINTA);dibCabeza(2-M.act,b.x+57,m-13,36,1);
+ if(u){const q1=b.w-28,f=Math.max(0,1-(ahora()-GU.t1)/4000),ty=y+b.h-17;q.fillStyle='#3d2b6b';q.fillRect(b.x+14,ty,q1,6);q.fillStyle='#ffe9a3';q.fillRect(b.x+14,ty,q1*f,3);q.fillStyle='#f2b632';q.fillRect(b.x+14,ty+3,q1*f,3)}
  if(GU.onda){const u=Math.min(1,(ahora()-GU.t0)/600);for(const [f,g] of [['#2b1f3f',7],['#fff7e4',3]]){q.strokeStyle=f;q.lineWidth=g;q.globalAlpha=1-u;q.beginPath();q.arc(...GU.onda,10+34*u,0,7);q.stroke()}q.globalAlpha=1}dibMano(GU.H,GU.baja)}
 M.ayuda=ayuda;
 // ----- lo que se ve de más -----

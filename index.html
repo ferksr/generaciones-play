@@ -76,7 +76,7 @@ body{background:none}
 #grid button.lock{color:#5f5572}
 #grid button .st{display:none}
 #grid button .st.on{display:block;right:-5px;top:-6px;width:12px;height:12px;clip-path:none;image-rendering:pixelated}
-#ba{gap:2px}#ba img{width:32px;flex:none;image-rendering:auto}#ba *,.rb *{pointer-events:none}#ba svg{flex:none}#ba.vuelve,#rs .rb.vuelve{color:#fff7e4}#ba.vuelve::after{content:'';position:absolute;left:-6px;right:-6px;bottom:-8px;height:6px;background:#fff7e4;box-shadow:0 0 0 2px #2e1f5c;transform-origin:left;animation:vence 4s linear forwards}@keyframes vence{to{transform:scaleX(0)}}
+#ba{width:108px;gap:10px;padding:0}#ba img{width:34px;flex:none;image-rendering:auto}@media (max-width:379px){#ba{width:96px;gap:8px}}@media (max-width:345px){#ba{width:78px;gap:3px}#ba img{width:28px}}#ba *,.rb *{pointer-events:none}#ba svg{flex:none}#ba.vuelve,#rs .rb.vuelve{color:#fff7e4}#ba.vuelve{padding-bottom:7px}#ba.vuelve::before,#ba.vuelve::after{content:'';position:absolute;left:0;right:0;bottom:-3px;height:6px;border-radius:3px;background:#3d2b6b}#ba.vuelve::after{background:linear-gradient(#ffe9a3 50%,#f2b632 50%);transform-origin:left;animation:vence 4s linear forwards}@keyframes vence{to{transform:scaleX(0)}}
 </style>
 </head>
 <body>
@@ -315,7 +315,8 @@ let DESHACER=null;
 function olvidar(){if(!DESHACER)return;DESHACER=null;iconos()}
 function iconos(){const k=DESHACER&&DESHACER.k,t=DESHACER&&DESHACER.todo;RB.forEach((b,i)=>{const u=!!(t||k==i+1);b.innerHTML=ico(u?'undo':'reset',1.5);b.classList.toggle('vuelve',u)});const a=document.getElementById('ba'),u=!!(t||k&&k==act),c=cara(N-act);a.innerHTML=ico(u?'undo':'reset',c?2.5:3)+(c?'<img src="'+c+'" alt="">':'');a.classList.toggle('vuelve',u)}
 const CARAS={};function cara(gi){if(CARAS[gi]||FALTAN.size||gi<0)return CARAS[gi]||'';const c=document.createElement('canvas'),o=document.createElement('canvas');c.width=120;c.height=114;o.width=78;o.height=57;const z=c.getContext&&c.getContext('2d'),q=o.getContext&&o.getContext('2d');if(!z||!q||!o.toDataURL)return '';
- z.setTransform(3,0,0,3,0,0);const a=[cx,g,SG,camX];cx=z;g=grids[1];SG=1;camX=0;try{drawHero({x:7,y:9,vx:0,vy:0,gr:1,fc:1,gi},1,'quieto')}finally{[cx,g,SG,camX]=a}q.drawImage(c,18,6,78,57,0,0,78,57);return CARAS[gi]=o.toDataURL()}
+ z.setTransform(3,0,0,3,0,0);const a=[cx,g,SG,camX];cx=z;g=grids[1];SG=1;camX=0;try{drawHero({x:7,y:9,vx:0,vy:0,gr:1,fc:1,gi},1,'quieto')}finally{[cx,g,SG,camX]=a}let x0=18,y0=6,x1=96,y1=63;if(z.getImageData){const d=z.getImageData(18,6,78,57).data;let a=78,b=57,e=0,f=0;for(let j=0;j<57;j++)for(let i=0;i<78;i++)if(d[(j*78+i)*4+3]>40){a=Math.min(a,i);e=Math.max(e,i+1);b=Math.min(b,j);f=Math.max(f,j+1)}if(e>a){x0=18+a;y0=6+b;x1=18+e;y1=6+f}}
+ o.width=x1-x0;o.height=y1-y0;q.drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return CARAS[gi]=o.toDataURL()}
 // mantener apretado cualquier botón de reiniciar reinicia todo el nivel; se deshace igual, tocando uno
 function reiniciarNivel(){if(state!='play'||INTRO!=null)return;if(li<0)MOTOR.anota('N',0);const antes={todo:1,rec:REC,act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};DESHACER=null;if(REC)REC=cinta();BQ=[];for(let k=1;k<=N;k++){E[k]=newE();PL[k]=newP(k);FL[k]=10}recompute();act=1;P=PL[1];g=grids[P.at];camX=Math.max(0,Math.min(320-LW,P.x+3-LW/2));KP.j=JB=0;DESHACER=antes;rsb();iconos();suena('todo',3)}
 // toque corto: esa época. Sostenido 1 s (una luz da la vuelta al botón y estalla): todo el nivel. Soltar a mitad no hace nada
@@ -1005,9 +1006,15 @@ function acomodar(ya){
 // escalera entre la franja k y la de abajo: dónde empieza y cuánto de ancho tiene a la altura t (0 arriba, 1 abajo)
 function tramoEsc(x,k,t){const u=x*T-Math.round(camX*A)/A,a=VIS[k],b=VIS[k+1],X=(q)=>(u-q.x)*q.r*A;return[X(a)+(X(b)-X(a))*t,a.r+(b.r-a.r)*t]}
 // mientras se puede deshacer, se ve adónde vuelve cada uno
-function fantasmas(k){const d=DESHACER;if(!d||FILMA||state=='win')return;for(let m=1;m<=N;m++){const b=d.PL[m],p=PL[m];if(!d.todo&&m!=d.k||!b||d.E[m].dead||b.at!=k||p.at==k&&Math.abs(p.x-b.x)+Math.abs(p.y-b.y)<6)continue;const a=cx.globalAlpha;// flechitas que caminan desde donde está hasta donde volvería
-  if(p.at==k){const x0=(p.x+3)*A,x1=(b.x+3)*A,y0=(p.y+4)*A,y1=(b.y+4)*A,l=Math.hypot(x1-x0,y1-y0),n=Math.floor(l/22),ang=Math.atan2(y1-y0,x1-x0);for(let i=1;i<n-1;i++){const u=(i+(fr%30)/30)/n;cx.save();cx.translate(x0+(x1-x0)*u,y0+(y1-y0)*u);cx.rotate(ang);cx.beginPath();cx.moveTo(-3,-7);cx.lineTo(4,0);cx.lineTo(-3,7);cx.lineWidth=6;cx.strokeStyle='#3d2b6b';cx.stroke();cx.lineWidth=2.5;cx.strokeStyle='#fff7e4';cx.stroke();cx.restore()}}
-  cx.globalAlpha=a*(.6+.2*Math.sin(fr/9));drawHero({x:b.x,y:b.y,vx:0,vy:0,gr:1,fc:b.fc,gi:N-m},1,'quieto');cx.globalAlpha=a}}
+// un globo con el mismo símbolo del botón señala adónde vuelve; si queda fuera de la vista, se pega al borde y apunta hacia allá
+function globo(k,b){const v=VIS[k],u=1.5,i=ICO.undo,w=i[0].length*u,h=i.length*u,W=Math.ceil(w)+8,H=Math.ceil(h)+6,cam=Math.round(camX*A),x1=(b.x+3)*A,l=cam+v.x*A+W/2+7,r=cam+(v.x+v.w)*A-W/2-7,X=Math.round(Math.max(l,Math.min(r,x1))),Y=Math.round(Math.max((TOP+v.y)*A+4,(b.y+8)*A-2.5*AT-H)+Math.sin(fr/12)*2),
+ punta=(a,c,d)=>{cx.beginPath();cx.moveTo(...a);cx.lineTo(...c);cx.lineTo(...d);cx.fill()};
+ cx.fillStyle='#2e1f5c';cx.fillRect(X-W/2-2,Y-2,W+4,H+4);
+ if(x1>r+W/2)punta([X+W/2+2,Y+4],[X+W/2+9,Y+H/2],[X+W/2+2,Y+H-4]);else if(x1<l-W/2)punta([X-W/2-2,Y+4],[X-W/2-9,Y+H/2],[X-W/2-2,Y+H-4]);else punta([X-6,Y+H+2],[X,Y+H+9],[X+6,Y+H+2]);
+ cx.fillStyle='#7a5cc0';cx.fillRect(X-W/2,Y,W,H);cx.fillStyle='#fff7e4';i.forEach((f,j)=>{for(let q=0;q<f.length;q++)if(f[q]=='#')cx.fillRect(X-w/2+q*u,Y+3+j*u,u+.4,u+.4)})}
+function fantasmas(k){const d=DESHACER;if(!d||FILMA||state=='win')return;for(let m=1;m<=N;m++){const b=d.PL[m],p=PL[m];if(!d.todo&&m!=d.k||!b||d.E[m].dead||b.at!=k||p.at==k&&Math.abs(p.x-b.x)+Math.abs(p.y-b.y)<6)continue;const a=cx.globalAlpha;  // sombra violeta al pie, para que no se confunda con el fondo ni con otro personaje
+  cx.globalAlpha=a*.5;cx.fillStyle='#7a5cc0';cx.beginPath();cx.ellipse((b.x+3)*A,(b.y+8)*A-2,AT*.8,AT*.22,0,0,7);cx.fill();
+  cx.globalAlpha=a*(.6+.2*Math.sin(fr/9));drawHero({x:b.x,y:b.y,vx:0,vy:0,gr:1,fc:b.fc,gi:N-m},1,'quieto');cx.globalAlpha=a;globo(k,b)}}
 function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-1,cur=desde>=0?k:act,w=LW*A,h=BH*A,cam=Math.round(camX*A);cx.save();cx.beginPath();cx.rect(0,oy,w,h);cx.clip();cx.translate(0,oy);
  const keep=g;g=grids[k];SG=k;if(!TB[k]&&fr-GF[k]<3)cx.translate(0,1);if(TB[k]){const a=TB[k]*.19*A,s=fr&2?1:-1;cx.translate(Math.round((Math.random()-.5)*a),Math.round(s*a*(.6+Math.random()*.4)))}bg(k,k!=cur);statueFx(k);const mundo=()=>cx.translate(-cam,-TOP*A);
  for(let x=1;x<W-1;x++)if(g[H-1][x]!='#'){const X=x*AT-cam;if(X>-AT&&X<w)for(let i=0;i<8;i++){cx.fillStyle='rgba(70,100,190,'+(.07+i*.06)+')';cx.fillRect(X,(H-1)*AT-TOP*A-14+i*4+(x%2),AT,4)}}
@@ -1299,6 +1306,6 @@ Object.defineProperties(MOTOR,Object.getOwnPropertyDescriptors({tramos:2,W,H,T,A
 window.__P={LV,load,entrar,showEnd,escenaFinal,get INTRO(){return INTRO},resetEra,setAct,recompute,hasKey,update,K,KP,get E(){return E},get PL(){return PL},get act(){return act},get state(){return state},get P(){return P},get g(){return g}};
 }
 </script>
-<script src="editor.js?v=15"></script>
+<script src="editor.js?v=16"></script>
 </body>
 </html>
