@@ -477,17 +477,29 @@ function posePierna(n,dy){const J=PIERNA[n],A0=J.rep||J.A,A=[A0[0],A0[1]+dy/SJ];
 // deja el lienzo de modo que lo dibujado en el punto p del arte aparezca en q, girado g
 function articula(k,p,q,g){const alto=TOP-(k-1)*100,X=v=>(24+v[0]*SJ)*A,Y=v=>(alto+(v[1]-27)*SJ)*A;cx.translate(X(q),Y(q));cx.rotate(g);cx.translate(-X(p),-Y(p))}
 // la bomba que suelta el autómata es la de siempre; en rojo ya no se agarra y titila
-function bombaJefe(B,k){const o=obj('bomba');let x=B.x,y=B.y;if(B.e=='cae'){const [sx,h]=salida(k,B.x);x=lerp(sx,B.x,B.a);y=lerp(h,B.y,B.a)-Math.sin(B.a*Math.PI)*(k==3?22:0)}const X=Math.round(x*A-o.w/2),Y=Math.round(y*A+12-o.h);if(B.e!='roja'){pon('bomba',X,Y);return}
- const [c,q]=lienzo(o.w,o.h),main=cx;cx=q;pon('bomba',0,0);cx=main;q.globalCompositeOperation='source-atop';q.fillStyle='rgba(255,30,30,'+((BT>>2)%2?.9:.45)+')';q.fillRect(0,0,o.w,o.h);cx.drawImage(c,X,Y)}
+// lo que tira el autómata es otra bomba: roja, con banda y púas, para no confundirla con la del jugador. c,d: centro en el lienzo
+function bombaMala(c,d,late,z=1){cx.save();cx.translate(Math.round(c),Math.round(d));cx.scale(z,z);const disco=(x,y,r,f)=>{cx.fillStyle=f;cx.beginPath();cx.arc(x,y,r,0,6.2832);cx.fill()},R=(x,y,w,h,f)=>{cx.fillStyle=f;cx.fillRect(x,y,w,h)};
+ for(const a of [3.14,2.36,1.57,.79,0]){cx.save();cx.rotate(a);cx.fillStyle='#240409';cx.beginPath();cx.moveTo(7,-3.5);cx.lineTo(13.5,0);cx.lineTo(7,3.5);cx.fill();cx.restore()}
+ disco(0,0,10.2,'#240409');disco(0,0,8.8,late?'#ffffff':'#e80f2f');if(!late){disco(1.4,1.6,6.6,'#c30724');disco(-.6,-.8,6.4,'#ff2640')}
+ R(-8.6,.4,17.2,3,'#240409');R(-5,1.2,1.6,1.4,'#ff8a94');R(3.4,1.2,1.6,1.4,'#ff8a94');disco(-3.4,-4,2.1,'#ffd9dd');disco(-3.8,-4.4,1,'#ffffff');
+ R(1.5,-12.5,6,4.5,'#240409');R(5,-15,2,3.5,'#5a3418');R(5+((BT>>2)%2),-18,3,3,(BT>>2)%2?'#fff3ae':'#ff8a2a');cx.restore()}
+function lugarBomba(B,k){let x=B.x,y=B.y;if(B.e=='cae'){const [sx,h]=salida(k,B.x);x=lerp(sx,B.x,B.a);y=lerp(h,B.y,B.a)-Math.sin(B.a*Math.PI)*(k==3?22:0)}return[x,y]}
+function bombaJefe(B,k){const [x,y]=lugarBomba(B,k);bombaMala(x*A,y*A+1,B.e=='roja'&&(BT>>2)%2)}
+// cuánto falta para que explote
+function arcoBomba(b){cx.lineCap='round';for(const [w,c,f] of [[3.4,'#240409',1],[2,'#ff2640',b.queda]]){cx.strokeStyle=c;cx.lineWidth=w*A;cx.beginPath();cx.arc(b.x*A,b.y*A,11*A,-Math.PI/2,-Math.PI/2+6.2832*Math.max(.02,Math.min(1,f)));cx.stroke()}}
+// en las épocas en sepia se repinta encima del filtro, para que el rojo siga siendo rojo; en el aire sigue pasando por detrás de la piedra
+function malasEncima(k){const B=state!='win'&&jefePose(k,BT).bomba;if(!B)return;const [x,y]=lugarBomba(B,k);if(B.e=='cae'){const f=grids[k][Math.floor(y/10)];if(f&&solidC(f[Math.floor(x/10)]))return}bombaJefe(B,k);if(B.queda)arcoBomba(B)}
 // una lápida punteada: el lugar donde todavía falta que alguien haya estado
 function ecoDibuja(k){const [x,y]=lv.eco;if(grids[k][y][x]=='X')return;const u=A,X=x*T,Y=y*T,a=.55+.35*Math.sin(fr/24);
  cx.save();if(IMG.cosas){const r=SPR.cosas.lapida;cx.globalAlpha=a*.55;cx.drawImage(IMG.cosas,r[0],r[1],72,69,x*AT-2,y*AT-2,24,23)}cx.globalAlpha=Math.min(1,a+.2);cx.fillStyle='#fff7d1';const punto=(px,py)=>{cx.fillStyle='#5a3418';cx.fillRect((X+px)*u,(Y+py)*u+1,u*1.2,u*1.2);cx.fillStyle='#fff7d1';cx.fillRect((X+px)*u,(Y+py)*u,u,u)};
  for(let i=3;i<10;i+=2){punto(1,i);punto(8,i)}for(const [px,py] of [[2,1.5],[3.5,.5],[5.5,.5],[7,1.5]])punto(px,py);cx.restore()}
 // al destruirlo el cuerpo entero (uno solo para las cuatro franjas) cae hasta irse de la pantalla
 function jefeSacude(k){if(state=='win'){const d=timer-40;cx.translate((timer%4<2?1:-1)*A*2,d>0?Math.min(480,d*d*.019)*A:0)}}
+// borde oscuro alrededor de cada pieza, para que el autómata se separe del fondo (se arma una vez por pieza)
+const FILO={};function filo(n){const im=IMG['jefe/'+n];if(!im)return null;if(FILO[n]&&FILO[n].de==im)return FILO[n].c;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const q=c.getContext('2d');for(const [x,y] of [[-3,0],[3,0],[0,-3],[0,3],[-2,-2],[2,-2],[-2,2],[2,2]])q.drawImage(im,x,y);q.globalCompositeOperation='source-in';q.fillStyle='#1d0f16';q.fillRect(0,0,c.width,c.height);FILO[n]={de:im,c};return c}
 // el cuerpo, atrás de todo: cada capa se mueve según el ataque que se está viendo en esa franja
 function jefeDibuja(k){const q=[0,1,2,3,4].map(n=>n&&jefePose(n,BT)),alto=TOP-(k-1)*100,win=state=='win',
- capa=n=>{const im=IMG['jefe/'+n];if(im)cx.drawImage(im,24*A,(alto-27*SJ)*A,864*SJ*A,1152*SJ*A)},
+ capa=n=>{const im=IMG['jefe/'+n],o=filo(n);if(o)cx.drawImage(o,24*A,(alto-27*SJ)*A,864*SJ*A,1152*SJ*A);if(im)cx.drawImage(im,24*A,(alto-27*SJ)*A,864*SJ*A,1152*SJ*A)},
  pieza=(n,p,a,g)=>{cx.save();articula(k,p,a,g);capa(n);cx.restore()},
  // la bola de bronce de la articulación, para que no se vea ningún hueco al flexionar
  bola=(v,r)=>{const x=(24+v[0]*SJ)*A,y=(alto+(v[1]-27)*SJ)*A,R=r*A,c=cx.createRadialGradient(x-R*.35,y-R*.35,R*.1,x,y,R);c.addColorStop(0,'#c99a52');c.addColorStop(.6,'#7a542a');c.addColorStop(1,'#34201c');cx.fillStyle=c;cx.beginPath();cx.arc(x,y,R,0,6.2832);cx.fill()},
@@ -503,7 +515,6 @@ function jefeDibuja(k){const q=[0,1,2,3,4].map(n=>n&&jefePose(n,BT)),alto=TOP-(k
  if(k>1){const B=poseBrazo(BT);pieza('bu',HOMBRO,HOMBRO,B.g1);bola(B.m,9);pieza(B.cerrado?'pf':'bf',CODO,B.m,B.g2)}
  capa('hd');{const K=INTRO==null&&sano(2)&&state!='win'?cañon(BT):{a:DESCANSO,b:0};pieza('bb',HOMBRO_C,HOMBRO_C,K.b);pieza('cn',CODO_C,codoCañon(K.b),K.a-REPOSO)}capa('hi');cx.restore();vuela(k)}
 // lo que está en el aire va detrás de la piedra, en el plano del autómata: no se ve atravesar repisas
-function lienzoBomba(o){const [c,q]=lienzo(o.w,o.h),main=cx;cx=q;pon('bomba',0,0);cx=main;return c}
 function vuela(k){const q=jefePose(k,BT);if(state=='win')return;cx.save();cx.beginPath();cx.rect(0,TOP*A,330*A,90*A);cx.clip();
  const J=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x*A),Math.round(y*A),Math.round(w*A),Math.round(h*A))};
  if(q.dina2){const {x,y}=q.dina2;J(x-5,y-3,10,9,'#3b1418');for(const i of [-4,-1,2])J(x+i,y-2,2,7,'#d9434f');J(x-4,y,8,2,'#f2c94c');J(x,y-6,1,3,'#5a3418');J(x-1,y-8,3,2,(BT>>2)%2?'#fff3ae':'#ff8a4d')}
@@ -526,7 +537,7 @@ function luces(k){const J=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x*
  {const v3=(BT+360)%640-280,c=INTRO!=null||state=='win'?0:k==2&&sano(2)?cañon(BT).carga:k==3&&sano(3)&&v3>=20&&v3<70?(v3-20)/50:0;if(c){let X,Y;if(k==2){const {a,b}=cañon(BT),[bx,g]=boca(a,b);X=bx;Y=g-20}else[X,Y]=RODILLA;halo(X,Y,8+c*20+((BT>>1)%2)*3,'255,30,60',.35+c*.65);bola(X,Y,2+c*6,'#ff3b4e');bola(X,Y,1+c*3.5,'#ffffff');for(let i=0;i<6;i++){const g=i*1.047+BT*.12,r=5+(1-c)*24+((BT+i*5)%6);J(X+Math.cos(g)*r-1,Y+Math.sin(g)*r-1,2,2,i%2?'#ffffff':'#ff3b4e')}}}
  {const v=(BT+40)%640-280;if(k==2&&INTRO==null&&state!='win'&&sano(2)&&v>=-30&&v<70){const {a,b}=cañon(BT),[X,g]=boca(a,b),Y=g-20;
   if(gasto(2)){const d=(x,y,w,h,c)=>J(X+x*1.5,Y+y*1.5,w*1.5,h*1.5,c);d(-5,-4,10,9,'#3b1418');for(const i of [-4,-1,2])d(i,-3,2,7,'#d9434f');d(-4,-1,8,2,'#f2c94c');d(0,-7,1,3,'#5a3418');d(-1,-9,3,2,(BT>>2)%2?'#fff3ae':'#ff8a4d')}
-  else{const o=obj('bomba');cx.drawImage(lienzoBomba(o),Math.round(X*A-o.w*.7),Math.round(Y*A-o.h*.7),o.w*1.4,o.h*1.4)}}}
+  else bombaMala(X*A,Y*A,false,1.4)}}
  if(k==1&&!roto){
   const C=cabeza(BT),ey=57+CABEZA_DY+TOP,c=q.carga,ojos=conCabezas()?OJOS_CAB[C.p]:[195+C.dx,206+C.dx],desde=RAYO_DE=='boca'?[200.5+C.dx]:ojos,oy=RAYO_DE=='boca'?ey+14.5:ey;
    if(C.cierra)for(const x of ojos){cx.fillStyle='rgba(120,84,40,.95)';cx.beginPath();cx.ellipse(x*A,ey*A,3.6*A,2*A,0,0,6.2832);cx.fill();cx.strokeStyle='#2a1a12';cx.lineWidth=.9*A;cx.beginPath();cx.arc(x*A,(ey-2)*A,3.6*A,.55,2.59);cx.stroke()}
@@ -562,7 +573,7 @@ function jefeDelante(k){const q=jefePose(k,BT),roto=E[k].star,
   if(roto){for(let i=0;i<6;i++){const h=((fr+i*19+k*37)%114)/114,r=3.5+h*9;cx.fillStyle='rgba('+(i%2?'44,38,46':'84,78,86')+','+(.95*(1-h*h)*Math.min(1,h*6))+')';cx.beginPath();cx.arc((X+Math.sin(h*5+i*2)*4*h+h*5)*A,(Y-2-h*30)*A,r*A,0,6.2832);cx.fill()}
    const c=(fr+k*29)%53;if(c<8){const g=(fr/53|0)*2.4+k;for(let i=0;i<4;i++){const a=g+i*1.7,d=4+c*1.5+i;J(X+Math.cos(a)*d,Y+Math.sin(a)*d+c*c*.12,c<4?2:1,c<4?2:1,i%2?'#fff7d1':'#ffb12e')}}}}
 
- if(q.bomba){if(q.bomba.e!='cae')bombaJefe(q.bomba,k);const b=q.bomba;if(b.queda){cx.lineCap='round';for(const [w,c,f] of [[2.8,'rgba(43,27,34,.75)',1],[1.6,'#ff2e3e',b.queda]]){cx.strokeStyle=c;cx.lineWidth=w*A;cx.beginPath();cx.arc(b.x*A,b.y*A,11*A,-Math.PI/2,-Math.PI/2+6.2832*Math.max(.02,Math.min(1,f)));cx.stroke()}}}
+ if(q.bomba){if(q.bomba.e!='cae')bombaJefe(q.bomba,k);const b=q.bomba;if(b.queda)arcoBomba(b)}
  cx.restore();
  cx.restore()}
 // ===== ARTE =====
@@ -944,7 +955,7 @@ function tramoEsc(x,k,t){const u=x*T-Math.round(camX*A)/A,a=VIS[k],b=VIS[k+1],X=
 function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-1,cur=desde>=0?k:act,w=LW*A,h=BH*A,cam=Math.round(camX*A);cx.save();cx.beginPath();cx.rect(0,oy,w,h);cx.clip();cx.translate(0,oy);
  const keep=g;g=grids[k];SG=k;if(TB[k]){const a=Math.min(5,TB[k]*.28)*A,s=fr&2?1:-1;cx.translate(Math.round((Math.random()-.5)*a),Math.round(s*a*(.6+Math.random()*.4)))}bg(k,k!=cur);statueFx(k);const mundo=()=>cx.translate(-cam,-TOP*A);
  for(let x=1;x<W-1;x++)if(g[H-1][x]!='#'){const X=x*AT-cam;if(X>-AT&&X<w)for(let i=0;i<8;i++){cx.fillStyle='rgba(70,100,190,'+(.07+i*.06)+')';cx.fillRect(X,(H-1)*AT-TOP*A-14+i*4+(x%2),AT,4)}}
- if(k==cur)cx.drawImage(colgantes(),VIS[k].x*A,VIS[k].y*A);if(lv.jefe){cx.save();mundo();jefeDibuja(k);cx.restore()}{const im=capaFija(k),Y=(TY*T-TOP)*A,iw=im.width/3,ih=im.height/3;if(cam<0){cx.drawImage(pisoIntro(k),-cam-(W-1)*AT,Y,iw,ih);cx.save();cx.beginPath();cx.rect(AT-cam,Y-99,iw,ih+198);cx.clip();cx.drawImage(im,-cam,Y,iw,ih);cx.restore()}else cx.drawImage(im,-cam,Y,iw,ih)}mundo();sogas();puertasDibuja(k);if(lv.eco)ecoDibuja(k);if(lv.jefe)jefeDelante(k)
+ if(k==cur)cx.drawImage(colgantes(),VIS[k].x*A,VIS[k].y*A);if(lv.jefe){cx.fillStyle='rgba(226,236,250,.6)';cx.fillRect(0,0,w,h);cx.save();mundo();jefeDibuja(k);cx.restore()}{const im=capaFija(k),Y=(TY*T-TOP)*A,iw=im.width/3,ih=im.height/3;if(cam<0){cx.drawImage(pisoIntro(k),-cam-(W-1)*AT,Y,iw,ih);cx.save();cx.beginPath();cx.rect(AT-cam,Y-99,iw,ih+198);cx.clip();cx.drawImage(im,-cam,Y,iw,ih);cx.restore()}else cx.drawImage(im,-cam,Y,iw,ih)}mundo();sogas();puertasDibuja(k);if(lv.eco)ecoDibuja(k);if(lv.jefe)jefeDelante(k)
  for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcspZHX1234'.includes(c)||(lv.jefe&&c>='1'&&c<='4')||('kbc'.includes(c)&&cayendo(k,...deDonde(g,x,y))))continue;if('kbcs'.includes(c)&&LV[li].r[y][x]==c&&!solidC(LV[li].r[y+1][x]))soga(g,x,y);cx.save();cx.translate(0,'kbcspXH'.includes(c)?bajada(k,c,x,y):0);if('kbc'.includes(c)&&lockd(k,deDonde(g,x,y),c)){cx.globalAlpha=.4;drawTile(c,x,y);cx.globalAlpha=1;if(c=='k')contorno('llave',x*AT+5,y*AT+(apoyado(c,x,y)?4:-2));if(c=='b')contorno('bomba',x*AT,y*AT-3);if(c=='c')contorno('tablas',x*AT-6,y*AT-1)}else drawTile(c,x,y);cx.restore()}
  caenPerdidos(k);
  caidos(k);for(const act1 of [0,1])for(let m=1;m<=N;m++){const e=E[m];if((m==act)!=act1||e.dead||PL[m].at!=k)continue;if(m==act&&k!=act)continue;drawChar(m,k)}
@@ -962,7 +973,8 @@ function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-
  if(desde>=0&&desde<12&&k!=act){cx.fillStyle='rgba(255,250,230,'+((12-desde)/12*.8)+')';cx.fillRect(0,oy,w,h)}
  if(FL[k]>0){cx.fillStyle='rgba(255,246,210,'+(FL[k]/24*.55)+')';cx.fillRect(0,oy,w,h);FL[k]--}
  if(k!=cur){cx.globalCompositeOperation='color';cx.globalAlpha=.7;cx.fillStyle='#a57f4e';cx.fillRect(0,oy,w,h);cx.globalAlpha=1;cx.globalCompositeOperation='multiply';cx.fillStyle='#f6e6c4';cx.fillRect(0,oy,w,h);cx.globalCompositeOperation='source-over';cx.fillStyle='rgba(255,236,196,.08)';cx.fillRect(0,oy,w,h)}
- if(k!=act&&PL[act].at==k&&!E[act].dead){cx.save();cx.translate(-cam,oy-TOP*A);const kg=g;g=grids[k];drawChar(act,k);g=kg;cx.restore()}
+ if(lv.jefe&&k!=cur){cx.save();cx.beginPath();cx.rect(0,oy,w,h);cx.clip();cx.translate(-cam,oy-TOP*A);malasEncima(k);cx.restore()}
+  if(k!=act&&PL[act].at==k&&!E[act].dead){cx.save();cx.translate(-cam,oy-TOP*A);const kg=g;g=grids[k];drawChar(act,k);g=kg;cx.restore()}
  // el marco va en el borde de lo que se ve de la franja
  {const v=VIS[k];cx.translate(v.x*A,0);if(N>1&&k!=cur)saliente(oy+v.y*A,v.w*A,v.h*A);else hundida(oy+v.y*A,v.w*A,v.h*A)}
  cx.restore()}
