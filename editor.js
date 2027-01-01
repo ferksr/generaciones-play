@@ -168,7 +168,7 @@ function sello(c){if(SELLOS[c])return SELLOS[c];const s=lienzo(60,60),x=s.getCon
  if(cara(c)||c>='1'&&c<='4'){const i=gi(c);if(cara(c))M.con(x,()=>{x.save();x.translate(-10,-9);M.drawHero({x:7,y:10,vx:0,vy:0,gr:1,fc:1,gi:i},1,'quieto');x.restore()});else estrella(x,i,0,0,1);return s}
  // una muestra mínima: la pieza sola, en el medio de un nivel vacío
  const n=vacio(),m=escribir(n,c=='u'?[[13,5,'#'],[14,5,c],[15,5,c],[16,5,c],[17,5,'#']]:c=='#'?[[14,5,'#'],[15,5,'#'],[16,5,'#'],[14,6,'#'],[15,6,'#'],[16,6,'#']]:'ZL'.includes(c)?[[15,4,c],[15,5,c],[15,6,c]]:c=='W'?[[15,5,c]]:c=='z'?[[14,5,c],[15,5,c],[16,5,c]]:[[15,5,c],[15,6,'#']]);
- const X=16,Y=13,AT=M.AT;if('kbmsc'.includes(c)){M.cargar(motor(c=='m'?escribir(vacio(),[[15,5,'b'],[15,6,'#']]):m));const u=c=='m'?.62:.8;if(c=='m'){x.save();x.strokeStyle='#573187';x.lineWidth=1.2;x.lineCap='round';x.setLineDash([2.6,2.9]);x.beginPath();x.arc(10,10,8.6,0,7);x.stroke();x.restore()}x.translate(c=='m'?3.6:2,c=='m'?5:c=='b'?4:0);x.scale(u,u);x.translate(-X*AT,-Y*AT);M.con(x,()=>M.muestraLimpia(()=>M.drawTile(c=='m'?'b':c,X,Y)));return s}
+ const X=16,Y=13,AT=M.AT;if('kbmsc'.includes(c)){M.cargar(motor(c=='m'?escribir(vacio(),[[15,5,'b'],[15,6,'#']]):m));const u=.8;x.translate(2,'bm'.includes(c)?4:0);x.scale(u,u);x.translate(-X*AT,-Y*AT);M.con(x,()=>M.muestraLimpia(()=>c=='m'?M.bombaReloj(X*AT,Y*AT-3,.3):M.drawTile(c,X,Y)));return s}
  const e=lienzo(1920,600),x0=X*60,y0=5*60;pintar(e,m,0);const [i,j,w]=c=='h'?[30,60,120]:c=='u'?[60,60,180]:c=='Z'?[60,30,180]:c=='z'?[6,18,72]:c=='#'?[6,12,72]:[6,6,72];x.drawImage(e,x0-i,y0-j,w,w,0,0,20,20);return s}
 function cabeza(x,gi,X,Y,u){const c=lienzo(120,114),z=c.getContext('2d');z.setTransform(3,0,0,3,0,0);M.con(z,()=>M.drawHero({x:7,y:9,vx:0,vy:0,gr:1,fc:1,gi},1,'quieto'));x.drawImage(c,18,6,78,57,X,Y,26*u,19*u)}
 function estrella(x,gi,X,Y,g){M.con(x,()=>M.pon('estrella',X-1,Y-2));if(g)cabeza(x,gi,X+8,Y+11,.5)}
@@ -177,7 +177,7 @@ let CIELO=null;
 function cielo(){if(CIELO)return CIELO;const c=lienzo(1920,600),x=c.getContext('2d');x.setTransform(3,0,0,3,0,0);x.imageSmoothingEnabled=false;M.con(x,()=>M.fondoEntero(()=>M.bg(1,0)));if(M.listo())CIELO=c;return c}
 function pintar(c,n,fondo=1,H=null){const de1=M.cargar(motor(n)).map(f=>[...f]),gr=H?M.cargar(motor(n,H)):de1,x=c.getContext('2d'),AT=M.AT;x.setTransform(3,0,0,3,0,0);x.clearRect(0,0,640,200);x.imageSmoothingEnabled=false;if(fondo)x.drawImage(cielo(),0,0,640,200);
  const suave=(a,f)=>{x.save();x.globalAlpha=a;f();x.restore()};
- x.save();x.translate(0,-8*AT);M.con(x,()=>{const piso=g=>{const t=M.terreno(g,8);x.drawImage(t,0,M.TY*AT,640,(M.H-M.TY)*AT);t.width=0};piso(de1);M.sogas();for(let y=8;y<M.H;y++)for(let i=1;i<31;i++)if('kbcsZ'.includes(de1[y][i]))suave(gr[y][i]==de1[y][i]?1:.35,()=>M.drawTile(de1[y][i],i,y));M.minaDibuja(1);
+ x.save();x.translate(0,-8*AT);M.con(x,()=>{const piso=g=>{const t=M.terreno(g,8);x.drawImage(t,0,M.TY*AT,640,(M.H-M.TY)*AT);t.width=0};piso(de1);M.sogas();for(let y=8;y<M.H;y++)for(let i=1;i<31;i++)if('kbcsZ'.includes(de1[y][i]))suave(gr[y][i]==de1[y][i]?1:.35,()=>M.drawTile(de1[y][i],i,y));
   // lo que llega de la pantalla anterior, apenas marcado: árboles, tumbas y estatuas
   if(H)suave(.6,()=>{piso(gr.map((f,y)=>f.map((e,i)=>e=='T'&&de1[y][i]!='T'?e:'.')));gr.forEach((f,y)=>{if(y>7)f.forEach((e,i)=>{if((e=='X'||e=='H')&&de1[y][i]!=e)M.drawTile(e,i,y)})})});
   n.d.forEach((f,j)=>[...f].forEach((ch,i)=>{const X=i+1,Y=j+8;
@@ -394,7 +394,7 @@ const LLANO='.........../.........../.........../.A.......1.',ALTO='.........1./
  {i:['Z','k'],n:[1,LLANO],f:'Z 6,0 6,8;k 0,8;juega w20 l30 w8 r140'},
  {i:['L'],n:[1,'.........##/.........##/.........##/.A.......##'],mas:'# 9,4 10,4;1 9,3',f:'L 8,3 8,8;juega w20 r80 wj90 rj30 r40'},
  {i:['u','c'],n:[1,LLANO],f:'u 3,9 7,9;c 0,8;juega w20 l30 w6 r24 w13 r12 rj55 r67'},
- {i:['m'],n:[1,LLANO],mas:'W 6,0 6,8',f:'m 5,8;juega w20 r5 w500 r140'},
+ {i:['m'],n:[1,LLANO],mas:'W 6,0 6,8',f:'m 5,8;juega w20 r5 w740 r140'},
  {i:['epoca','B','A','D','C','1','2','3','4'],n:[1,LLANO],f:'boton epoca 1;B 0,8;2 7,8;juega t1 w20 r110 w20 t2 w20 r130;lleva 7,8 5,8;lleva 1,8 3,8;espera 700'},
  {i:['s'],n:[2,'.........1./.........##/.........##/.E......2##'],f:'s 5,8;juega t1 w20 r110 w20 t2 w30 r11 rj12 r11 rj8 r12 rj24 r32'},
  {i:['h'],n:[2,'.........1./.........##/.........##/.E.bW..2.##'],f:'h 6,8;juega t1 w20 r40 l30 w80 r100 w20 t2 w30 r18 rj29 r4 rj11 r4 rj29 r27'},
