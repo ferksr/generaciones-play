@@ -74,7 +74,7 @@ body{background:none}
 #grid button.lock{color:#5f5572}
 #grid button .st{display:none}
 #grid button .st.on{display:block;right:-5px;top:-6px;width:12px;height:12px;clip-path:none}
-#ba{width:108px;gap:6px;padding:0}#ba img{width:30px;flex:none;image-rendering:auto}@media (max-width:379px){#ba{width:96px;gap:8px}}@media (max-width:345px){#ba{width:78px;gap:3px}#ba img{width:28px}}#ba *{pointer-events:none}#ba svg{flex:none}#ttl{color:#573187;text-shadow:none;box-sizing:border-box;line-height:1}#tb #bm,#tb #ttl{height:32px}#tb #ttl{font-size:20px;font-variant-numeric:lining-nums;padding:2px 6px 0}#tb{top:4px}@media (orientation:portrait){.btn{width:min(78px,19.4vw)}#br{left:calc(20px + min(78px,19.4vw))!important}#ba{width:min(96px,25vw);right:calc(20px + min(78px,19.4vw))}}@media (orientation:portrait) and (max-width:359px){.btn{height:62px}}#bu{color:#7a6652}#tb #bu{width:40px;height:32px;margin-left:6px;padding:0}#bu svg{flex:none}#tb #bu.hid{visibility:hidden}
+#ba{width:108px;gap:6px;padding:0}#ba img{width:30px;flex:none;image-rendering:auto}@media (max-width:379px){#ba{width:96px;gap:8px}}@media (max-width:345px){#ba{width:78px;gap:3px}#ba img{width:28px}}#ba *{pointer-events:none}#ba svg{flex:none}#ttl{color:#573187;text-shadow:none;box-sizing:border-box;line-height:1}#tb #bm,#tb #ttl{height:32px}#tb #ttl{font-size:20px;font-variant-numeric:lining-nums;padding:2px 6px 0}#tb{top:calc(14px + env(safe-area-inset-top));left:12px;right:12px}@media (orientation:portrait){.btn{width:min(78px,19.4vw)}#br{left:calc(20px + min(78px,19.4vw))!important}#ba{width:min(96px,25vw);right:calc(20px + min(78px,19.4vw))}}@media (orientation:portrait) and (max-width:359px){.btn{height:62px}}#bu{color:#7a6652}#tb #bu{width:40px;height:32px;margin-left:6px;padding:0}#bu svg{flex:none}#tb #bu.hid{visibility:hidden}
 </style>
 </head>
 <body>
@@ -1281,7 +1281,7 @@ function drawSky(){const vw=innerWidth,vh=innerHeight,menu=!document.getElementB
  {const keep=cx;cx=sx;const x=((fr*.3)%(w+200))-40;for(let i=0;i<3;i++)pajaro(Math.round(x-i*13),Math.round(h*.13+i*7*(i%2?1:-1)+Math.sin(fr/40+i)*3),(fr>>3)+i);cx=keep}
  if(!menu)sx.drawImage(ESC.d,0,0);sx.drawImage(ESC.b,0,0);sx.drawImage(ESC.c,0,0)}
 // marco de botones y carteles: borde fino oscuro, sombra plana abajo y un brillo arriba, como están pintados los personajes. k = tamaño de las esquinas (1 = 28 px)
-function dibMarco(q,t,x0,y0,w,h,k){const C={on:['#eccd9c','#f6dfb5','#c4935f','#4a2a1c'],hecho:['#e5d8f8','#f7f1ff','#b49bdd','#3d2760'],no:['#cfc7d1','#e0dae2','#a89db4','#5b526c'],vio:['#7c5fc4','#a58be0','#57409a','#2a1850']}[t]||['#fbe7c3','#fff8e8','#d9a877','#4a2a1c'];
+function dibMarco(q,t,x0,y0,w,h,k){const C={on:['#eccd9c','#f6dfb5','#c4935f','#4a2a1c'],hecho:['#e5d8f8','#f7f1ff','#b49bdd','#3d2760'],no:['#cfc7d1','#e0dae2','#a89db4','#5b526c'],vio:['#7c5fc4','#a58be0','#57409a','#2a1850'],pista:['#2e2350','#4a3a7c','#1d1535','#0f0a1c']}[t]||['#fbe7c3','#fff8e8','#d9a877','#4a2a1c'];
  const caja=(x,y,W,H,r,col)=>{r=Math.max(0,Math.min(r,W/2,H/2));q.beginPath();q.moveTo(x+r,y);q.arcTo(x+W,y,x+W,y+H,r);q.arcTo(x+W,y+H,x,y+H,r);q.arcTo(x,y+H,x,y,r);q.arcTo(x,y,x+W,y,r);q.closePath();q.fillStyle=col;q.fill()},b=4.5*k;
  caja(x0,y0,w,h,27*k,C[3]);caja(x0+b,y0+b,w-2*b,h-2*b,23*k,C[2]);caja(x0+b,y0+b,w-2*b,h-4*b,23*k,C[0]);caja(x0+13*k,y0+9*k,w-26*k,6*k,3*k,C[1])}
 // el mismo marco en 9 partes, para los botones de la página
@@ -1296,7 +1296,7 @@ st.textContent+=icono('#grid button .st.on','estrella',12)+'#grid button.lock::a
 // lugar del escenario. En vertical va de la barra de arriba a los controles, y los botones pueden tapar apenas el marco y el borde; en apaisado, entre los botones de los costados
 const AIRE=30,MUERTA=24;
 function lugar(){const vw=innerWidth,vh=innerHeight,port=vh>vw,borde=(id,l,o)=>{const e=document.getElementById(id),r=e&&e.getBoundingClientRect();return r&&r.width>20?(l=='right'?r.right:vw-r.left):o};
- if(port){const t=(caja('tb')||{}).bottom||44,p=(caja('bj')||{}).top||vh-88;return{port,w:vw-14,h:p-t-AIRE-9,x:0,y:t-6}}// entra 6 bajo la barra; abajo separa la última época de los controles, para no tocarla sin querer
+ if(port){const t=(caja('tb')||{}).bottom||44,p=(caja('bj')||{}).top||vh-88;return{port,w:vw-14,h:p-t-AIRE-19,x:0,y:t+4}}// deja aire bajo la barra; abajo separa la última época de los controles, para no tocarla sin querer
  const iz=borde('br','right',176)+44,de=borde('bj','left',90)+16;return{port,w:vw-iz-de-6,h:vh-40,x:iz-de}}
 function ancho(){const l=lugar();LW=2*Math.round(Math.max(160,Math.min(320,l.w*altoVista()/l.h))/2);return l}
 function fit(){const vh=innerHeight,{port,w,h,x,y}=ancho();const alto=altoVista();let sc=Math.min(w/LW,h/alto);if(sc>=2&&(window.devicePixelRatio||1)<2)sc=Math.floor(sc*2)/2;const dpr=window.devicePixelRatio||1;DW=Math.round(LW*sc*dpr);DH=Math.round(alto*sc*dpr);cv.style.width=DW/dpr+'px';cv.style.height=DH/dpr+'px';PXC=Math.max(.75,Math.min(3,(port?w/LW:sc)/A));cv.style.marginTop=(port?y+Math.max(0,h-alto*sc)/2:(vh-alto*sc-18)/2)+'px';cv.style.marginLeft=x+'px';if(P)acomodar(1)}
@@ -1465,6 +1465,6 @@ Object.defineProperties(MOTOR,Object.getOwnPropertyDescriptors({tramos:2,W,H,T,A
 window.__P={LV,load,entrar,showEnd,escenaFinal,get INTRO(){return INTRO},resetEra,setAct,recompute,hasKey,update,K,KP,get E(){return E},get PL(){return PL},get act(){return act},get state(){return state},get P(){return P},get g(){return g}};
 }
 </script>
-<script src="editor.js?v=18"></script>
+<script src="editor.js?v=19"></script>
 </body>
 </html>
