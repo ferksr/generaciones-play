@@ -493,7 +493,7 @@ function tira(q,k,ciclo,v,x){if(!gasto(k))return largaBomba(q,ciclo,v,x);
  if(v<c){const [X,y]=en(v);q.dina2={x:X,y};q.mata=q.mata.concat([[X-5,y-3,10,9]])}else{const [X,y]=c<130?en(c):[x,162];if(v==c){q.estalla2=X;q.ey=y}if(v<c+12)q.mata=q.mata.concat([c<130?[X-12,y-12,24,22]:[X-14,148,28,22]])}}
 // el otro brazo: un puño a la derecha que baja derecho, en la época del pecho y después en la de abajo
 function puñoDerecho(u){if(u<220||u>=360)return null;const y=u<260?lerp(140,132,(u-220)/40):u<274?lerp(132,154,Math.pow((u-260)/14,2)):u<330?154:lerp(154,140,(u-330)/30);
- return{x:242,y,w:Math.min(1,(u-220)/16,(360-u)/16),clavado:y==154,pega:u>=260&&u<276,golpe:u==274}}
+ return{x:130,y,w:Math.min(1,(u-220)/16,(360-u)/16),clavado:y==154,pega:u>=260&&u<276,golpe:u==274}}
 // el cañón del brazo izquierdo apunta antes de tirar. Con el brazo bajo, la bala pega en la época del pecho.
 // Para llegar a la de abajo levanta el codo y gira el antebrazo hacia abajo: la bala cruza una época y explota en la otra
 const SCA=390/1106,HOMBRO_C=[326,294],CODO_C=[333,468],LARGO=211,REPOSO=2.9244,DESCANSO=3.42,LEVANTA=1.83,TIROS=[[2,130],[3,230],[2,130],[3,230]];// [época, dónde cae]
@@ -507,15 +507,19 @@ function balas(t,k){const out=[],c=t/150|0;for(const n of [c-2,c-1,c]){if(n<0)co
   const P=pose(n),[mx,mg]=boca(P.a,P.b),ty=(e-1)*100+80,L=Math.hypot(tx-mx,ty-mg);if(d>L+22||e!=k&&d>=L)continue;const q=Math.min(d,L)/L;
   out.push({x:mx+(tx-mx)*q,y:mg+(ty-mg)*q-(k-1)*100+80,ux:(tx-mx)/L,uy:(ty-mg)/L,d:Math.min(d,L),humo:d,boom:d<L?null:d-L})}return out}
 // el brazo de pegar es uno y va por turnos: la época del pecho y la de abajo, nunca a la vez. Arriba no llega
-const brazo=()=>null;// el puño ya no ataca: en cada época tira una sola parte del cuerpo
+function brazo(t){const g=turno(t),era=g>=420&&g<560?2:g>=700&&g<840?3:0;if(!era||!sano(2))return null;
+ const v=g-(era==2?420:700),q=puñoDerecho(220+v);if(!q)return null;q.w=Math.max(0,Math.min(1,v/24,(140-v)/24));
+ // en la época de abajo el brazo, estirado desde el hombro, no llega al piso: pega contra la plataforma alta
+ if(era==3){q.x=246+CORRE;q.y=lerp(72,96,(q.y-132)/22)}
+ return{era,u:220+v,pega:q.pega,p:q}}
 const golpeAbajo=p=>p.pega?[[p.x-15,p.y+12,30,4]]:[],tocaBalas=L=>L.filter(b=>b.boom==null||b.boom<8).map(b=>b.boom==null?[b.x-7,b.y-7,14,14]:[b.x-13,b.y-8,26,18]);
 var PASO_PIE=0;
 function jefePose(k,t){const q={mata:[]};if(INTRO!=null)return q;// en la intro todavía no ataca
  // una parte por época, y nunca dos cosas en el aire: 1 ojos (rayo), 2 cañón, 3 rodilla, 4 pie
  if(k==1){if(!sano(1))return q;const u=turno(t)+60,v=u-440;q.tx=lerp(272,62,(v-60)/200);q.carga=v>=0&&v<60?v/60:0;q.fuego=v>=60&&v<260;q.v=v-60;q.va=v==60;if(v>=66&&v<260)q.mata=q.mata.concat([[q.tx-5,156,10,13]]);return q}
- if(k==2){if(!sano(2))return q;q.balas=balas(t,2);q.mata=q.mata.concat(tocaBalas(q.balas));const v=(t+40)%640-280;q.abre=v>=0&&v<150?Math.min(1,v/50):v>=150&&v<190?1-(v-150)/40:0;
+ if(k==2){if(!sano(2))return q;const br=brazo(t);if(br&&br.era==2){const P2=br.p;q.puno=P2;q.clavado=P2.clavado;q.golpe=P2.golpe;q.gx=130;q.aplasta=golpeAbajo(P2)}q.balas=balas(t,2);q.mata=q.mata.concat(tocaBalas(q.balas));const v=(t+40)%640-280;q.abre=v>=0&&v<150?Math.min(1,v/50):v>=150&&v<190?1-(v-150)/40:0;
   tira(q,2,'2:'+((t+40)/640|0),v,95);return q}/* del pecho sale la bomba de reloj o, si ya usó la suya, dinamita */
- if(k==3){if(sano(2)){q.balas=balas(t,3);q.mata=q.mata.concat(tocaBalas(q.balas))}return q}
+ if(k==3){if(sano(2)){const br=brazo(t);if(br&&br.era==3){const P3=br.p;q.puno=P3;q.clavado=P3.clavado;q.golpe=P3.golpe;q.gx=246+CORRE;q.aplasta=golpeAbajo(P3)}q.balas=balas(t,3);q.mata=q.mata.concat(tocaBalas(q.balas))}return q}
  // pie de adelante: quieto hasta que el cuarto sale de su lugar (nace debajo); desde ahí se levanta, queda un momento y pisa
  let alza=0;const desde=E[4]&&E[4].pie,f=desde!=null&&t>=desde?(t-desde+PASO_PIE)%600:-1;if(sano(4)&&f>=0){if(f<60)alza=f/60;else if(f<180)alza=1;else if(f<192)alza=1-Math.pow((f-180)/12,2);
   q.golpe=f==192;q.gx=74;if(f>=180&&f<194)q.aplasta=[[32-23*alza,166-alza*25,84,4]]}q.alza=alza;
@@ -571,7 +575,7 @@ const dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]),ang=(a,b)=>Math.atan2(b[1]-a[1
 // dos huesos desde S hasta T: dónde queda la articulación del medio y adónde llega la punta
 function dosHuesos(S,T,L1,L2,lado){const d=Math.max(Math.abs(L1-L2)+1,Math.min(L1+L2,dist(S,T))),a=ang(S,T),m=polo(S,a+lado*Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d)))),L1);return{m,f:polo(S,a,d)}}
 function poseBrazo(t){const br=brazo(t),w=br&&state!='win'?br.p.w:0;if(!w)return{m:CODO,g1:0,g2:0,cerrado:0};
- const meta=[(br.p.x-24)/SJ,(br.p.y+9-TOP+(br.era-1)*100)/SJ+27],a0=ang(HOMBRO,PUNO);let da=ang(HOMBRO,meta)-a0;
+ const meta=[(br.p.x-CORRE-24)/SJ,(br.p.y+9-TOP+(br.era-1)*100)/SJ+27],a0=ang(HOMBRO,PUNO);let da=ang(HOMBRO,meta)-a0;
   while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
  const r0=dist(HOMBRO,PUNO),T=polo(HOMBRO,a0+da*w,r0+(dist(HOMBRO,meta)-r0)*w),L1=dist(HOMBRO,CODO),L2=dist(CODO,PUNO),{m,f}=dosHuesos(HOMBRO,T,L1,L2,-1);
  return{m,g1:ang(HOMBRO,m)-ang(HOMBRO,CODO),g2:ang(m,f)-ang(CODO,PUNO),cerrado:w>.3}}
