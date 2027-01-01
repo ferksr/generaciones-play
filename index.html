@@ -823,7 +823,8 @@ function fondoGuardado(k){const z=fino(),W=LW*A,v=VIS[k]||{x:0,y:0,w:LW,h:100},c
  let f=FONK[k];if(!f||f.c[0][0].width!=W*z)f=FONK[k]={c:[lienzo(W*z,200*z),lienzo(W*z,200*z)]};
  if(f.clave!=clave){const main=cx,usa=i=>{cx=f.c[i][1];cx.setTransform(z,0,0,z,0,0);cx.clearRect(0,0,W,200);cx.imageSmoothingEnabled=false};usa(0);fondoIslas(k,()=>usa(1));cx=main;f.clave=clave}
  cx.drawImage(f.c[0][0],0,0,W,200);pajarosLejos(k);cx.drawImage(f.c[1][0],0,0,W,200)}
-function bg(k,viejo){if(conFondo()){fondoGuardado(k);return}const F=fondo(viejo),cam=Math.round(camX*A),off=(k*233+li*151)%F.w;// se dibuja en coordenadas de pantalla
+// en el editor y en la ayuda no hay nivel (li < 0): se usa el fondo del primero
+function bg(k,viejo){if(conFondo()){const l=li;li=Math.max(0,li);try{fondoGuardado(k)}finally{li=l}return}const F=fondo(viejo),cam=Math.round(camX*A),off=(k*233+li*151)%F.w;// se dibuja en coordenadas de pantalla
  capa(F.a,off+cam*.08,0);
  for(let i=0;i<3;i++){const im=F.n[(i+k+li)%3];const x=Math.round((((i*211+k*97+fr*.05*(1+i*.3)-cam*.12)%560)+560)%560)-90;cx.drawImage(im,x,8+((i*37+k*23+li*11)%50))}
  capa(F.b,off*1.7+cam*.16,0);capa(F.c,off*1.3+cam*.3,0);capa(F.f,off*2.1+cam*.6,0);
