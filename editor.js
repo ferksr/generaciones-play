@@ -421,7 +421,7 @@ function cierraGuia(){if(GU.ayuda)return cierraAyuda();larga();const a=GU.antes;
 // se pausa, salta de marca en marca, adelanta, retrocede y se arrastra. Ir a un punto es rehacer su explicación sin dibujar hasta ahí
 const REPR=110,PASO=16,SALTO=3000,DUR=new Map();
 const pista=()=>({now:performance.now(),real:0,acum:0,dt:PASO,t:0,seg:0,pausa:0,relojes:[]});
-const abre=i=>{if(GU.ayuda){if(GU.luz){GU.luz.soltar();GU.luz=null}GU.seg=i;GU.t=0;GU.fin=0;GU.relojes=[];GU.H=reposo();GU.onda=null;GU.baja=0;GU.tecla=null;GU.gen=obraAyuda(i)}else va(GU.segs[i])};
+const abre=i=>{if(GU.ayuda){if(GU.luz){GU.luz.soltar();GU.luz=null}GU.seg=i;GU.t=0;GU.fin=0;GU.relojes=[];GU.H=reposo();GU.onda=null;GU.baja=0;GU.mov=0;GU.tecla=null;GU.gen=obraAyuda(i)}else va(GU.segs[i])};
 function latido(){GU.now+=PASO;GU.t+=PASO;GU.dt=PASO;for(const r of GU.relojes.splice(0)){if(r.muerto)continue;if(r.en<=GU.now)r.f();else GU.relojes.push(r)}if(!GU.ayuda)L=medir();return GU.gen.next().done}
 // cuánto dura una explicación: se la recorre entera una vez, sin mostrarla
 function dura(i){const k=(GU.ayuda?'a':'g'+GU.segs[i])+innerWidth+'x'+innerHeight;let d=DUR.get(k+':'+i);if(d==null){const f=GU.fija,s=GU.seg;GU.ff=1;abre(i);for(let n=0;n<6000&&!latido();n++);d=GU.t;DUR.set(k+':'+i,d);abre(i);GU.fija=f;GU.ff=0}return d}
@@ -458,7 +458,9 @@ function*elige(c){const b=L.B.find(b=>b.c==c);if(b&&PZ!=c)yield*toque(medio(b))}
 // el motor, a su paso; lo largo de esperar, más rápido
 function*cine(dsl,l=motor(N,herencia(D[Q][I],J)),v=1,sigue){if(!sigue){M.cargar(l);M.arranca()}let e=sigue?'play':M.frena();const K=M.K,paso=f=>{M.sigue(e);M.callado(f);e=M.frena()};let r=0;GU.cine=1;
  for(const a of (dsl+' w70').split(' ')){const m=/^([tx]|[rlw]?j?)(\d+)$/.exec(a),c=m[1],n=+m[2];if(c=='t'){paso(()=>M.setAct(n));continue}if(c=='x'){paso(()=>M.reiniciar(n));continue}
-  if(c.endsWith('j'))M.KP.j=1;for(let i=0;i<n;){r+=GU.dt*60/1000*v*(n>200?4:1);while(r>=1&&i<n){r--;i++;if(e=='win'&&++GU.cine>70)break;const y=e=='play';K.l=+(y&&c[0]=='l');K.r=+(y&&c[0]=='r');K.j=+(y&&c.endsWith('j'));GU.tecla=[K.l,K.r,K.j];if(!y)M.KP.j=0;paso(()=>M.update())}K.l=K.r=K.j=0;if(GU.cine>70)break;yield}if(GU.cine>70)break}
+  // en la ayuda la mano aprieta el botón de cada movimiento: correr es mantenerlo, saltar es un toque
+  const boton=GU.ayuda&&{l:'bl',r:'br',j:'bj'}[c];if(boton){const m=mandos()[boton];yield*mano2([m.x+m.w*.6,m.y+m.h*.72]);/* la yema abajo a la derecha: la flecha se sigue viendo */GU.baja=GU.mov=1;GU.tecla=[c=='l',c=='r',c=='j'];yield*espera(140)}
+  if(c.endsWith('j'))M.KP.j=1;for(let i=0;i<n;){const toco=c=='j'&&i>=14;if(toco)GU.baja=0;r+=GU.dt*60/1000*v*(n>200?4:1);while(r>=1&&i<n){r--;i++;if(e=='win'&&++GU.cine>70)break;const y=e=='play';K.l=+(y&&c[0]=='l');K.r=+(y&&c[0]=='r');K.j=+(y&&c.endsWith('j'));GU.tecla=boton&&!toco?[K.l,K.r,K.j]:null;if(!y)M.KP.j=0;paso(()=>M.update())}K.l=K.r=K.j=0;if(GU.cine>70)break;yield}if(boton){GU.baja=GU.mov=0;GU.tecla=null}if(GU.cine>70)break}
  K.l=K.r=K.j=M.KP.j=0;GU.tecla=null;if(e=='win')D[Q][I].p[J].w=clave(D[Q][I],J);GU.gano=e=='win'}
 function*obra(e){yield*espera(e.l?500:350);for(const s of e.f.split(';')){const [o,a,z]=s.split(' '),resto=s.slice(o.length+1);
   if(o=='espera')yield*espera(+a);
@@ -509,7 +511,7 @@ function pintaAyuda(w,h){const c=encuadre(w,h),{x,y:py,w:W,h:H}=GU.peli,p=pantal
  // los controles del juego: se hunden y se encienden cuando el personaje se mueve
  const tecla=(b,on,dibujo)=>{const v=b.y+(on?3:0);marco(on?'vio':0,b.x,v,b.w,b.h,11);dibujo(b.x+b.w/2,v+b.h/2,on?'#fff7e4':TINTA)};
  tecla(m.bl,t[0],(a,b,c)=>icono('left',a,b,1.7,c));tecla(m.br,t[1],(a,b,c)=>icono('right',a,b,1.7,c));tecla(m.bj,t[2],(a,b,c)=>icono('up',a,b,1.7,c));
- tecla(m.ba,GU.baja==1&&!GU.onda,(a,b,c)=>{icono('reset',a-m.ba.w*.2,b,1.9,c);dibCabeza(2-M.act,a,b-12,32,1)});
+ tecla(m.ba,GU.baja==1&&!GU.onda&&!GU.mov,(a,b,c)=>{icono('reset',a-m.ba.w*.2,b,1.9,c);dibCabeza(2-M.act,a,b-12,32,1)});
  if(GU.undo){const d=deshacerAyuda(),v=d.y+(GU.baja==2?2:0);marco(GU.baja==2?'on':0,d.x,v,d.w,d.h);icono('undo',d.x+d.w/2,v+d.h/2,2,'#7a6652')}
  if(GU.onda){const u=Math.min(1,(ahora()-GU.t0)/600);for(const [f,g] of [['#2b1f3f',7],['#fff7e4',3]]){q.strokeStyle=f;q.lineWidth=g;q.globalAlpha=1-u;q.beginPath();q.arc(...GU.onda,10+34*u,0,7);q.stroke()}q.globalAlpha=1}dibMano(GU.H,GU.baja)}
 M.ayuda=ayuda;
