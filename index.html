@@ -40,7 +40,7 @@ html,body{margin:0;height:100%;background:linear-gradient(#a9bdf2 0%,#cfc6f0 45%
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* reiniciar: uno chico al pie de cada época, sobre el marco, y otro junto a los controles para la época activa. La zona táctil es de 46 px */
 .rb{position:fixed;display:flex;align-items:center;justify-content:center;padding:0;color:#573187;touch-action:manipulation}.rb::before{content:'';position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%)}
-#rs .rb{width:26px;height:26px}#rs .rb::before{width:36px;height:36px}
+#rs .rb{width:48px;height:30px;gap:3px}#rs .rb::before{width:56px;height:46px}#rs .rb img{width:17px;height:17px;object-fit:contain}#rs .rb.otra img{filter:sepia(.85)}#rs .rb svg{flex:none}
 #ba{right:98px}@media (max-width:379px){.btn{width:68px}#br{left:82px!important}#ba{right:86px}}@media (orientation:landscape){#ba{right:12px;bottom:calc(96px + env(safe-area-inset-bottom))}}
 </style>
 <style id="arte">
@@ -76,7 +76,7 @@ body{background:none}
 #grid button.lock{color:#5f5572}
 #grid button .st{display:none}
 #grid button .st.on{display:block;right:-5px;top:-6px;width:12px;height:12px;clip-path:none;image-rendering:pixelated}
-#ba{width:108px;gap:10px;padding:0}#ba img{width:34px;flex:none;image-rendering:auto}@media (max-width:379px){#ba{width:96px;gap:8px}}@media (max-width:345px){#ba{width:78px;gap:3px}#ba img{width:28px}}#ba *,.rb *{pointer-events:none}#ba svg{flex:none}#ba.vuelve,#rs .rb.vuelve{color:#fff7e4}#ba.vuelve{padding-bottom:7px}#ba.vuelve::before,#ba.vuelve::after{content:'';position:absolute;left:0;right:0;bottom:-3px;height:6px;border-radius:3px;background:#3d2b6b}#ba.vuelve::after{background:linear-gradient(#ffe9a3 50%,#f2b632 50%);transform-origin:left;animation:vence 4s linear forwards}@keyframes vence{to{transform:scaleX(0)}}
+#ba{width:108px;gap:6px;padding:0}#ba img{width:30px;flex:none;image-rendering:auto}@media (max-width:379px){#ba{width:96px;gap:8px}}@media (max-width:345px){#ba{width:78px;gap:3px}#ba img{width:28px}}#ba *,.rb *{pointer-events:none}#ba svg{flex:none}#ttl{color:#573187;text-shadow:none;box-sizing:border-box;line-height:1}#tb #bm,#tb #ttl{height:32px}#tb #ttl{font-size:20px;font-variant-numeric:lining-nums;padding:2px 6px 0}#tb{top:4px}@media (orientation:portrait){.btn{width:min(78px,19.4vw)}#br{left:calc(20px + min(78px,19.4vw))!important}#ba{width:min(96px,25vw);right:calc(20px + min(78px,19.4vw))}}@media (orientation:portrait) and (max-width:359px){.btn{height:62px}}#ba.vuelve,#rs .rb.vuelve{color:#fff7e4}#ba.vuelve{padding-bottom:9px}#ba.vuelve::before,#ba.vuelve::after{content:'';position:absolute;left:0;right:0;bottom:-4px;height:6px;background:#2e1f5c;clip-path:polygon(2px 0,calc(100% - 2px) 0,100% 2px,100% 4px,calc(100% - 2px) 100%,2px 100%,0 4px,0 2px)}#ba.vuelve::after{background:linear-gradient(#ffe9a3 50%,#f2b632 50%) center/100% 100% no-repeat;transform-origin:left;animation:vence 4s linear forwards}@keyframes vence{to{transform:scaleX(0)}}
 </style>
 </head>
 <body>
@@ -313,7 +313,7 @@ function rsb(){const el=document.getElementById('rs');if(RB.length!=N){el.innerH
 // un reinicio tocado sin querer se deshace con el mismo botón, mientras no se haga otra cosa
 let DESHACER=null;
 function olvidar(){if(!DESHACER)return;DESHACER=null;iconos()}
-function iconos(){const k=DESHACER&&DESHACER.k,t=DESHACER&&DESHACER.todo;RB.forEach((b,i)=>{const u=!!(t||k==i+1);b.innerHTML=ico(u?'undo':'reset',1.5);b.classList.toggle('vuelve',u)});const a=document.getElementById('ba'),u=!!(t||k&&k==act),c=cara(N-act);a.innerHTML=ico(u?'undo':'reset',c?2.5:3)+(c?'<img src="'+c+'" alt="">':'');a.classList.toggle('vuelve',u)}
+function iconos(){const k=DESHACER&&DESHACER.k,t=DESHACER&&DESHACER.todo;RB.forEach((b,i)=>{const u=!!(t||k==i+1),q=cara(N-i-1);b.innerHTML=ico(u?'undo':'reset',1)+(q?'<img src="'+q+'" alt="">':'');b.classList.toggle('vuelve',u);b.classList.toggle('otra',i+1!=act)});const a=document.getElementById('ba'),u=!!(t||k&&k==act),c=cara(N-act);a.innerHTML=ico(u?'undo':'reset',c?2:3)+(c?'<img src="'+c+'" alt="">':'');a.classList.toggle('vuelve',u)}
 const CARAS={};function cara(gi){if(CARAS[gi]||FALTAN.size||gi<0)return CARAS[gi]||'';const c=document.createElement('canvas'),o=document.createElement('canvas');c.width=120;c.height=114;o.width=78;o.height=57;const z=c.getContext&&c.getContext('2d'),q=o.getContext&&o.getContext('2d');if(!z||!q||!o.toDataURL)return '';
  z.setTransform(3,0,0,3,0,0);const a=[cx,g,SG,camX];cx=z;g=grids[1];SG=1;camX=0;try{drawHero({x:7,y:9,vx:0,vy:0,gr:1,fc:1,gi},1,'quieto')}finally{[cx,g,SG,camX]=a}let x0=18,y0=6,x1=96,y1=63;if(z.getImageData){const d=z.getImageData(18,6,78,57).data;let a=78,b=57,e=0,f=0;for(let j=0;j<57;j++)for(let i=0;i<78;i++)if(d[(j*78+i)*4+3]>40){a=Math.min(a,i);e=Math.max(e,i+1);b=Math.min(b,j);f=Math.max(f,j+1)}if(e>a){x0=18+a;y0=6+b;x1=18+e;y1=6+f}}
  o.width=x1-x0;o.height=y1-y0;q.drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return CARAS[gi]=o.toDataURL()}
@@ -1007,11 +1007,14 @@ function acomodar(ya){
 function tramoEsc(x,k,t){const u=x*T-Math.round(camX*A)/A,a=VIS[k],b=VIS[k+1],X=(q)=>(u-q.x)*q.r*A;return[X(a)+(X(b)-X(a))*t,a.r+(b.r-a.r)*t]}
 // mientras se puede deshacer, se ve adónde vuelve cada uno
 // un globo con el mismo símbolo del botón señala adónde vuelve; si queda fuera de la vista, se pega al borde y apunta hacia allá
-function globo(k,b){const v=VIS[k],u=1.5,i=ICO.undo,w=i[0].length*u,h=i.length*u,W=Math.ceil(w)+8,H=Math.ceil(h)+6,cam=Math.round(camX*A),x1=(b.x+3)*A,l=cam+v.x*A+W/2+7,r=cam+(v.x+v.w)*A-W/2-7,X=Math.round(Math.max(l,Math.min(r,x1))),Y=Math.round(Math.max((TOP+v.y)*A+4,(b.y+8)*A-2.5*AT-H)+Math.sin(fr/12)*2),
- punta=(a,c,d)=>{cx.beginPath();cx.moveTo(...a);cx.lineTo(...c);cx.lineTo(...d);cx.fill()};
- cx.fillStyle='#2e1f5c';cx.fillRect(X-W/2-2,Y-2,W+4,H+4);
- if(x1>r+W/2)punta([X+W/2+2,Y+4],[X+W/2+9,Y+H/2],[X+W/2+2,Y+H-4]);else if(x1<l-W/2)punta([X-W/2-2,Y+4],[X-W/2-9,Y+H/2],[X-W/2-2,Y+H-4]);else punta([X-6,Y+H+2],[X,Y+H+9],[X+6,Y+H+2]);
- cx.fillStyle='#7a5cc0';cx.fillRect(X-W/2,Y,W,H);cx.fillStyle='#fff7e4';i.forEach((f,j)=>{for(let q=0;q<f.length;q++)if(f[q]=='#')cx.fillRect(X-w/2+q*u,Y+3+j*u,u+.4,u+.4)})}
+function globo(k,b){const v=VIS[k],W=18,H=16,ic=ICO.undo,cam=Math.round(camX*A),x1=(b.x+3)*A,l=cam+v.x*A+W/2+7,r=cam+(v.x+v.w)*A-W/2-7,X=Math.round(Math.max(l,Math.min(r,x1))),x=X-W/2,y=Math.round(Math.max((TOP+v.y)*A+4,(b.y+8)*A-2.5*AT-H)+Math.sin(fr/12)*2),
+ // caja redonda de píxel: d = cuánto se mete respecto del borde de afuera
+ caja=(d,c)=>{const e=[[5,3,2,1,1],[3,2,1],[2,1]][d],n=H-2*d;cx.fillStyle=c;for(let f=0;f<n;f++){const q=Math.min(f,n-1-f),m=e[q]||0;cx.fillRect(x+d+m,y+d+f,W-2*d-2*m,1)}},
+ r1=(c,a,b,w,h)=>{cx.fillStyle=c;cx.fillRect(a,b,w,h)},lado=x1>r+W/2?1:x1<l-W/2?-1:0;
+ caja(0,'#2e1f5c');caja(1,'#7a5cc0');r1('#b7a0ee',x+5,y+1,W-10,1);r1('#573f98',x+4,y+H-3,W-8,2);
+ // la punta nace del cuerpo: se abre la línea del borde y sigue con su contorno a los dos lados
+ for(let f=0;f<5;f++){const m=5-f;if(lado){const a=lado>0?x+W-2+f:x+1-f,c=y+H/2;r1('#2e1f5c',a,c-m,1,2*m);if(f<4)r1('#7a5cc0',a,c-m+1,1,2*m-2)}else{const t=y+H-2+f;r1('#2e1f5c',X-m,t,2*m,1);if(f<4)r1('#7a5cc0',X-m+1,t,2*m-2,1)}}
+ cx.fillStyle='#fff7e4';ic.forEach((f,j)=>{for(let q=0;q<f.length;q++)if(f[q]=='#')cx.fillRect(X-(f.length>>1)-1+q,y+3+j,1,1)})}
 function fantasmas(k){const d=DESHACER;if(!d||FILMA||state=='win')return;for(let m=1;m<=N;m++){const b=d.PL[m],p=PL[m];if(!d.todo&&m!=d.k||!b||d.E[m].dead||b.at!=k||p.at==k&&Math.abs(p.x-b.x)+Math.abs(p.y-b.y)<6)continue;const a=cx.globalAlpha;  // sombra violeta al pie, para que no se confunda con el fondo ni con otro personaje
   cx.globalAlpha=a*.5;cx.fillStyle='#7a5cc0';cx.beginPath();cx.ellipse((b.x+3)*A,(b.y+8)*A-2,AT*.8,AT*.22,0,0,7);cx.fill();
   cx.globalAlpha=a*(.6+.2*Math.sin(fr/9));drawHero({x:b.x,y:b.y,vx:0,vy:0,gr:1,fc:b.fc,gi:N-m},1,'quieto');cx.globalAlpha=a;globo(k,b)}}
@@ -1124,7 +1127,7 @@ function perga(t){const n=26,p=PX(n,n),C=t=='on'?{f:'#f0d2a4',l:'#f7dfb6',s:'#d9
  // muescas del borde
  if(t!='vio')for(const [x,y] of [[11,0],[12,0],[16,n-1],[17,n-1]]){p.s(x,y,0);p.s(x,y?y-1:1,o)}return p.cv().toDataURL?p.cv().toDataURL():''}
 (function vestir(){try{const st=document.createElement('style');const B=(s,t,w)=>s+'{border-style:solid;border-width:'+w+'px;border-image:url('+perga(t)+') 7 fill / '+w+'px stretch;background:none;box-shadow:none;image-rendering:pixelated}';
- st.textContent=B('.btn',0,14)+B('.btn.on','on',14)+B('.top',0,10.5)+B('#rs .rb',0,7)+B('#op',0,14)+B('#ba.vuelve','vio',14)+B('#rs .rb.vuelve','vio',7)+B('#grid button',0,10.5)+B('#grid button.done','hecho',10.5)+B('#grid button.lock','no',10.5)+B('#go,#eb,#pl','vio',14);document.head.appendChild(st);// estrella y candado salen de la hoja de sprites (1024 x 259)
+ st.textContent=B('.btn',0,14)+B('.btn.on','on',14)+B('.top',0,10.5)+B('#ttl',0,10.5)+B('#rs .rb',0,7)+B('#op',0,14)+B('#ba.vuelve','vio',14)+B('#rs .rb.vuelve','vio',7)+B('#grid button',0,10.5)+B('#grid button.done','hecho',10.5)+B('#grid button.lock','no',10.5)+B('#go,#eb,#pl','vio',14);document.head.appendChild(st);// estrella y candado salen de la hoja de sprites (1024 x 259)
 const icono=(sel,n,w)=>{const c=SPR.cosas[n],k=w/c[2];return sel+'{width:'+w+'px;height:'+c[3]*k+'px;background:url(sprites/cosas.png?v='+SPR.v+') '+(-c[0]*k)+'px '+(-c[1]*k)+'px/'+1024*k+'px '+259*k+'px no-repeat}'};
 st.textContent+=icono('#grid button .st.on','estrella',12)+icono('#grid button.lock::after','candado',18);
 }catch(e){}})();
@@ -1133,13 +1136,13 @@ st.textContent+=icono('#grid button .st.on','estrella',12)+icono('#grid button.l
 // lugar del escenario. En vertical va de la barra de arriba a los controles, y los botones pueden tapar apenas el marco y el borde; en apaisado, entre los botones de los costados
 const AIRE=30,MUERTA=24;
 function lugar(){const vw=innerWidth,vh=innerHeight,port=vh>vw,borde=(id,l,o)=>{const e=document.getElementById(id),r=e&&e.getBoundingClientRect();return r&&r.width>20?(l=='right'?r.right:vw-r.left):o};
- if(port){const t=(caja('tb')||{}).bottom||44,p=(caja('bj')||{}).top||vh-88;return{port,w:vw-14,h:p-t-AIRE,x:0,y:t-15}}// entra 6 bajo la barra; abajo separa la última época de los controles, para no tocarla sin querer
+ if(port){const t=(caja('tb')||{}).bottom||44,p=(caja('bj')||{}).top||vh-88;return{port,w:vw-14,h:p-t-AIRE-9,x:0,y:t-6}}// entra 6 bajo la barra; abajo separa la última época de los controles, para no tocarla sin querer
  const iz=borde('br','right',176)+44,de=borde('bj','left',90)+16;return{port,w:vw-iz-de-6,h:vh-40,x:iz-de}}
 function ancho(){const l=lugar();LW=2*Math.round(Math.max(160,Math.min(320,l.w*altoVista()/l.h))/2);return l}
 function fit(){const vh=innerHeight,{port,w,h,x,y}=ancho();const alto=altoVista();let sc=Math.min(w/LW,h/alto);if(sc>=2&&(window.devicePixelRatio||1)<2)sc=Math.floor(sc*2)/2;const dpr=window.devicePixelRatio||1;DW=Math.round(LW*sc*dpr);DH=Math.round(alto*sc*dpr);cv.style.width=DW/dpr+'px';cv.style.height=DH/dpr+'px';PXC=Math.max(.75,Math.min(3,(port?w/LW:sc)/A));cv.style.marginTop=(port?y+Math.max(0,h-alto*sc)/2:(vh-alto*sc-18)/2)+'px';cv.style.marginLeft=x+'px';if(P){acomodar(1);botones()}}
 // lugar del botón de cada época: abajo a la izquierda, sobre el marco y a la altura del piso, sin entrar en el escenario
-function botones(){RB.forEach((b,i)=>{if(!VIS[i+1])return;const q=pieEpoca(i+1),x=q.x+'px',y=q.y+'px';if(b.style.left!=x)b.style.left=x;if(b.style.top!=y)b.style.top=y})}
-function pieEpoca(k){const w=parseFloat(cv.style.width),sc=w/LW,x=(innerWidth-w+parseFloat(cv.style.marginLeft))/2;return{x:x+2,y:parseFloat(cv.style.marginTop)+9+(VIS[k].dy+VIS[k].dh-5)*sc-14}}
+function botones(){RB.forEach((b,i)=>{if(!VIS[i+1])return;const q=pieEpoca(i+1),x=q.x+11+'px',y=q.y+'px';if(b.style.left!=x)b.style.left=x;if(b.style.top!=y)b.style.top=y})}
+function pieEpoca(k){const w=parseFloat(cv.style.width),sc=w/LW,x=(innerWidth-w+parseFloat(cv.style.marginLeft))/2;return{x:x+2,y:parseFloat(cv.style.marginTop)+9+(VIS[k].dy+VIS[k].dh)*sc-37}}
 // un toque pegado a los controles, o debajo del piso de la última época, no cambia de época
 function cercaControles(X,Y){const port=innerHeight>innerWidth;return['bl','br','ba','bj'].some(id=>{const r=caja(id);return r&&Y>r.top-MUERTA&&(port||X>r.left-MUERTA&&X<r.right+MUERTA&&Y<r.bottom+MUERTA)})}
 addEventListener('resize',fit);cv.addEventListener('pointerdown',e=>{if(state!='play'||cercaControles(e.clientX,e.clientY))return;const r=cv.getBoundingClientRect(),y=(e.clientY-r.top-cv.clientTop)/cv.clientHeight*altoVista();if(y>VIS[N].dy+VIS[N].dh)return;let k=1;while(k<N&&y>VIS[k].dy+VIS[k].dh+GAP/2)k++;setAct(k)});
