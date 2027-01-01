@@ -529,7 +529,7 @@ function derrumbe(){if(timer>210||timer%5)return;
 function jefeAvisa(t){const k=PL[act].at,g=turno(t);let n=0;if(k==1)n=sano(1)&&g==380&&'carga';else if(k==4)n=(sano(3)&&(t+100)%600==80||sano(4)&&(t+400)%600==80)&&'pierna';
  else{if(sano(2)){if(t%150==50&&(k==2||TIROS[(t/150|0)%4][0]==3))n='canon';if(k==2&&(t+250)%420==0)n='suelta';if(k==2&&(t+40)%640==280)n='compuerta';if(g==(k==2?420:700))n='brazo'}if(k==3&&sano(3)&&(t+360)%640==350)n='suelta'}
  if(n)suena(n,3,k)}
-function jefeGolpea(){if(EN_ESPERA.length&&!EN_ESPERA.some(([h,x,y])=>PL.some((p,m)=>p&&m&&!E[m].dead&&p.at==h&&pisa(m,x,y))))recompute();jefeLleva();jefeAvisa(BT);for(let k=1;k<=N;k++){// una parte sin vida no ataca (lo decide jefePose)
+function jefeGolpea(){if(EN_ESPERA.some(([h,x,y])=>!PL.some((p,m)=>p&&m&&!E[m].dead&&p.at==h&&pisa(m,x,y))))recompute();/* cada casilla se libera sola: si no, lo apilado quedaba flotando */jefeLleva();jefeAvisa(BT);for(let k=1;k<=N;k++){// una parte sin vida no ataca (lo decide jefePose)
   const q=jefePose(k,BT),veo=PL[act].at==k;
   if(q.bomba&&q.bomba.e=='negra'){const p=PL[act],e=E[act],B=q.bomba;if(p.at==k&&act==k&&!gasto(k)&&!e.dead&&!e.bomb&&p.x<B.x+6&&p.x+p.w>B.x-6&&p.y+p.h>B.y-6){e.bomb=true;e.bO=null;BOT[q.ciclo]=1;suena('bomba')}}
   if(veo&&k==2&&sano(2)&&(BT+40)%640==350)suena('bala',3,k);/* el cañón dispara */if(veo&&q.va)suena('rayo',2,k)
