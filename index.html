@@ -24,7 +24,7 @@ html,body{margin:0;height:100%;background:linear-gradient(#a9bdf2 0%,#cfc6f0 45%
 .bottom{bottom:calc(14px + env(safe-area-inset-bottom))}
 .top{position:fixed;top:8px;height:32px;min-width:32px;display:flex;align-items:center;justify-content:center;padding:0 7px;white-space:nowrap;border-radius:3px;border:3px solid #8a6a44;background:#f3e3c3;color:#4a3b7a;font:15px Fell,serif;touch-action:none;box-shadow:inset 0 -3px 0 #d9c39a,0 2px 0 #5d4630}
 @keyframes pl{50%{transform:scale(1.12);background:#e9d3ff}}.pulse{animation:pl .9s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.pulse{animation:none;background:#e9d3ff}}
-#tb{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:5px;align-items:center}.gen{min-width:38px}.gen.cur{background:#e9d3ff}.gen.fut{opacity:.45}#ov #bo{position:static}#tb .top{position:static}#crono{margin-left:auto;font:22px Fell,serif;color:#fff7e4;text-shadow:0 2px 0 #3b2475,2px 0 0 #3b2475,-2px 0 0 #3b2475,0 -2px 0 #3b2475;padding:0 4px}#tag{display:flex;align-items:center}#grid.hid,#op.hid,#op .hid{display:none!important}#op{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(92vw,290px);padding:12px 6px;color:#573187;font-size:13px}#op label{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px}#op input{width:150px;accent-color:#7a5cc0;touch-action:none}#op .top{position:static;width:100%}#rk{margin:0;padding:0;list-style-position:inside;line-height:1.8;font-variant-numeric:tabular-nums}#rk:empty{display:none}#et{margin:0;font-size:22px;color:#573187}#et:empty{display:none}
+#tb{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:5px;align-items:center}.gen{min-width:38px}.gen.cur{background:#e9d3ff}.gen.fut{opacity:.45}#ov #bo{position:static}#tb .top{position:static}#tb{z-index:16}#cuenta{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;background:rgba(43,31,63,.28);touch-action:none}#cuenta.hid,body.menu #cuenta{display:none}#cuenta b{font:700 120px Fell,serif;line-height:1;font-variant-numeric:lining-nums;color:#fff7e4;-webkit-text-stroke:10px #3b2475;paint-order:stroke fill;animation:latido-cuenta .45s ease-out}@keyframes latido-cuenta{from{transform:scale(1.5);opacity:0}}@media (prefers-reduced-motion:reduce){#cuenta b{animation:none}}#crono{margin-left:auto;font:22px Fell,serif;color:#fff7e4;text-shadow:0 2px 0 #3b2475,2px 0 0 #3b2475,-2px 0 0 #3b2475,0 -2px 0 #3b2475;padding:0 4px}#tag{display:flex;align-items:center}#grid.hid,#op.hid,#op .hid{display:none!important}#op{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(92vw,290px);padding:12px 6px;color:#573187;font-size:13px}#op label{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px}#op input{width:150px;accent-color:#7a5cc0;touch-action:none}#op .top{position:static;width:100%}#rk{margin:0;padding:0;list-style-position:inside;line-height:1.8;font-variant-numeric:tabular-nums}#rk:empty{display:none}#et{margin:0;font-size:22px;color:#573187}#et:empty{display:none}
 #rot{position:fixed;left:0;right:0;text-align:center;color:#6b5440;font-size:12px;display:none}@media (orientation:portrait){#rot{display:block}}
 #ov{position:fixed;inset:0;z-index:20;background:linear-gradient(#a9bdf2 0%,#cfc6f0 50%,#f6e6dc 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
 #ov.hid{display:none}#end{position:fixed;inset:0;z-index:21;background:linear-gradient(#a9bdf2 0%,#cfc6f0 50%,#f6e6dc 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}#end.hid{display:none}#end h1{font:40px Fell,serif;margin:0;color:#4a3b7a;background:#f3e3c3;border:4px solid #8a6a44;padding:12px 18px;box-shadow:inset 0 -4px 0 #d9c39a,0 4px 0 #5d4630;outline:2px solid #f2c94c;outline-offset:-9px}#end>*{animation:creditos 1.2s ease-out both}#end>:nth-child(2){animation-delay:.5s}#end>:nth-child(3){animation-delay:1s}#end>:nth-child(4){animation-delay:1.5s}#end>:nth-child(5){animation-delay:2s}@keyframes creditos{from{transform:translateY(40vh);opacity:0}}#estr{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:300px}#estr img{width:20px;height:20px}#ecv{max-width:96vw;border:3px solid #8a6a44;border-radius:6px}#eb{font:22px Fell,serif;color:#f3e3c3;background:#6a54a8;border:3px solid #3d2b6b;padding:10px 28px;box-shadow:inset 0 -4px 0 #4b3a7a,0 3px 0 #2b1f4d}body.menu #wrap,body.menu #tb,body.menu .btn{visibility:hidden}#tb{z-index:10}
@@ -82,6 +82,7 @@ body{background:none}
 <audio id="bgm" src="musica/menu.mp3" preload="auto"></audio><audio id="bgm2" preload="none"></audio>
 <canvas id="sky"></canvas>
 <div id="wrap"><canvas id="c" width="600" height="300"></canvas></div>
+<div id="cuenta" class="hid" aria-live="assertive"></div>
 <div id="tb"><button class="top" id="bm" aria-label="Volver">◀</button><div id="ttl"></div><div id="crono"></div><button class="top hid" id="bu" aria-label="Deshacer"></button></div>
 <div class="btn bottom" id="ba" role="button" aria-label="Reiniciar la época activa"></div>
 <div class="btn bottom" id="bl" aria-label="Izquierda">◀</div>
@@ -119,7 +120,7 @@ let TB=[],OS=[],ISO=[],BOOM=[],FLS=[],HAZ=[];// ISO: el oscurecido que se ve; si
 // el temblor es corto y con tope; las explosiones seguidas de una cadena no lo vuelven a empezar, apenas lo sostienen
 // golpe: el de una tabla al calzar, un píxel y no más de uno cada tres tablas, para que la obra no vibre
 let TF=[],GF=[];const golpe=k=>{if(fr-(GF[k]??-99)>=21)GF[k]=fr},temblar=(k,n)=>{const sigue=fr-(TF[k]??-99)<40;if(n>4)TF[k]=fr;TB[k]=Math.max(TB[k]||0,Math.round(sigue?Math.min(4,n*2.6):Math.min(6+n/4,n*2.6)))},oscurecer=(k,n=24)=>{if(!(OS[k]>12))FLS[k]=DESTELLO;OS[k]=Math.max(OS[k]||0,n)},DESTELLO=6,estallido=(k,x,y)=>{oscurecer(k);BOOM.push({k,x,y,t:0})};
-let SR=null,FIN=0;// speedrun en curso y tiempo de la corrida recién terminada
+let SR=null,FIN=0,CUENTA=0;// speedrun en curso, tiempo de la corrida recién terminada y lo que falta del 3, 2, 1
 let TT=0;try{TT=+localStorage.getItem('generaciones-tiempo')||0}catch(e){}// tiempo jugado dentro de los niveles desde la primera vez o el último borrado
 const K={l:0,r:0,j:0},KP={j:0};let JB=0;// JB: cuadros que se recuerda un salto apretado antes de tocar el piso
 // con las dos barras en 7 la música queda en -25 LUFS; el volumen de cada efecto está en SONIDOS
@@ -285,7 +286,7 @@ function cierra(antes){rehace();rejas().forEach((q,k)=>{for(const x in q)if(!ant
 function resetEra(k){const antes=rejas();GA=GA.filter(a=>a.h<k);BQ=BQ.filter(b=>b.by!=k);PREVIO=grids.slice();E[k]=newE();PL[k]=newP(k);cierra(antes);recompute();PREVIO=null;if(k==act)camX=Math.max(0,Math.min(320-LW,PL[k].x+3-LW/2))}
 // quien quedó en el aire sigue el salto como si no se hubiera soltado nada (sigue, pleno: lo último que hacía) hasta que el jugador lo dirija; a quien le sacaron el piso mientras estaba quieto no le queda margen para saltar
 // cambiar de época es una pausa: ni el personaje ni lo que dejó encendido avanzan hasta volver
-function setAct(k){if(k<1||k>N||k==act||INTRO!=null)return;if(li<0)MOTOR.anota('T',k);if(REC&&!REC.m)anota('t'+k);olvidar();P.jb=JB;KP.j=0;act=k;P=PL[k];JB=P.jb||0;g=grids[P.at];{const v=!P.gr&&!P.cl&&!E[k].dead;P.sigue=v?P.ud:0;P.pleno=v&&P.uj&&!K.j?1:0}if(P.gr&&!hit(P.x,P.y+1,P))P.gr=P.co=0;suena('epoca',1);rsb()}
+function setAct(k){if(k<1||k>N||k==act||INTRO!=null||CUENTA)return;if(li<0)MOTOR.anota('T',k);if(REC&&!REC.m)anota('t'+k);olvidar();P.jb=JB;KP.j=0;act=k;P=PL[k];JB=P.jb||0;g=grids[P.at];{const v=!P.gr&&!P.cl&&!E[k].dead;P.sigue=v?P.ud:0;P.pleno=v&&P.uj&&!K.j?1:0}if(P.gr&&!hit(P.x,P.y+1,P))P.gr=P.co=0;suena('epoca',1);rsb()}
 let hold=false;
 // REC: lo que se toca en la partida en curso, para volver a verla en los créditos. Cada tramo es dirección (l, r, w), salto (j apretado y sostenido, k toque, h sigue sostenido) y cuadros;
 // tK cambia de época, XK es el botón de reiniciar. FILMA: el motor está pasando una escena de los créditos: no suena, no guarda y no toca la partida
@@ -320,6 +321,7 @@ const ICO={play:[7,7,'M1.2 .8L6.2 3.5L1.2 6.2Z'],gear:[11,11,ENGRANAJE],
  grid:[11,8,[0,4,8].map(x=>[0,3,6].map(y=>'M'+(x+.6)+' '+(y+.4)+'h1.8v1.2h-1.8Z').join('')).join('')],
  speaker:[9,8,'M.6 2.6H2.4L4.6 .7V7.3L2.4 5.4H.6Z','M6.2 2.7Q7.2 4 6.2 5.3M7.4 1.4Q9.4 4 7.4 6.6',.8],
  sand:[7,9,'M1.4 .8H5.6C5.6 2.8 4.3 3.6 4.3 4.5C4.3 5.4 5.6 6.2 5.6 8.2H1.4C1.4 6.2 2.7 5.4 2.7 4.5C2.7 3.6 1.4 2.8 1.4 .8Z','M.6 .6H6.4M.6 8.4H6.4',.9],
+ carrera:[18,13,'M5.8 2.1a1.45 1.45 0 1 0 2.9 0a1.45 1.45 0 1 0 -2.9 0Z','M6.4 4.6L4.9 7.8L7.3 9.2L6.6 12M4.9 7.8L3.3 10.3L1 10.4M3 5.6L4.7 4.4L6.4 4.6L7.7 6.3L9.4 6M13.8 5.4a3.2 3.2 0 1 0 .01 0ZM12.8 3.4H14.8M13.8 3.6V5.2M13.8 8.6L15.2 7.2',1.25],// corredor con cronómetro
  watch:[9,9,'','M4.5 2.1a3.2 3.2 0 1 0 .01 0ZM3.4 .7H5.6M4.5 .9V2M4.5 5.3L6 3.8',1],
  trash:[9,9,'M1.7 3.2H7.3L6.8 8.3H2.2Z','M.7 2H8.3M3.3 1.8V.8H5.7V1.8',1],
  ask:[5,8,'M2.5 6.2a.8 .8 0 1 0 .01 0Z','M.9 2C1 .1 4.1 .1 4.1 2.1C4.1 3.4 2.5 3.3 2.5 4.8',1.2],
@@ -334,7 +336,7 @@ const trazos=p=>[p[2]||'',p[3]||'',p[4]||1];
 // el mismo ícono en un canvas (el editor y el globo)
 function dibIcono(c,n,cx0,cy0,u,col){const p=ICO[n];if(!p||typeof Path2D!='function')return;const [d,t,g]=trazos(p);c.save();c.translate(cx0,cy0);c.scale(p[5]?-u:u,u);c.translate(-p[0]/2,-p[1]/2);c.fillStyle=c.strokeStyle=col;c.lineJoin=c.lineCap='round';
  if(d){const q=new Path2D(d);c.fill(q,'evenodd');c.lineWidth=.6;c.stroke(q)}if(t){c.lineWidth=g;c.stroke(new Path2D(t))}c.restore()}
-function dibujos(){const d=id=>document.getElementById(id);for(const [id,n,u] of [['go','play',4],['icm','note',2],['ics','speaker',2],['sr','watch',2],['ay','ask',2],['bx','trash',2],['eb','grid',3],['pl','play',6]])d(id).innerHTML=ico(n,u)}
+function dibujos(){const d=id=>document.getElementById(id);for(const [id,n,u] of [['go','play',4],['icm','note',2],['ics','speaker',2],['sr','carrera',1.7],['ay','ask',2],['bx','trash',2],['eb','grid',3],['pl','play',6]])d(id).innerHTML=ico(n,u)}
 function ico(n,u){const p=ICO[n],w=p[0],h=p[1],[d,t,g]=trazos(p),o=' stroke="currentColor" stroke-linejoin="round" stroke-linecap="round"';return '<svg viewBox="0 0 '+w+' '+h+'" width="'+w*u+'" height="'+h*u+'" fill="currentColor" aria-hidden="true">'+(d?'<path fill-rule="evenodd" stroke-width=".6"'+o+' d="'+d+'"/>':'')+(t?'<path fill="none" stroke-width="'+g+'"'+o+' d="'+t+'"/>':'')+'</svg>'}
 const perdida=k=>(E[k].dead||E[k].boom.length>0)&&!E[k].star&&(!!LV[li].jefe||LV[li].r.some(f=>f.includes(k)));// murió sin su estrella: hay que reiniciarla
 // un solo reiniciar, el de la época activa; late cuando esa época quedó perdida
@@ -347,7 +349,7 @@ const CARAS={};function cara(gi){if(CARAS[gi]||FALTAN.size||gi<0)return CARAS[gi
  z.setTransform(3,0,0,3,0,0);const a=[cx,g,SG,camX];cx=z;g=grids[1];SG=1;camX=0;try{drawHero({x:7,y:9,vx:0,vy:0,gr:1,fc:1,gi},1,'quieto')}finally{[cx,g,SG,camX]=a}let x0=18,y0=6,x1=96,y1=63;if(z.getImageData){const d=z.getImageData(18,6,78,57).data;let a=78,b=57,e=0,f=0;for(let j=0;j<57;j++)for(let i=0;i<78;i++)if(d[(j*78+i)*4+3]>40){a=Math.min(a,i);e=Math.max(e,i+1);b=Math.min(b,j);f=Math.max(f,j+1)}if(e>a){x0=18+a;y0=6+b;x1=18+e;y1=6+f}}
  o.width=x1-x0;o.height=y1-y0;q.drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return CARAS[gi]=o.toDataURL()}
 // mantener apretado cualquier botón de reiniciar reinicia todo el nivel; se deshace igual, tocando uno
-function reiniciarNivel(){if(state!='play'||INTRO!=null)return;if(li<0)MOTOR.anota('N',0);const antes={todo:1,rec:REC,bt:BT,bot:{...BOT},act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b}))};DESHACER=null;if(REC)REC=cinta();BQ=[];for(let k=1;k<=N;k++){E[k]=newE();PL[k]=newP(k);FL[k]=10}recompute();act=1;P=PL[1];g=grids[P.at];camX=Math.max(0,Math.min(320-LW,P.x+3-LW/2));KP.j=JB=0;DESHACER=antes;rsb();iconos();suena('todo',3)}
+function reiniciarNivel(){if(state!='play'||INTRO!=null||CUENTA)return;if(li<0)MOTOR.anota('N',0);const antes={todo:1,rec:REC,bt:BT,bot:{...BOT},act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b}))};DESHACER=null;if(REC)REC=cinta();BQ=[];for(let k=1;k<=N;k++){E[k]=newE();PL[k]=newP(k);FL[k]=10}recompute();act=1;P=PL[1];g=grids[P.at];camX=Math.max(0,Math.min(320-LW,P.x+3-LW/2));KP.j=JB=0;DESHACER=antes;rsb();iconos();suena('todo',3)}
 // al deshacer, quien venía en el aire sigue igual: el mismo rumbo y el mismo salto, hasta que el jugador lo dirija
 function sigueEnAire(p){if(p.gr||p.cl||E[act].dead)return;p.sigue=p.ud||(Math.abs(p.vx)>.3?Math.sign(p.vx):0);p.pleno=p.uj&&p.vy<0?1:0}
 // mientras se aprieta un botón de reiniciar el juego espera: lo que se deshace es el instante en que se tocó, no el de soltar
@@ -381,7 +383,7 @@ function manten(el,k){let t=0,t0=0,luz=null;const fin=()=>{APRIETA=false;clearTi
  el.addEventListener('pointerup',()=>{if(t0&&fin()<350){el.blur();reiniciar(k())}});for(const n of ['pointercancel','pointerleave'])el.addEventListener(n,fin);
  el.addEventListener('click',e=>{if(!e.detail)reiniciar(k())});el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})}
 function deshacer(){const d=DESHACER;if(!d||state!='play'||INTRO!=null)return;if(li<0)MOTOR.anota('U',0);DESHACER=null;if(REC){if(d.todo)REC=d.rec;else anota('U0')}E=d.E;PL=d.PL;BQ=d.BQ;BT=d.bt;BOT=d.bot;act=d.act;P=PL[act];JB=KP.j=0;sigueEnAire(P);recompute();rsb();suena('deshacer')}
-function reiniciar(k){if(state!='play'||INTRO!=null)return;if(li<0)MOTOR.anota('X',k);
+function reiniciar(k){if(state!='play'||INTRO!=null||CUENTA)return;if(li<0)MOTOR.anota('X',k);
  // tocar dos veces seguidas la misma época no pierde lo que había antes del primer reinicio
  const previo=DESHACER&&DESHACER.k==k?DESHACER:null;DESHACER=null;
  const antes={k,act,bt:BT,bot:{...BOT},E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b}))};if(REC){anota('X'+k);REC.m=1}resetEra(k);setAct(k);if(REC)REC.m=0;DESHACER=previo||antes;rsb();iconos();FL[k]=Math.max(FL[k]||0,10);suena('reinicio')}
@@ -1477,7 +1479,9 @@ function opciones(ver){op.classList.toggle('hid',!ver);grid.classList.toggle('hi
 bo.addEventListener('click',()=>opciones(op.classList.contains('hid')===true));
 for(const [id,k] of [['vm','generaciones-vol-musica'],['vs','generaciones-vol-sonidos']])document.getElementById(id).addEventListener('input',e=>{const v=+e.target.value;if(id=='vm')VM=v;else VS=v;try{localStorage.setItem(k,v)}catch(_){}au();if(id=='vs')suena('llave')});
 // el speedrun es de una sola tirada con el reloj corriendo siempre: si se sale de la aplicación, se corta
-document.getElementById('sr').addEventListener('click',()=>{SR={t:0};started=true;opciones(false);ov.classList.add('hid');document.body.classList.remove('menu');load(0)});
+// antes de largar, 3, 2, 1 con el juego y el reloj quietos
+function cuenta(ms){CUENTA=ms;const e=document.getElementById('cuenta'),n=Math.ceil(ms/1000);e.classList.toggle('hid',!n);if(e.dataset.n!=String(n)){e.dataset.n=String(n);e.innerHTML=n?'<b>'+n+'</b>':'';if(ms||SR)suena(n?'epoca':'llega')}}
+document.getElementById('sr').addEventListener('click',()=>{SR={t:0};cuenta(3000);started=true;opciones(false);ov.classList.add('hid');document.body.classList.remove('menu');load(0)});
 bx.addEventListener('click',()=>{if(!bx.dataset.seguro){pideSeguro(true);return}prog={};SR=null;try{for(const k of ['generaciones','herencia2','generaciones-tiempo','generaciones-speedrun',...Object.keys(PELI).map(i=>'generaciones-partida-'+i),...LV.filter(l=>l.h).map(l=>'generaciones-historia-'+l.h)])localStorage.removeItem(k)}catch(e){}started=false;state='pause';TT=0;opciones(false);showMenu()});
 // al ganar un nivel en una corrida: se guarda por dónde va; en el último queda en el ranking
 function marcar(){if(!SR||li<LV.length-1)return;const d=new Date(),R=leer('generaciones-ranking',[]);R.push({t:Math.round(SR.t),f:d.getDate()+'/'+(d.getMonth()+1)});R.sort((a,b)=>a.t-b.t);guardar('generaciones-ranking',R.slice(0,10));FIN=SR.t;SR=null;titulo()}
@@ -1497,8 +1501,8 @@ function actualizar(seguir){if(!NUEVA)return false;try{if(sessionStorage.getItem
 try{const n=+sessionStorage.getItem('generaciones-seguir');sessionStorage.removeItem('generaciones-seguir');if(n)ALTOCAR=()=>{started=true;entrar(n)}}catch(e){}
 buscarVersion();document.addEventListener('visibilitychange',()=>{if(!document.hidden)buscarVersion()});
 let last=performance.now(),acc=0;
-function loop(t){const dt=Math.min(100,t-last);if(SR&&!document.hidden){const s0=Math.floor(SR.t/1000);SR.t+=t-last;if(Math.floor(SR.t/1000)!=s0)titulo()}
- if((state=='play'||state=='win')&&li>=0&&!document.hidden&&!LV.every((l,i)=>ganado(i))){const s0=Math.floor(TT/1000);TT+=dt;if(!PROBAR&&Math.floor(TT/1000)!=s0)guardar('generaciones-tiempo',Math.round(TT))}acc+=dt;last=t;let paso=false;while(acc>=1000/60-2){update();sonidoPaso();acc-=1000/60;paso=true}if(paso){draw();if(state=='end')escenaFinal()}requestAnimationFrame(loop)}
+function loop(t){const dt=Math.min(100,t-last);if(CUENTA){cuenta(SR?Math.max(0,CUENTA-(t-last)):0)}else if(SR&&!document.hidden){const s0=Math.floor(SR.t/1000);SR.t+=t-last;if(Math.floor(SR.t/1000)!=s0)titulo()}
+ if((state=='play'||state=='win')&&!CUENTA&&li>=0&&!document.hidden&&!LV.every((l,i)=>ganado(i))){const s0=Math.floor(TT/1000);TT+=dt;if(!PROBAR&&Math.floor(TT/1000)!=s0)guardar('generaciones-tiempo',Math.round(TT))}acc+=dt;last=t;let paso=false;while(acc>=1000/60-2){if(!CUENTA)update();else{fr++;if(mira)mira--}sonidoPaso();acc-=1000/60;paso=true}if(paso){draw();if(state=='end')escenaFinal()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 // editor.js usa este mismo motor y estos dibujos. El nivel del jugador va en LV[-1], fuera de la lista
 {const v=LV.filter(l=>!l.jefe);MOTOR.niveles=v;MOTOR.numero=i=>LV.indexOf(v[i])+1;MOTOR.copiar=i=>{const a=v.find(l=>l.id==v[i].h),b=v.find(l=>l.h==v[i].id);return a?[[a,v[i]],1]:[b?[v[i],b]:[v[i]],0]}}// el editor abre copias; las vinculadas van juntas
