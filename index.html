@@ -1184,7 +1184,8 @@ const VIS=[],ZOOM=1.5,zoom=()=>ZOOM;let ACX=0;
 // la fila más alta que hay que ver: cosas, repisas y la copa que puede llegar a tener una semilla
 function topeNivel(){const b=LV[li].r;let t=17;for(let y=8;y<17;y++)for(let x=1;x<W-1;x++){const c=b[y][x];if(c=='s')t=Math.min(t,Math.max(8,y-3));else if('kbc1234h=^z'.includes(c)||(c=='#'&&y>8&&b[y-1][x]!='#'))t=Math.min(t,y)}return t}
 // corte: cuánto puede recortar la época quieta (en el 51, menos, para que no tape la bomba del pozo)
-const recorte=activa=>lv.jefe?0:Math.max(0,Math.min(activa?20:LV[li].corte??30,(topeNivel()-8)*10-10));
+// un pozo con pinchos en el piso no se recorta: asomaban solo las puntas (36, 40 y 50)
+const recorte=activa=>lv.jefe||[].concat(LV[li].r[17]).join('').includes('^')?0:Math.max(0,Math.min(activa?20:LV[li].corte??30,(topeNivel()-8)*10-10));
 const altoVista=()=>(100-recorte(1))*zoom()+(N-1)*(100-recorte(0))+(N-1)*GAP;
 function acomodar(ya){
  let dy=0;const sw=LW/ZOOM,ver=mira>25&&mira<90,meta=Math.max(0,Math.min(320-sw,(ver?miraX:P.x+3)-sw/2));ACX=ya?meta:ACX+(meta-ACX)*(1-Math.pow(.85,PASOS));
@@ -1218,8 +1219,8 @@ function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-
  if(desde>=0&&desde<12&&k!=act){cx.fillStyle='rgba(255,250,230,'+((12-desde)/12*.8)+')';cx.fillRect(0,oy,w,h)}
  if(FL[k]>0){cx.fillStyle='rgba(255,246,210,'+(FL[k]/24*.55)+')';cx.fillRect(0,oy,w,h);FL[k]--}
  if(k!=cur&&!aparte)sepiaFranja(cx,0,oy,w,h);
- // R268: lo que se agarra conserva su color también en las épocas en sepia
- if(k!=cur){cx.save();cx.translate(-cam,oy-TOP*A);const kg=g,sg=SG;g=grids[k];SG=k;for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcs'.includes(c)||('kbc'.includes(c)&&cayendo(k,...deDonde(g,x,y))))continue;cx.save();cx.translate(0,bajada(k,c,x,y)+('kbc'.includes(c)?apilado(k,x,y):0));if('kbc'.includes(c)&&lockd(k,deDonde(g,x,y),c))bloqueado(c,x,y);else drawTile(c,x,y);cx.restore()}g=kg;SG=sg;cx.restore()}
+ // R268: lo que se agarra conserva su color también en las épocas en sepia; la reja también, para que se lea como hierro y no como madera
+ if(k!=cur){cx.save();cx.translate(-cam,oy-TOP*A);const kg=g,sg=SG;g=grids[k];SG=k;for(let y=TY;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(!'kbcsZ'.includes(c)||('kbc'.includes(c)&&cayendo(k,...deDonde(g,x,y))))continue;cx.save();cx.translate(0,(c=='Z'?0:bajada(k,c,x,y))+('kbc'.includes(c)?apilado(k,x,y):0));if('kbc'.includes(c)&&lockd(k,deDonde(g,x,y),c))bloqueado(c,x,y);else drawTile(c,x,y);cx.restore()}g=kg;SG=sg;cx.restore()}
  if(k!=act&&PL[act].at==k&&!E[act].dead){cx.save();cx.translate(-cam,oy-TOP*A);const kg=g;g=grids[k];drawChar(act,k);g=kg;cx.restore()}
  // el marco va en el borde de lo que se ve de la franja
  if(!FILMA){const v=VIS[k];cx.translate(v.x*A,0);if(N>1&&k!=cur)saliente(oy+v.y*A,v.w*A,v.h*A);else hundida(oy+v.y*A,v.w*A,v.h*A)}
