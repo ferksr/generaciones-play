@@ -377,7 +377,6 @@ const CICLO=970,turno=t=>(t+900)%CICLO;
 // R252. Los 11 dibujos definitivos reemplazan la cabeza actual; acá está el comportamiento. RAYO_DE: 'ojos' o 'boca'.
 const RAYO_DE='ojos',PASO_CABEZA=2.2,CABEZA_DY=10;let OJOS_HASTA=0;
 const CABEZAS=[1,2,3,4,5].flatMap(i=>['cab'+i+'c','cab'+i+'a']).concat('cabx'),conCabezas=()=>CABEZAS.every(n=>IMG['jefe/'+n]);
-if(typeof Image=='function')for(const n of CABEZAS){const im=new Image();im.onload=()=>{IMG['jefe/'+n]=im};im.src='../sprites/jefe/'+n+'.png?v='+SPR.v}
 // dónde brillan los ojos en cada una de las 5 posiciones: estimado, ajustar al ver los dibujos
 const OJOS_CAB=[[192,199],[193,203],[195,206],[198,208],[202,209]]
 function cabeza(t){const q=jefePose(1,t),v=turno(t)+60-440,cierra=t<OJOS_HASTA;let p=2,boca=false;
@@ -797,6 +796,7 @@ const SPR={"v":"5403b569","coronas":[11,11,12,11],"trepa":[0],"tendido":[11,12,1
 const IMG={},fino=()=>3;
 const FALTAN=new Set(typeof Image=='function'?['logo','p0','p1','p2','p3','cosas',...CAPASJ.map(n=>'jefe/'+n)]:[]),TOTAL=FALTAN.size;
 for(const n of FALTAN){const im=new Image();im.onload=()=>{IMG[n]=im;for(const k in OB)delete OB[k];for(const k in BASE)delete BASE[k];CAPA.length=0;if(FALTAN.delete(n))cargado()};im.onerror=()=>setTimeout(()=>{im.src='../sprites/'+n+'.png?v='+SPR.v+'&r='+Date.now()},2000);im.src='../sprites/'+n+'.png?v='+SPR.v}
+if(typeof Image=='function')for(const n of CABEZAS){const im=new Image();im.onload=()=>{IMG['jefe/'+n]=im};im.src='../sprites/jefe/'+n+'.png?v='+SPR.v}
 function pega(q,n,x,y,w,h){const s=SPR.cosas[n];if(IMG.cosas)q.drawImage(IMG.cosas,s[0],s[1],s[2],s[3],x,y,w??s[2],h??s[3])}
 function drawHero(b,a,tint){const gi=Math.max(0,Math.min(3,b.gi||0)),piedra=tint=='piedra',f=piedra?0:heroFrame(b,tint),x=Math.round((b.x+3)*A)-20,y=Math.round((b.y+8)*A)-PIE_Y-2+(piedra?0:1),im=IMG['p'+gi];
  if(!im)return;const Y=y+(f>=35&&f<=37?SPR.tendido[gi]/3:0);cx.save();if((b.fc||1)<0){cx.translate(x+FW,Y);cx.scale(-1,1)}else cx.translate(x,Y);cx.drawImage(im,f*FW*3,piedra?FH*3:0,FW*3,FH*3,0,0,FW,FH);cx.restore()}
