@@ -318,7 +318,11 @@ const CARAS={};function cara(gi){if(CARAS[gi]||FALTAN.size||gi<0)return CARAS[gi
  z.setTransform(3,0,0,3,0,0);const a=[cx,g,SG,camX];cx=z;g=grids[1];SG=1;camX=0;try{drawHero({x:7,y:9,vx:0,vy:0,gr:1,fc:1,gi},1,'quieto')}finally{[cx,g,SG,camX]=a}let x0=18,y0=6,x1=96,y1=63;if(z.getImageData){const d=z.getImageData(18,6,78,57).data;let a=78,b=57,e=0,f=0;for(let j=0;j<57;j++)for(let i=0;i<78;i++)if(d[(j*78+i)*4+3]>40){a=Math.min(a,i);e=Math.max(e,i+1);b=Math.min(b,j);f=Math.max(f,j+1)}if(e>a){x0=18+a;y0=6+b;x1=18+e;y1=6+f}}
  o.width=x1-x0;o.height=y1-y0;q.drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return CARAS[gi]=o.toDataURL()}
 // mantener apretado cualquier botón de reiniciar reinicia todo el nivel; se deshace igual, tocando uno
-function reiniciarNivel(){if(state!='play'||INTRO!=null)return;if(li<0)MOTOR.anota('N',0);const antes={todo:1,rec:REC,act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};DESHACER=null;if(REC)REC=cinta();BQ=[];for(let k=1;k<=N;k++){E[k]=newE();PL[k]=newP(k);FL[k]=10}recompute();act=1;P=PL[1];g=grids[P.at];camX=Math.max(0,Math.min(320-LW,P.x+3-LW/2));KP.j=JB=0;DESHACER=antes;rsb();iconos();suena('todo',3)}
+function reiniciarNivel(){if(state!='play'||INTRO!=null)return;if(li<0)MOTOR.anota('N',0);const antes={todo:1,rec:REC,bt:BT,bot:{...BOT},act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};DESHACER=null;if(REC)REC=cinta();BQ=[];for(let k=1;k<=N;k++){E[k]=newE();PL[k]=newP(k);FL[k]=10}recompute();act=1;P=PL[1];g=grids[P.at];camX=Math.max(0,Math.min(320-LW,P.x+3-LW/2));KP.j=JB=0;DESHACER=antes;rsb();iconos();suena('todo',3)}
+// al deshacer, quien venía en el aire sigue igual: el mismo rumbo y el mismo salto, hasta que el jugador lo dirija
+function sigueEnAire(p){if(p.gr||p.cl||E[act].dead)return;p.sigue=p.ud||(Math.abs(p.vx)>.3?Math.sign(p.vx):0);p.pleno=p.uj&&p.vy<0?1:0}
+// mientras se aprieta un botón de reiniciar el juego espera: lo que se deshace es el instante en que se tocó, no el de soltar
+let APRIETA=false;
 // toque corto: esa época. Sostenido 1 s (una luz da la vuelta al botón y estalla): todo el nivel. Soltar a mitad no hace nada
 // mientras se mantiene apretado, una luz dorada en píxeles da la vuelta al botón soltando chispas; al cerrarla, estalla.
 // Empieza recién a los 0,35 s, para que un toque corto no la muestre
@@ -338,13 +342,13 @@ function chispas(el){if(!document.body.appendChild||!window.requestAnimationFram
   if(fin&&!ch.length){quitar();return}requestAnimationFrame(paso)};
  const quitar=()=>{vivo=false;if(c.remove)c.remove()};paso();
  return{soltar(){if(!fin)quitar()},estallar(){fin=Date.now();avance=1;for(let i=0;i<borde.length;i+=2){const [x,y]=borde[i];chispa(x+M,y+M,1.3,30)}}}}
-function manten(el,k){let t=0,t0=0,luz=null;const fin=()=>{clearTimeout(t);el.classList.remove('manteniendo');if(luz){luz.soltar();luz=null}const d=t0?Date.now()-t0:0;t0=0;return d};
- el.addEventListener('pointerdown',e=>{e.preventDefault();fin();if(state!='play')return;t0=Date.now();el.classList.add('manteniendo');luz=chispas(el);t=setTimeout(()=>{if(luz){luz.estallar();luz=null}fin();reiniciarNivel()},1000)});
+function manten(el,k){let t=0,t0=0,luz=null;const fin=()=>{APRIETA=false;clearTimeout(t);el.classList.remove('manteniendo');if(luz){luz.soltar();luz=null}const d=t0?Date.now()-t0:0;t0=0;return d};
+ el.addEventListener('pointerdown',e=>{e.preventDefault();fin();if(state!='play')return;APRIETA=true;t0=Date.now();el.classList.add('manteniendo');luz=chispas(el);t=setTimeout(()=>{if(luz){luz.estallar();luz=null}fin();reiniciarNivel()},1000)});
  el.addEventListener('pointerup',()=>{if(t0&&fin()<350){el.blur();reiniciar(k())}});for(const n of ['pointercancel','pointerleave'])el.addEventListener(n,fin);
  el.addEventListener('click',e=>{if(!e.detail)reiniciar(k())});el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})}
 function reiniciar(k){if(state!='play'||INTRO!=null)return;if(li<0)MOTOR.anota('X',k);const d=DESHACER;DESHACER=null;
- if(d&&(d.k==k||d.todo)&&fr<d.hasta){if(REC){if(d.todo)REC=d.rec;else anota('X'+k)}E=d.E;PL=d.PL;BQ=d.BQ;act=d.act;P=PL[act];recompute();rsb();iconos();suena('deshacer');return}
- const antes={k,act,E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};if(REC){anota('X'+k);REC.m=1}resetEra(k);setAct(k);if(REC)REC.m=0;DESHACER=antes;rsb();iconos();FL[k]=Math.max(FL[k]||0,10);suena('reinicio')}
+ if(d&&(d.k==k||d.todo)&&fr<d.hasta){if(REC){if(d.todo)REC=d.rec;else anota('X'+k)}E=d.E;PL=d.PL;BQ=d.BQ;BT=d.bt;BOT=d.bot;act=d.act;P=PL[act];JB=KP.j=0;sigueEnAire(P);recompute();rsb();iconos();suena('deshacer');return}
+ const antes={k,act,bt:BT,bot:{...BOT},E:E.slice(),PL:PL.map(p=>p&&{...p}),BQ:BQ.map(b=>({...b})),hasta:fr+240};if(REC){anota('X'+k);REC.m=1}resetEra(k);setAct(k);if(REC)REC.m=0;DESHACER=antes;rsb();iconos();FL[k]=Math.max(FL[k]||0,10);suena('reinicio')}
 // avanza de a un píxel; a quien está quieto se lo atraviesa de costado
 function mover(b){let dx=b.vx,s=Math.sign(dx);while(Math.abs(dx)>0){const st=Math.min(1,Math.abs(dx))*s;if(hit(b.x+st,b.y,b)){b.vx=0;break}b.x+=st;dx-=st}
  let dy=b.vy;s=Math.sign(dy);b.gr=0;while(Math.abs(dy)>0){const st=Math.min(1,Math.abs(dy))*s;if(hit(b.x,b.y+st,b)){if(s>0){b.gr=1;if(b.vy>2.4)suena('caer',1)}b.vy=0;break}b.y+=st;dy-=st}}
@@ -396,7 +400,7 @@ function update(){fr++;for(let k=1;k<TB.length;k++)if(TB[k]>0)TB[k]--;for(let k=
  if(state=='win'){if(!E[act].dead){g=grids[P.at];step(P,0,0,0)}// los demás siguen paralizados donde quedaron
  
   if(lv.jefe)derrumbe();if(++timer<(lv.jefe?220:35))KP.j=0;if(timer>(lv.jefe?270:100)||KP.j){KP.j=0;if(li<0)showMenu();else if(LV[li].boss&&(PROBAR||LV.every((l,i)=>ganado(i)))){state='end';showEnd()}else if((FIN=0,li<LV.length-1&&!cerrado(li+1))){if(SR||typeof actualizar!='function'||!actualizar(li+1))entrar(li+1)}else showMenu()}return}
- if(state!='play')return;if(li<0)MOTOR.cuadro();if(INTRO!=null){intro();return}if(REC)graba();if(DESHACER&&(K.l||K.r||K.j||fr>=DESHACER.hasta))olvidar();if(mira){mira--;if(!hold&&(K.l||K.r||K.j))mira=0}
+ if(state!='play')return;if(li<0)MOTOR.cuadro();if(INTRO!=null){intro();return}if(APRIETA)return;if(REC)graba();if(DESHACER&&(K.l||K.r||K.j||fr>=DESHACER.hasta))olvidar();if(mira){mira--;if(!hold&&(K.l||K.r||K.j))mira=0}
  if(hold&&!(K.l||K.r||K.j))hold=false;if(hold)KP.j=JB=0;let dir=hold?0:(K.r?1:0)-(K.l?1:0);if(dir||P.gr||P.cl)P.sigue=0;else if(P.sigue)dir=P.sigue;P.ud=dir;P.uj=K.j||P.pleno;const jp=JB>0||KP.j;if(KP.j)JB=6;else if(JB)JB--;KP.j=0;
  if(BQ.length){let any=false,desde=N+1;BQ.forEach(b=>{// la mecha es del tiempo de quien la encendió: fuera de él se frena, siempre
   if((b.jefe||b.by==act)&&--b.t<0&&!b.done){b.done=true;any=true;if(b.by==b.k){const e=E[b.k];e.blasts.push([b.x,b.y]);e.harm=true}else E[b.by].away.push({h:b.k,t:'blast',d:[b.x,b.y]});if(b.y<TOP/T)return;// la pared sigue arriba de lo que se ve: eso se rompe junto con la última caja visible, sin ruido, chispas ni destello
@@ -1054,8 +1058,14 @@ function globo(k,b){const v=VIS[k],W=18,H=16,ic=ICO.undo,cam=Math.round(camX*A),
  for(let f=0;f<5;f++){const m=5-f;if(lado){const a=lado>0?x+W-2+f:x+1-f,c=y+H/2;r1('#2e1f5c',a,c-m,1,2*m);if(f<4)r1('#7a5cc0',a,c-m+1,1,2*m-2)}else{const t=y+H-2+f;r1('#2e1f5c',X-m,t,2*m,1);if(f<4)r1('#7a5cc0',X-m+1,t,2*m-2,1)}}
  cx.fillStyle='#fff7e4';ic.forEach((f,j)=>{for(let q=0;q<f.length;q++)if(f[q]=='#')cx.fillRect(X-(f.length>>1)-1+q,y+3+j,1,1)})}
 function fantasmas(k){const d=DESHACER;if(!d||FILMA||state=='win')return;for(let m=1;m<=N;m++){const b=d.PL[m],p=PL[m];if(!d.todo&&m!=d.k||!b||d.E[m].dead||b.at!=k||p.at==k&&Math.abs(p.x-b.x)+Math.abs(p.y-b.y)<6)continue;const a=cx.globalAlpha;  // sombra violeta al pie, para que no se confunda con el fondo ni con otro personaje
-  cx.globalAlpha=a*.5;cx.fillStyle='#7a5cc0';cx.beginPath();cx.ellipse((b.x+3)*A,(b.y+8)*A-2,AT*.8,AT*.22,0,0,7);cx.fill();
-  cx.globalAlpha=a*(.6+.2*Math.sin(fr/9));drawHero({x:b.x,y:b.y,vx:0,vy:0,gr:1,fc:b.fc,gi:N-m},1,'quieto');cx.globalAlpha=a;globo(k,b)}}
+  cx.globalAlpha=a*(.75+.15*Math.sin(fr/9));sombraFantasma({x:b.x,y:b.y,vx:0,vy:b.vy,gr:b.gr||b.cl,wa:!b.gr&&!b.cl,fc:b.fc,gi:N-m});cx.globalAlpha=a;globo(k,b)}}
+// el personaje con un contorno violeta de un píxel, sin nada bajo los pies (en el aire también se lee)
+let FANT=null;function sombraFantasma(h){const t=cx.getTransform&&cx.getTransform(),e=t&&t.a||1,W=48,H=48,x0=Math.round(h.x*A)-18,y0=Math.round(h.y*A)-24;
+ if(!FANT&&t){FANT=[0,1].map(()=>document.createElement('canvas'))}const z=FANT&&FANT.map(c=>c.getContext&&c.getContext('2d'));if(!z||!z[0]||!z[1]){drawHero(h,1,'quieto');return}
+ const w=Math.ceil(W*e),v=Math.ceil(H*e);FANT.forEach(c=>{if(c.width!=w||c.height!=v){c.width=w;c.height=v}});const [o,r]=z,main=cx;o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,w,v);o.setTransform(e,0,0,e,-x0*e,-y0*e);o.imageSmoothingEnabled=main.imageSmoothingEnabled;cx=o;try{drawHero(h,1,'quieto')}finally{cx=main}
+ r.setTransform(1,0,0,1,0,0);r.globalCompositeOperation='source-over';r.clearRect(0,0,w,v);for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]])r.drawImage(FANT[0],Math.round(i*e*.8),Math.round(j*e*.8));
+ r.globalCompositeOperation='source-in';r.fillStyle='#7a5cc0';r.fillRect(0,0,w,v);r.globalCompositeOperation='destination-out';r.drawImage(FANT[0],0,0);
+ const a=cx.globalAlpha;cx.drawImage(FANT[0],x0,y0,w/e,v/e);cx.globalAlpha=Math.min(1,a+.25);cx.drawImage(FANT[1],x0,y0,w/e,v/e);cx.globalAlpha=a}
 function strip(k){const oy=SY(k)*A,desde=state=='win'?timer-Math.abs(k-act)*12:-1,cur=desde>=0?k:act,w=LW*A,h=BH*A,cam=Math.round(camX*A);cx.save();cx.beginPath();cx.rect(0,oy,w,h);cx.clip();cx.translate(0,oy);
  const keep=g;g=grids[k];SG=k;if(!TB[k]&&fr-GF[k]<3)cx.translate(0,1);if(TB[k]){const a=TB[k]*.19*A,s=fr&2?1:-1;cx.translate(Math.round((Math.random()-.5)*a),Math.round(s*a*(.6+Math.random()*.4)))}bg(k,k!=cur);statueFx(k);const mundo=()=>cx.translate(-cam,-TOP*A);
  for(let x=1;x<W-1;x++)if(g[H-1][x]!='#'){const X=x*AT-cam;if(X>-AT&&X<w)for(let i=0;i<8;i++){cx.fillStyle='rgba(176,152,226,'+(.04+i*.044)+')';cx.fillRect(X,(H-1)*AT-TOP*A+4+i*3+(x%2),AT,3)}}
@@ -1211,7 +1221,7 @@ addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('touch
 // cada dedo recuerda su botón; deslizando pasa de izquierda a derecha sin levantarlo
 const DED=new Map(),btn=id=>document.getElementById(id);
 function pulsar(){const on={l:0,r:0,j:0};DED.forEach(id=>on[map[id]]=1);if(on.j&&!K.j)KP.j=1;Object.assign(K,on);for(const id in map)btn(id).classList.toggle('on',!!on[map[id]])}
-function soltar(){DED.clear();KP.j=JB=0;pulsar()}
+function soltar(){APRIETA=false;DED.clear();KP.j=JB=0;pulsar()}
 for(const id in map){const el=btn(id);el.addEventListener('pointerdown',e=>{e.preventDefault();DED.set(e.pointerId,id);try{el.setPointerCapture(e.pointerId)}catch(_){}pulsar()});el.addEventListener('touchstart',e=>e.preventDefault(),{passive:false})}
 addEventListener('pointermove',e=>{const id=DED.get(e.pointerId);if(!id||id=='bj')return;const n=e.clientX<(btn('bl').getBoundingClientRect().right+btn('br').getBoundingClientRect().left)/2?'bl':'br';if(n!=id){DED.set(e.pointerId,n);pulsar()}});
 for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>{if(DED.delete(e.pointerId))pulsar()});
